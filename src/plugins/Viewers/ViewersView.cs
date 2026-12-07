@@ -1362,18 +1362,19 @@ private sealed class DragState
 
     private void SyncRows(List<ViewerRow> sorted)
     {
+        // 数量一样时再逐个比对，完全一致就不用刷新界面
         if (_rows.Count == sorted.Count)
         {
-            bool flag = true;
+            bool unchanged = true;
             for (int i = 0; i < sorted.Count; i++)
             {
                 if (_rows[i] != sorted[i])
                 {
-                    flag = false;
+                    unchanged = false;
                     break;
                 }
             }
-            if (flag)
+            if (unchanged)
             {
                 return;
             }
