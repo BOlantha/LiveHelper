@@ -259,6 +259,7 @@ namespace LiveHelper.Views
                             ? info.AreaName
                             : $"{info.ParentAreaName} / {info.AreaName}");
 
+                    AreaSelectedLabel.Visibility = Visibility.Visible;
                     AreaSelectedLabel.Text = "当前：" + shown + "（列表加载后自动选中）";
                     AreaSelectedLabel.Foreground = (System.Windows.Media.Brush)FindResource("TextBrush");
 
@@ -327,6 +328,13 @@ namespace LiveHelper.Views
         }
 
         private bool _loadingAreas;
+
+        /// <summary>
+        /// 正在「程序自己」改分区输入框的文字。
+        /// 选中分区后要把名字填进框里，这会让 TextChanged 以为用户在搜索，
+        /// 从而过滤列表并自动弹出下拉 —— 用这个标记挡住。
+        /// </summary>
+        private bool _suppressAreaSearch;
 
         private async Task LoadAreasAsync()
         {
@@ -422,6 +430,9 @@ namespace LiveHelper.Views
             bool hasText = !string.IsNullOrEmpty(AreaSearchBox.Text);
             AreaPlaceholder.Visibility = hasText ? Visibility.Collapsed : Visibility.Visible;
 
+            // 程序自己填的（选中分区）—— 只更新占位提示，不当成搜索
+            if (_suppressAreaSearch) return;
+
             string kw = AreaSearchBox.Text?.Trim() ?? "";
 
             if (_allAreaItems.Count == 0)
@@ -501,6 +512,14 @@ namespace LiveHelper.Views
                 return;
             }
 
+            // 框里已经有分区名（选中状态）：全选，直接打字就能替换，
+            // 不用先手动删干净。但不自动弹列表 —— 那会和「展开」按钮打架。
+            if (!string.IsNullOrWhiteSpace(AreaSearchBox.Text))
+            {
+                AreaSearchBox.SelectAll();
+                return;
+            }
+
             // 输入框为空时，聚焦即展开全部
             if (string.IsNullOrWhiteSpace(AreaSearchBox.Text))
             {
@@ -520,13 +539,22 @@ namespace LiveHelper.Views
 
             string clean = item.Display.Trim().Replace("    ", "");
 
-            // 搜索框清空，只留占位提示 —— 它本来就是「搜索用的」，
-            // 塞进完整分区名会让人以为这是个只读框，想搜还得先删干净。
-            AreaSearchBox.Text = "";
-            AreaPlaceholder.Visibility = Visibility.Visible;
+            // 分区名直接填进框里，占位提示随之消失
+            _suppressAreaSearch = true;
+            try
+            {
+                AreaSearchBox.Text = clean;
+            }
+            finally
+            {
+                _suppressAreaSearch = false;
+            }
 
-            AreaSelectedLabel.Text = "已选：" + clean;
-            AreaSelectedLabel.Foreground = (System.Windows.Media.Brush)FindResource("AccentBrush");
+            AreaPlaceholder.Visibility = Visibility.Collapsed;
+
+            // 名字已经在框里了，下面那行就不重复显示了
+            AreaSelectedLabel.Text = "";
+            AreaSelectedLabel.Visibility = Visibility.Collapsed;
 
             AreaPopup.IsOpen = false;
 
