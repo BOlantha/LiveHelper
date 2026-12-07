@@ -198,6 +198,18 @@ namespace LivePanel
             {
                 if (_lblBgOpacity != null)
                     _lblBgOpacity.Text = ((int)Math.Round(e.NewValue)) + "%";
+
+                // ⚠ 拖动时实时预览到面板上。
+                //   之前只改标签文字，面板完全不知道 ——
+                //   用户拖动滑块看不到任何变化，就是「不透明度失效」。
+                //   和在线观众一致：写内存配置后立刻刷新面板（不落盘）。
+                try
+                {
+                    _plugin.Config.BackgroundOpacity =
+                        Math.Clamp(e.NewValue / 100.0, 0.0, 1.0);
+                    _plugin.RefreshOpenPanel();
+                }
+                catch { }
             };
             root.Children.Add(_slBgOpacity);
 
