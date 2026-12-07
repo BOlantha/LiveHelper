@@ -24,6 +24,28 @@ namespace LiveHelper
 
             Instance = this;
 
+            // ── 诊断：主窗口被激活时记下调用栈 ──
+            // 用来查「主窗口一直抢焦点」是谁触发的。确认原因后删掉。
+            Activated += (s, e) =>
+            {
+                try
+                {
+                    var st = new System.Diagnostics.StackTrace(true);
+                    var sb = new System.Text.StringBuilder("[焦点诊断] Activated");
+                    int n = 0;
+                    foreach (var f in st.GetFrames())
+                    {
+                        if (n++ > 14) break;
+                        var m = f.GetMethod();
+                        if (m == null) continue;
+                        sb.Append("\n    ").Append(m.DeclaringType?.Name).Append('.').Append(m.Name);
+                    }
+                    Log.Info("UI", sb.ToString());
+                }
+                catch (Exception ex) { Log.Info("UI", "[焦点诊断] Activated（栈抓取失败: " + ex.Message + "）"); }
+            };
+            Deactivated += (s, e) => Log.Info("UI", "[焦点诊断] 主窗口 Deactivated");
+
             ConfigService = new ConfigService();
             ConfigService.Load();
 
