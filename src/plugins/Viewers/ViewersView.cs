@@ -258,12 +258,14 @@ private sealed class DragState
     {
         _plugin = plugin;
         _pal = ChoosePalette();
-        _configuredShadowOpacity = ((_pal.Text.R > 128) ? 0.45 : 0.22);
-        IPluginContext context = _plugin.Context;
-        if (context != null)
-        {
-            context.Log($"配色={_plugin.Config.ColorScheme} 背景=#{_pal.Bg.R:X2}{_pal.Bg.G:X2}{_pal.Bg.B:X2} 文字=#{_pal.Text.R:X2}{_pal.Text.G:X2}{_pal.Text.B:X2}" + (IsBackgroundNearlyTransparent() ? "（背景透明→文字已反转）" : ""));
-        }
+        _configuredShadowOpacity = _pal.Text.R > 128 ? 0.45 : 0.22;
+
+        _plugin.Context?.Log(
+            $"配色={_plugin.Config.ColorScheme} " +
+            $"背景=#{_pal.Bg.R:X2}{_pal.Bg.G:X2}{_pal.Bg.B:X2} " +
+            $"文字=#{_pal.Text.R:X2}{_pal.Text.G:X2}{_pal.Text.B:X2}" +
+            (IsBackgroundNearlyTransparent() ? "（背景透明→文字已反转）" : ""));
+
         _frame = new Border
         {
             CornerRadius = new CornerRadius(10.0),
