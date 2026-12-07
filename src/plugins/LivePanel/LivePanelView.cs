@@ -170,7 +170,12 @@ namespace LivePanel
                 // 外框（只在非嵌入模式）
                 if (_frame != null && !_embedded)
                 {
-                    _frame.BorderBrush = _pal.BorderBrush;
+                    // ⚠ 边框要带当前透明度，否则改配色后会把用户调的透明度覆盖掉
+                    double alpha = Math.Clamp(_plugin.Config.BackgroundOpacity, 0.0, 1.0);
+                    _frame.BorderThickness = alpha > 0.02 ? new Thickness(1) : new Thickness(0);
+                    _frame.BorderBrush = alpha > 0.02
+                        ? new SolidColorBrush(LiveHelper.PluginApi.PluginPalette.WithAlpha(_pal.Border, alpha))
+                        : Brushes.Transparent;
                 }
             }
             catch (Exception ex)
