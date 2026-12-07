@@ -202,7 +202,7 @@ private sealed class DragState
             }
             catch (Exception ex)
             {
-                _plugin.Context?.LogError("嵌入模式切换配色失败: " + ex.Message, (Exception)null);
+                _plugin.Context?.LogError("嵌入模式切换配色失败: " + ex.Message, null);
             }
         }
         if (_titleBar != null)
@@ -230,7 +230,7 @@ private sealed class DragState
         if (embedded && _pinned)
         {
             _pinned = false;
-            Window window = Window.GetWindow((DependencyObject)(object)this);
+            Window window = Window.GetWindow(this);
             if (window != null)
             {
                 ApplyLockState(window, locked: false);
@@ -346,11 +346,11 @@ private sealed class DragState
             FontSize = 13.0,
             Padding = new Thickness(0.0)
         };
-        VirtualizingPanel.SetIsVirtualizing((DependencyObject)(object)_list, value: true);
-        VirtualizingPanel.SetVirtualizationMode((DependencyObject)(object)_list, VirtualizationMode.Recycling);
-        VirtualizingPanel.SetScrollUnit((DependencyObject)(object)_list, ScrollUnit.Pixel);
-        ScrollViewer.SetHorizontalScrollBarVisibility((DependencyObject)(object)_list, ScrollBarVisibility.Disabled);
-        ScrollViewer.SetVerticalScrollBarVisibility((DependencyObject)(object)_list, ScrollBarVisibility.Auto);
+        VirtualizingPanel.SetIsVirtualizing(_list, true);
+        VirtualizingPanel.SetVirtualizationMode(_list, VirtualizationMode.Recycling);
+        VirtualizingPanel.SetScrollUnit(_list, ScrollUnit.Pixel);
+        ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
+        ScrollViewer.SetVerticalScrollBarVisibility(_list, ScrollBarVisibility.Auto);
         _list.Focusable = false;
         _list.MouseRightButtonUp += ViewerList_RightClick;
         _list.ItemsSource = _rows;
@@ -416,7 +416,7 @@ private sealed class DragState
             {
                 _watchTimer.Start();
             }
-            Window w = Window.GetWindow((DependencyObject)(object)this);
+            Window w = Window.GetWindow(this);
             if (_embedded)
             {
                 _plugin.Context?.Log("在线观众：嵌入模式，跳过窗口位置/锁定处理");
@@ -496,7 +496,7 @@ private sealed class DragState
             else
             {
                 _pinned = !_pinned;
-                Window window2 = Window.GetWindow((DependencyObject)(object)this);
+                Window window2 = Window.GetWindow(this);
                 if (window2 != null)
                 {
                     ApplyLockState(window2, _pinned);
@@ -517,7 +517,7 @@ private sealed class DragState
                 }
                 else
                 {
-                    Window window = Window.GetWindow((DependencyObject)(object)this);
+                    Window window = Window.GetWindow(this);
                     Window host = new Window
                     {
                         Title = "房间观众 设置",
@@ -550,14 +550,14 @@ private sealed class DragState
             }
             catch (Exception ex)
             {
-                _plugin.Context?.LogError("打开设置失败: " + ex.Message, (Exception)null);
+                _plugin.Context?.LogError("打开设置失败: " + ex.Message, null);
             }
         }));
         stackPanel.Children.Add(_closeBtn = MakeIconButton("✕", "关闭", delegate
         {
             try
             {
-                Window.GetWindow((DependencyObject)(object)this)?.Close();
+                Window.GetWindow(this)?.Close();
             }
             catch
             {
@@ -597,7 +597,7 @@ private sealed class DragState
         try
         {
             _lastGeometrySave = DateTime.MinValue;
-            SaveWindowGeometry(Window.GetWindow((DependencyObject)(object)this));
+            SaveWindowGeometry(Window.GetWindow(this));
         }
         catch
         {
@@ -937,7 +937,7 @@ private sealed class DragState
         DependencyObject value = (DependencyObject)((originalSource is DependencyObject) ? originalSource : null);
         if (value == null || FindButtonAncestor(value) == null)
         {
-            Window window = Window.GetWindow((DependencyObject)(object)this);
+            Window window = Window.GetWindow(this);
             if (window != null)
             {
                 StartDrag(window, e);
@@ -1287,7 +1287,7 @@ private sealed class DragState
         }
         catch (Exception ex)
         {
-            _plugin.Context?.LogError("刷新在线观众失败: " + ex.Message, (Exception)null);
+            _plugin.Context?.LogError("刷新在线观众失败: " + ex.Message, null);
         }
         finally
         {
@@ -1565,7 +1565,7 @@ private sealed class DragState
             catch
             {
             }
-            Window window = Window.GetWindow((DependencyObject)(object)this);
+            Window window = Window.GetWindow(this);
             if (window != null)
             {
                 ApplyOpacity(window);
@@ -1574,7 +1574,7 @@ private sealed class DragState
         }
         catch (Exception ex)
         {
-            _plugin.Context?.LogError("刷新配置失败: " + ex.Message, (Exception)null);
+            _plugin.Context?.LogError("刷新配置失败: " + ex.Message, null);
         }
     }
 
@@ -1765,7 +1765,7 @@ private sealed class DragState
         try
         {
             _lastGeometrySave = DateTime.MinValue;
-            SaveWindowGeometry(Window.GetWindow((DependencyObject)(object)this));
+            SaveWindowGeometry(Window.GetWindow(this));
         }
         catch
         {
