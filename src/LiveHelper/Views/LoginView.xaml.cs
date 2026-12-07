@@ -26,7 +26,7 @@ namespace LiveHelper.Views
 
             if (session.IsLoggedIn)
             {
-                ShowLoggedIn(session.UserName);
+                ShowLoggedIn(session.UserName, session.Uid);
                 return;
             }
 
@@ -34,12 +34,80 @@ namespace LiveHelper.Views
                 StartLogin();
         }
 
-        private void ShowLoggedIn(string userName)
+        private void ShowLoggedIn(string userName, long uid = 0)
         {
             QrContainer.Visibility = Visibility.Collapsed;
             StatusText.Visibility = Visibility.Collapsed;
             LoggedInPanel.Visibility = Visibility.Visible;
             LoggedInUser.Text = userName;
+
+            // 头像占位先显示昵称首字母，图片加载好再盖上去
+            try
+            {
+                AvatarFallback.Text = string.IsNullOrEmpty(userName)
+                    ? "?"
+                    : userName.Substring(0, 1);
+            }
+            catch { AvatarFallback.Text = "?"; }
+
+            // UID
+            try
+            {
+                LoggedInUid.Text = uid > 0 ? $"UID {uid}" : "";
+            }
+            catch { }
+
+            // 直播间号
+            try
+            {
+                var room = MainWindow.Instance?.Session?.Config?.RoomId;
+                LoggedInRoom.Text = string.IsNullOrWhiteSpace(room)
+                    ? "直播间 —"
+                    : $"直播间 {room}";
+            }
+            catch { }
+
+            // 异步加载头像（不阻塞界面）
+            if (uid > 0) _ = LoadAvatarAsync(uid);
+        }
+
+        /// <summary>加载并显示头像（失败就保留首字母占位）</summary>
+        private async System.Threading.Tasks.Task LoadAvatarAsync(long uid)
+        {
+            try
+            {
+                var url = await MainWindow.Instance.Session.Api.GetUserFaceAsync(uid);
+                if (string.IsNullOrEmpty(url)) return;
+
+                // ⚠ 先下载到内存再解码。
+                //   直接用 UriSource 会走 WPF 的延迟加载，容易卡界面；
+                //   下载成 byte[] 后从流解码最稳，也能 Freeze 复用。
+                byte[] bytes;
+                using (var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(10) })
+                {
+                    bytes = await http.GetByteArrayAsync(url);
+                }
+                if (bytes == null || bytes.Length == 0) return;
+
+                var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                using (var ms = new System.IO.MemoryStream(bytes))
+                {
+                    bmp.BeginInit();
+                    bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                    bmp.StreamSource = ms;
+                    bmp.EndInit();
+                }
+                bmp.Freeze();   // 从内存解码的可以安全冻结
+
+                AvatarBrush.ImageSource = bmp;
+
+                // 图片有了就把首字母藏起来
+                AvatarFallback.Visibility = Visibility.Collapsed;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("UI", "加载头像失败: " + ex.Message);
+            }
         }
 
         private async void StartLogin()
@@ -127,7 +195,7 @@ namespace LiveHelper.Views
             mw.Session.ApplyLogin(r.SessData, r.BiliJct, r.UserName);
             Log.Info("Login", $"登录成功: {r.UserName}");
 
-            ShowLoggedIn(r.UserName);
+            ShowLoggedIn(r.UserName, r.Uid);
             mw.OnLoginSuccess();
         }
 

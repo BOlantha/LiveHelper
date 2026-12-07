@@ -60,8 +60,14 @@ namespace LiveHelper.Views
                 }
             }
 
-        /// <summary>已读的行显示得淡一些（不是隐藏，是变淡）</summary>
-        public double DisplayOpacity => _isRead ? 0.45 : 1.0;
+        /// <summary>
+        /// 已读的行显示得淡一些（不是隐藏，是变淡）。
+        ///
+        /// ⚠ 原来是 0.45，深色主题下 #E8EAED 会被压成灰黑色，
+        ///   看起来就像「文字还是黑的」——切到弹幕页时会把整屏都标成已读，
+        ///   等于一进页面所有字都变暗。0.68 既能区分新消息，又不影响阅读。
+        /// </summary>
+        public double DisplayOpacity => _isRead ? 0.68 : 1.0;
 
             /// <summary>
             /// 富文本片段：一行由多个段拼成。
@@ -78,12 +84,30 @@ namespace LiveHelper.Views
             public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
         }
         /// <summary>一行里的一个片段</summary>
-        public sealed class LineSpan
+        public sealed class LineSpan : System.ComponentModel.INotifyPropertyChanged
         {
+            private Brush _fg;
+
             public string Text { get; set; } = "";
 
             /// <summary>文字颜色</summary>
-            public Brush Foreground { get; set; }
+            public Brush Foreground
+            {
+                get => _fg;
+                set
+                {
+                    if (ReferenceEquals(_fg, value)) return;
+                    _fg = value;
+                    PropertyChanged?.Invoke(this,
+                        new System.ComponentModel.PropertyChangedEventArgs(nameof(Foreground)));
+                }
+            }
+
+            /// <summary>
+            /// 颜色是否跟着主题走。
+            /// 正文用 TextBrush（换主题要重刷），昵称/徽章是固定彩色（不重刷）。
+            /// </summary>
+            public bool Themed { get; set; }
 
             /// <summary>徽章背景（null = 不是徽章，只画文字）</summary>
             public Brush Background { get; set; }
@@ -99,6 +123,8 @@ namespace LiveHelper.Views
 
             /// <summary>是不是徽章（有背景/边框/圆角）</summary>
             public bool IsBadge => Background != null || BorderBrush != null;
+
+            public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
         }
 
         // 消息类型常量（过滤显示用，数据始终保留）
@@ -125,6 +151,11 @@ namespace LiveHelper.Views
 
             // 界面绑到「过滤后的视图」，数据永远留在 _lines 里
             DanmakuList.ItemsSource = _visible;
+
+            // 换主题时把已有弹幕的颜色一起换掉，
+            // 否则只有新消息是新配色，旧消息还是老颜色
+            Services.ThemeService.ThemeChanged += OnThemeChanged;
+            Unloaded += (s, e) => Services.ThemeService.ThemeChanged -= OnThemeChanged;
 
             _statsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _statsTimer.Tick += (s, e) => UpdateStats();
@@ -480,7 +511,8 @@ namespace LiveHelper.Views
             spans.Add(new LineSpan
             {
                 Text = m.Text ?? "",
-                Foreground = (Brush)FindResource("TextBrush")
+                Foreground = (Brush)FindResource("TextBrush"),
+                Themed = true          // 换主题时要跟着重刷
             });
 
             return spans;
@@ -647,6 +679,21 @@ namespace LiveHelper.Views
                 Spans = spans ?? new List<LineSpan>()
             };
 
+            // 诊断：确认深色主题下用的到底是什么颜色
+            try
+            {
+                var sb2 = new System.Text.StringBuilder();
+                foreach (var sp in line.Spans)
+                {
+                    if (sp.Foreground is SolidColorBrush scb)
+                        sb2.Append($"[{sp.Text}]=#{scb.Color.A:X2}{scb.Color.R:X2}{scb.Color.G:X2}{scb.Color.B:X2} ");
+                }
+                Log.Info("Danmaku", $"[颜色诊断] IsDark={Services.ThemeService.IsDark} " +
+                    $"行画刷={(line.Brush is SolidColorBrush lb ? $"#{lb.Color.A:X2}{lb.Color.R:X2}{lb.Color.G:X2}{lb.Color.B:X2}" : "?")} " +
+                    $"不透明度={line.DisplayOpacity:F2} span: {sb2}");
+            }
+            catch { }
+
             // 数据永远进 _lines（不管页签在不在、过滤开不开）
             _lines.Add(line);
             _totalReceived++;
@@ -699,6 +746,39 @@ namespace LiveHelper.Views
         }
 
         private static bool IsDark => Services.ThemeService.IsDark;
+
+        /// <summary>
+        /// 主题变了：把已显示的弹幕重新上色。
+        /// 正文用 TextBrush（要换），昵称/徽章是固定彩色（不动）。
+        /// </summary>
+        private void OnThemeChanged()
+        {
+            try
+            {
+                OnUi(() =>
+                {
+                    var textBrush = (Brush)FindResource("TextBrush");
+
+                    foreach (var line in _lines)
+                    {
+                        // 兜底纯文本行
+                        line.Brush = ResolveBrush(line.Display);
+
+                        if (line.Spans == null) continue;
+                        foreach (var sp in line.Spans)
+                        {
+                            if (sp.Themed) sp.Foreground = textBrush;
+                        }
+                    }
+
+                    Log.Info("UI", $"主题切换，已重刷 {_lines.Count} 条弹幕颜色（深色={IsDark}）");
+                });
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("UI", "重刷弹幕颜色失败: " + ex.Message);
+            }
+        }
 
         private void OnUi(Action a)
         {

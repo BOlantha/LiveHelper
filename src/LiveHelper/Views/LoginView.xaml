@@ -43,16 +43,48 @@
                        FontSize="13" Foreground="{DynamicResource SubTextBrush}"
                        TextWrapping="Wrap" TextAlignment="Center" MaxWidth="320"/>
 
-            <!-- 已登录状态 -->
+            <!-- 已登录状态：头像 + 昵称 + UID + 直播间号 -->
             <Border x:Name="LoggedInPanel" Visibility="Collapsed" Margin="0,20,0,0"
-                    Style="{StaticResource Card}">
+                    Style="{StaticResource Card}" MaxWidth="380">
                 <StackPanel>
                     <TextBlock Text="已登录" FontSize="13"
                                Foreground="{DynamicResource SuccessBrush}"/>
-                    <TextBlock x:Name="LoggedInUser" FontSize="16" FontWeight="SemiBold"
-                               Margin="0,6,0,0"/>
+
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- 头像：圆形，加载失败时显示首字母 -->
+                        <Grid Grid.Column="0" Width="56" Height="56" Margin="0,0,14,0">
+                            <Ellipse Fill="{DynamicResource BorderBrush}" Opacity="0.25"/>
+                            <TextBlock x:Name="AvatarFallback" Text="?"
+                                       FontSize="22" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource SubTextBrush}"/>
+                            <Ellipse x:Name="AvatarClip" ClipToBounds="True">
+                                <Ellipse.Fill>
+                                    <ImageBrush x:Name="AvatarBrush" Stretch="UniformToFill"/>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                        </Grid>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="LoggedInUser" FontSize="17" FontWeight="SemiBold"/>
+
+                            <TextBlock x:Name="LoggedInUid" FontSize="11"
+                                       Margin="0,4,0,0"
+                                       Foreground="{DynamicResource SubTextBrush}"/>
+
+                            <TextBlock x:Name="LoggedInRoom" FontSize="11"
+                                       Margin="0,2,0,0"
+                                       Foreground="{DynamicResource SubTextBrush}"/>
+                        </StackPanel>
+                    </Grid>
+
                     <Button Content="退出登录" Style="{StaticResource GhostButton}"
-                            HorizontalAlignment="Left" Margin="0,12,0,0"
+                            HorizontalAlignment="Left" Margin="0,14,0,0"
                             Click="Logout_Click"/>
                 </StackPanel>
             </Border>

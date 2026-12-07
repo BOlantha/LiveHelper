@@ -19,6 +19,13 @@ namespace LiveHelper.Views
         private DateTime? _liveStartTime;
         private bool _subscribedLiveStatus;
         private AreaItem _selectedArea;
+
+        /// <summary>
+        /// 房间当前的分区 id（从房间信息拿到）。
+        /// 分区列表还没加载完时先存着，加载完再自动选中 ——
+        /// 否则启动那一刻列表是空的，永远选不上。
+        /// </summary>
+        private int _pendingAreaId;
         private byte[] _coverBytes;
         private string _uploadedCoverUrl;
         private long _roomId;
@@ -234,8 +241,33 @@ namespace LiveHelper.Views
             // 分区：找到对应的子分区并选中
             if (info.AreaId > 0)
             {
-                var match = _allAreaItems.FirstOrDefault(a => a.Id == info.AreaId);
-                if (match != null) SelectArea(match);
+                var match = _allAreaItems?.FirstOrDefault(a => a.Id == info.AreaId);
+
+                if (match != null)
+                {
+                    SelectArea(match);
+                }
+                else
+                {
+                    // 分区列表还没加载好（或这张表里没有这个 id）：
+                    // 先把「当前是什么分区」显示出来，等列表加载完再自动选中。
+                    _pendingAreaId = info.AreaId;
+
+                    string shown = string.IsNullOrEmpty(info.AreaName)
+                        ? $"分区 id={info.AreaId}"
+                        : (string.IsNullOrEmpty(info.ParentAreaName)
+                            ? info.AreaName
+                            : $"{info.ParentAreaName} / {info.AreaName}");
+
+                    AreaSelectedLabel.Text = "当前：" + shown + "（列表加载后自动选中）";
+                    AreaSelectedLabel.Foreground = (System.Windows.Media.Brush)FindResource("TextBrush");
+
+                    Log.Info("UI", $"分区未在列表中匹配到: id={info.AreaId} ({shown})，等待列表加载");
+                }
+            }
+            else
+            {
+                Log.Warn("UI", "房间信息里没有分区 id，无法自动选中分区");
             }
 
             // 封面预览
@@ -339,6 +371,22 @@ namespace LiveHelper.Views
                 {
                     var hit = items.FirstOrDefault(i => i.Id == mw.Session.Config.LastAreaId);
                     if (hit != null) SelectArea(hit);
+                }
+
+                // 房间自己的分区优先（从房间信息拿到的）
+                if (_pendingAreaId > 0)
+                {
+                    var mine = items.FirstOrDefault(i => i.Id == _pendingAreaId);
+                    if (mine != null)
+                    {
+                        SelectArea(mine);
+                        Log.Info("UI", $"按房间当前分区自动选中: {mine.Display.Trim()} (id={_pendingAreaId})");
+                        _pendingAreaId = 0;
+                    }
+                    else
+                    {
+                        Log.Warn("UI", $"分区表里没有 id={_pendingAreaId}，请手动选择");
+                    }
                 }
 
                 Log.Info("UI", $"分区列表已加载: {areas.Count} 个");
