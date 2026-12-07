@@ -393,7 +393,13 @@ namespace LivePanel
             _frame = new Border
             {
                 CornerRadius = new CornerRadius(10),
-                Background = _pal.BgBrush,
+                // ⚠ 构造时就要用「带透明度」的颜色，不能用 _pal.BgBrush（实色）。
+                //   和在线观众保持一致：那边一开始就是 WithAlpha，所以透明度一直生效；
+                //   这里原来是实色，靠后面 ApplyBackgroundOpacity 修正，
+                //   但那个修正时机在窗口显示之前，WPF 有时不认 —— 表现就是「透明度不生效」。
+                Background = new SolidColorBrush(
+                    LiveHelper.PluginApi.PluginPalette.WithAlpha(
+                        _pal.Bg, Math.Clamp(_plugin.Config.BackgroundOpacity, 0.0, 1.0))),
                 BorderBrush = _pal.BorderBrush,
                 BorderThickness = new Thickness(1),
                 ClipToBounds = true,
