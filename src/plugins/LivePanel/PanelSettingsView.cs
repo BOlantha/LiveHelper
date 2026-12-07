@@ -23,18 +23,30 @@ namespace LivePanel
         {
             _plugin = plugin;
 
-            var scroll = new ScrollViewer
+            var root = new StackPanel();
+
+            BuildWarning(root);
+            BuildSendToggle(root);
+            BuildDisplayOptions(root);
+            BuildAppearance(root);
+            BuildSaveButton(root);
+
+            Content = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 // 和在线观众设置页一致的内边距：
                 // 左边留够、底部留够，滚动条那一侧留窄一点
-                Padding = new Thickness(16, 14, 8, 16)
+                Padding = new Thickness(16, 14, 8, 16),
+                Content = root
             };
 
-            var root = new StackPanel();
+            Load();
+        }
 
-            // ── 风险提示 ──
+        /// <summary>顶部风险提示：说明发送功能可能带来的后果</summary>
+        private void BuildWarning(StackPanel root)
+        {
             var warnBox = new Border
             {
                 Background = Brush("BgBrush"),
@@ -44,7 +56,8 @@ namespace LivePanel
                 Padding = new Thickness(14, 12, 14, 12),
                 Margin = new Thickness(0, 0, 0, 18)
             };
-            var warnText = new TextBlock
+
+            warnBox.Child = new TextBlock
             {
                 Text = "⚠ 发送功能会用你自己的账号发弹幕。\n" +
                        "频率异常可能触发 B 站风控导致禁言。\n" +
@@ -53,10 +66,13 @@ namespace LivePanel
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = Brush("WarnBrush")
             };
-            warnBox.Child = warnText;
-            root.Children.Add(warnBox);
 
-            // ── 发送开关 ──
+            root.Children.Add(warnBox);
+        }
+
+        /// <summary>发送开关</summary>
+        private void BuildSendToggle(StackPanel root)
+        {
             root.Children.Add(Header("发送"));
 
             _chkEnableSend = new CheckBox
@@ -76,7 +92,11 @@ namespace LivePanel
                 Margin = new Thickness(0, 2, 0, 16),
                 TextWrapping = TextWrapping.Wrap
             });
+        }
 
+        /// <summary>显示哪些消息类型 + 保留条数</summary>
+        private void BuildDisplayOptions(StackPanel root)
+        {
             // ── 显示内容 ──
             root.Children.Add(Header("显示哪些消息"));
 
@@ -132,6 +152,11 @@ namespace LivePanel
                 TextWrapping = TextWrapping.Wrap
             });
 
+        }
+
+        /// <summary>外观：背景不透明度 + 配色方案</summary>
+        private void BuildAppearance(StackPanel root)
+        {
             // ── 外观 ──
             root.Children.Add(Header("外观"));
 
@@ -222,6 +247,11 @@ namespace LivePanel
                 TextWrapping = TextWrapping.Wrap
             });
 
+        }
+
+        /// <summary>保存按钮</summary>
+        private void BuildSaveButton(StackPanel root)
+        {
             // ── 保存 ──
             var saveBtn = new Button
             {
@@ -239,10 +269,6 @@ namespace LivePanel
             saveBtn.Click += (s, e) => Save();
             root.Children.Add(saveBtn);
 
-            scroll.Content = root;
-            Content = scroll;
-
-            Load();
         }
 
         private void Load()
