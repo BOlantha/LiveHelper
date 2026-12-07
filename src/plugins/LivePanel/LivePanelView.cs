@@ -331,7 +331,7 @@ namespace LivePanel
         private readonly IPluginContext _ctx;
 
         private readonly ObservableCollection<PanelLine> _lines = new();
-        private readonly ListBox _list;
+        private ListBox _list;
 
         /// <summary>列表为空时显示的提示</summary>
         private TextBlock _emptyHint;
@@ -348,10 +348,10 @@ namespace LivePanel
         /// <summary>内联提示的自动消失计时器</summary>
         private DispatcherTimer _hintTimer;
 
-        private readonly TextBox _input;
-        private readonly TextBlock _hintLabel;
+        private TextBox _input;
+        private TextBlock _hintLabel;
 
-        private readonly DispatcherTimer _cooldownTimer;
+        private DispatcherTimer _cooldownTimer;
         private bool _sending;
 
         // 限速参数（和主程序保持一致）
@@ -366,17 +366,25 @@ namespace LivePanel
             // 配色要在建控件之前定下来（Brush() 依赖它）
             _pal = ChoosePalette();
 
-            // ⚠ 紧凑模式（无边框），要自己画标题栏和外框圆角，
-            //   否则和「在线观众」面板放一起明显不是一套 UI。
-
-            // 最外层铺满窗口，负责接住鼠标（边缘缩放要靠它）。
-            // 用 alpha=1 的近透明实色，不能用 Transparent —— 后者不参与命中测试。
             var shell = new Grid
             {
                 Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)),
                 Margin = new Thickness(0)
             };
 
+            var root = InitFrame();
+            BuildDanmakuList(root);
+            BuildInputArea(root);
+            BuildHeaderAndTimers(root);
+
+            _frame.Child = root;
+            shell.Children.Add(_frame);
+            Content = shell;
+        }
+
+        /// <summary>外框 + 根布局（三行：标题栏 / 弹幕 / 输入区）</summary>
+        private Grid InitFrame()
+        {
             _frame = new Border
             {
                 CornerRadius = new CornerRadius(10),
@@ -397,13 +405,17 @@ namespace LivePanel
                 RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance
             };
 
-            // 内容区留一点内边距（不要贴死窗口边缘，但也不能太宽）
             var root = new Grid { Margin = new Thickness(2, 0, 2, 0) };
-            // 标题栏 + 内容 + 输入区
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });  // 标题栏
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // 标题栏
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
+            return root;
+        }
+
+        /// <summary>弹幕流区域（含空提示）</summary>
+        private void BuildDanmakuList(Grid root)
+        {
             // ── 弹幕流 ──
             // 和在线观众一致：不额外套自己的边框/圆角，
             // 用外框 _frame 的那一层底，视觉上才是一套 UI。
@@ -467,7 +479,11 @@ namespace LivePanel
 
             Grid.SetRow(listHost, 1);
             root.Children.Add(listHost);
+        }
 
+        /// <summary>底部输入区：输入框 + 占位提示</summary>
+        private void BuildInputArea(Grid root)
+        {
             // ── 底部输入区 ──
             // 嵌入到主程序时整块隐藏（只看弹幕，不给发送）
             _bottomBar = new StackPanel();
@@ -560,16 +576,16 @@ namespace LivePanel
             // 底部输入区留内边距，不要贴窗口边缘
             bottom.Margin = new Thickness(0, 6, 0, 10);
             root.Children.Add(bottom);
+        }
 
+        /// <summary>标题栏 + 定时器 + 窗口生命周期</summary>
+        private void BuildHeaderAndTimers(Grid root)
+        {
             // ── 标题栏（自己画，和在线观众一致）──
             var titleBar = BuildTitleBar();
             _titleBar = titleBar;
             Grid.SetRow(titleBar, 0);
             root.Children.Add(titleBar);
-
-            _frame.Child = root;
-            shell.Children.Add(_frame);
-            Content = shell;
 
             // 冷却倒计时
             _cooldownTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
