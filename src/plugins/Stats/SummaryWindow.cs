@@ -1,0 +1,199 @@
+using System;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using LiveHelper.PluginApi;
+
+namespace Stats
+{
+    /// <summary>
+    /// 下播总结窗口：一场直播结束后弹出来，把本场数据讲清楚。
+    ///
+    /// 比看日志直观 —— 用户下播后本来就该知道这场播得怎么样。
+    /// </summary>
+    public sealed class SummaryWindow : Window
+    {
+        private readonly SessionStat _stat;
+        private readonly PluginPalette _pal;
+
+        public SummaryWindow(SessionStat stat, PluginPalette pal)
+        {
+            _stat = stat;
+            _pal = pal;
+
+            Title = "本场直播总结";
+            Width = 380;
+            Height = 460;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            ResizeMode = ResizeMode.NoResize;
+            Background = pal.BgBrush;
+            ShowInTaskbar = false;
+            Topmost = true;
+
+            Content = Build();
+
+            // Win11 圆角
+            SourceInitialized += (s, e) =>
+            {
+                try
+                {
+                    var h = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+                    if (h != IntPtr.Zero)
+                    {
+                        int pref = 2;
+                        DwmSetWindowAttribute(h, 33, ref pref, sizeof(int));
+                    }
+                }
+                catch { }
+            };
+        }
+
+        [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr,
+            ref int value, int size);
+
+        private UIElement Build()
+        {
+            var root = new StackPanel { Margin = new Thickness(22, 18, 22, 18) };
+
+            root.Children.Add(new TextBlock
+            {
+                Text = "本场直播总结",
+                FontSize = 18,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = _pal.TextBrush,
+                Margin = new Thickness(0, 0, 0, 4)
+            });
+
+            root.Children.Add(new TextBlock
+            {
+                Text = $"{_stat.StartedAt:MM-dd HH:mm} ～ {_stat.EndedAt:HH:mm}",
+                FontSize = 11,
+                Foreground = _pal.SubTextBrush,
+                Margin = new Thickness(0, 0, 0, 16)
+            });
+
+            // 核心数据
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            AddCell(grid, 0, 0, "时长", _stat.DurationText);
+            AddCell(grid, 1, 0, "在线峰值", $"{_stat.PeakOnline} 人");
+            AddCell(grid, 0, 1, "弹幕", $"{_stat.TotalDanmaku} 条");
+            AddCell(grid, 1, 1, "进场", $"{_stat.TotalEnters} 人次");
+            AddCell(grid, 0, 2, "礼物", $"¥{_stat.TotalGiftValue:F1}");
+            AddCell(grid, 1, 2, "醒目留言", $"{_stat.TotalSuperChats} 条");
+
+            root.Children.Add(grid);
+
+            // 分隔
+            root.Children.Add(new Border
+            {
+                Height = 1,
+                Background = _pal.BorderBrush,
+                Margin = new Thickness(0, 14, 0, 14)
+            });
+
+            // Top 观众
+            var talkers = _stat.TopTalkers.OrderByDescending(kv => kv.Value).Take(3).ToList();
+            if (talkers.Count > 0)
+            {
+                root.Children.Add(SectionTitle("发言最多"));
+                foreach (var kv in talkers)
+                    root.Children.Add(Row(kv.Key, $"{kv.Value} 条"));
+            }
+
+            var gifters = _stat.TopGifters.OrderByDescending(kv => kv.Value).Take(3).ToList();
+            if (gifters.Count > 0)
+            {
+                root.Children.Add(SectionTitle("送礼最多"));
+                foreach (var kv in gifters)
+                    root.Children.Add(Row(kv.Key, $"¥{kv.Value:F1}"));
+            }
+
+            // 关闭
+            var okBtn = new Button
+            {
+                Content = "知道了",
+                Height = 38,
+                Margin = new Thickness(0, 18, 0, 0),
+                Background = _pal.AccentBrush,
+                Foreground = Brushes.White,
+                BorderThickness = new Thickness(0),
+                FontSize = 13,
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            okBtn.Click += (s, e) => Close();
+            root.Children.Add(okBtn);
+
+            return new ScrollViewer
+            {
+                Content = root,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+            };
+        }
+
+        private void AddCell(Grid grid, int col, int row, string label, string value)
+        {
+            var stack = new StackPanel { Margin = new Thickness(0, 4, 0, 8) };
+
+            stack.Children.Add(new TextBlock
+            {
+                Text = label,
+                FontSize = 11,
+                Foreground = _pal.SubTextBrush
+            });
+
+            stack.Children.Add(new TextBlock
+            {
+                Text = value,
+                FontSize = 16,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = _pal.TextBrush,
+                Margin = new Thickness(0, 2, 0, 0)
+            });
+
+            Grid.SetColumn(stack, col);
+            Grid.SetRow(stack, row);
+            grid.Children.Add(stack);
+        }
+
+        private TextBlock SectionTitle(string t) => new TextBlock
+        {
+            Text = t,
+            FontSize = 12,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = _pal.SubTextBrush,
+            Margin = new Thickness(0, 8, 0, 4)
+        };
+
+        private Grid Row(string name, string value)
+        {
+            var g = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            g.Children.Add(new TextBlock
+            {
+                Text = name,
+                FontSize = 12,
+                Foreground = _pal.TextBrush,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+
+            var v = new TextBlock
+            {
+                Text = value,
+                FontSize = 12,
+                Foreground = _pal.AccentBrush
+            };
+            Grid.SetColumn(v, 1);
+            g.Children.Add(v);
+
+            return g;
+        }
+    }
+}

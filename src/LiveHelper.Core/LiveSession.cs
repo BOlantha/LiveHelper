@@ -1,0 +1,562 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using LiveHelper.PluginApi;
+
+namespace LiveHelper.Core
+{
+    /// <summary>
+    /// 直播会话：把登录、弹幕、推流、观众、播放串在一起。
+    /// UI 只跟这个类打交道。
+    /// </summary>
+    public sealed class LiveSession : IDisposable
+    {
+        private readonly ConfigService _config;
+        private readonly AudioPlayer _player;
+        private LiveWriter _writer;
+        private BiliApi _api;
+        private DanmakuClient _danmaku;
+        private StreamService _stream;
+        private ViewerService _viewers;
+        private PluginHost _plugins;
+        private CancellationTokenSource _viewerCts;
+        private string _connectedRoom = "";   // 当前已连接的房间号，用于防重复连接
+
+        public AppConfig Config => _config.Current;
+        public BiliApi Api => _api;
+        public StreamService Stream => _stream;
+        public ViewerService Viewers => _viewers;
+        public PluginHost Plugins => _plugins;
+        public IPlayerService Player => _player;
+        public ILiveWriter Writer => _writer;
+
+        public bool IsLoggedIn => _api?.IsLoggedIn ?? false;
+        public string UserName => _api?.UserName ?? "";
+        public long Uid => _api?.Uid ?? 0;
+        public bool IsConnected => _danmaku?.IsConnected ?? false;
+
+        // ── 事件（UI 订阅这些）──────────────
+        public event Action<string> RawJsonReceived;
+        public event Action<DanmakuMessage> DanmakuReceived;
+        public event Action<GiftMessage> GiftReceived;
+        public event Action<GuardMessage> GuardReceived;
+        public event Action<SuperChatMessage> SuperChatReceived;
+        public event Action<EnterMessage> EnterReceived;
+
+        /// <summary>
+        /// 最近进房记录（uid → 时间）。
+        ///
+        /// B 站一次进房会推 INTERACT_WORD_V2 + ENTRY_EFFECT 两条，
+        /// 用它去重，避免同一个人的进房播报/显示出现两遍。
+        /// </summary>
+        private readonly System.Collections.Generic.Dictionary<long, DateTime> _recentEnters = new();
+
+        /// <summary>在线榜更新（实时观众名单，来自 ONLINE_RANK_V2/V3）</summary>
+        public event Action<System.Collections.Generic.List<LiveHelper.PluginApi.OnlineViewerInfo>> OnlineRankUpdated;
+
+        /// <summary>
+        /// 房间人数变化（WATCHED_CHANGE / ONLINE_RANK_COUNT）。
+        /// B 站 不推退房事件，这是推断「有人走了」的唯一信号。
+        /// </summary>
+        public event Action WatchedChanged;
+        public event Action<bool, string> ConnectionChanged;
+
+        /// <summary>成功连上直播间（参数为真实房间号），断开重连也会触发</summary>
+        public event Action<long> RoomConnected;
+
+        /// <summary>当前连着的真实房间号（未连接为 0）</summary>
+        public long ConnectedRoomId => _connectedRoomId;
+
+        private long _connectedRoomId;
+        public event Action<OnlineSnapshot> ViewersUpdated;
+
+        /// <summary>最近一次已知的在线人数（0 表示未知）</summary>
+        public int LastOnlineCount { get; private set; }
+
+        /// <summary>直播状态变化（来自弹幕推送，实时）</summary>
+        public event Action<bool> LiveStatusChanged;
+
+        /// <summary>
+        /// 当前是否在直播。
+        ///
+        /// 来源：B 站弹幕推送里的 LIVE 消息。
+        /// 注意这个是「直播间状态」，不是「OBS 有没有在推流」——
+        /// 两者不等价（开了播但 OBS 没推，也是 live）。
+        /// 弹幕页顶栏那个状态条就是读这个。
+        /// </summary>
+        public bool IsLive { get; private set; }
+
+        /// <summary>
+        /// 主动查一次直播间的真实开播状态。
+        ///
+        /// 弹幕 WS 只在状态「变化」时推送，连上时如果已经开播就收不到。
+        /// 连上房间后调这个做一次校准。
+        /// </summary>
+        public async System.Threading.Tasks.Task RefreshLiveStatusAsync(long roomId)
+        {
+            if (roomId <= 0) return;
+
+            try
+            {
+                var info = await _api.GetRoomInfoAsync(roomId);
+                if (info == null) return;
+
+                bool live = info.IsLive;
+
+                if (live != IsLive)
+                {
+                    Log.Info("Session", $"主动查询到直播状态: {(live ? "开播中" : "未开播")}（校准）");
+                    IsLive = live;
+                    LiveStatusChanged?.Invoke(live);
+                }
+                else
+                {
+                    Log.Info("Session", $"主动查询直播状态: {(live ? "开播中" : "未开播")}（与当前一致）");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Session", "主动查询直播状态失败: " + ex.Message);
+            }
+        }
+
+        public LiveSession(ConfigService config)
+        {
+            _config = config ?? throw new ArgumentNullException(nameof(config));
+            _player = new AudioPlayer();
+            _api = new BiliApi();
+            _writer = new LiveWriter(_api);
+            _stream = new StreamService(_api);
+            _viewers = new ViewerService(_api);
+            GoLive = new GoLiveService(_stream);
+            Watchdog = new StreamWatchdog(GoLive);
+        }
+
+        /// <summary>一键开播（开播 + 写码 + 让 OBS 推流）</summary>
+        public GoLiveService GoLive { get; }
+
+        /// <summary>推流看门狗（状态监控 + 断线自动重连）</summary>
+        public StreamWatchdog Watchdog { get; }
+
+        // ── 登录 ────────────────────────────────
+
+        public async Task<bool> TryRestoreLoginAsync()
+        {
+            var login = new LoginService().Load();
+            if (login == null) return false;
+
+            _api.SetAuth(login.SessData, login.BiliJct);
+            bool ok = await _api.VerifyLoginAsync();
+            if (!ok)
+            {
+                Log.Warn("Session", "本地登录态已失效");
+                return false;
+            }
+
+            _config.Current.LastUserName = _api.UserName;
+            _config.Save();
+            return true;
+        }
+
+        public void ApplyLogin(string sessData, string biliJct, string userName = "")
+        {
+            _api.SetAuth(sessData, biliJct);
+            if (!string.IsNullOrEmpty(userName)) _config.Current.LastUserName = userName;
+            _config.Save();
+        }
+
+        public void Logout()
+        {
+            new LoginService().Clear();
+            _api.SetAuth("", "");
+            _config.Current.LastUserName = "";
+            _config.Save();
+            Log.Info("Session", "已退出登录");
+        }
+
+        // ── 弹幕 ────────────────────────────────
+
+        private int _connecting;   // 防重入：0=空闲 1=正在连接
+
+        /// <summary>
+        /// 连接弹幕服务器。
+        /// force=false 时如果已经连着同一房间会直接跳过（自动流程用）；
+        /// force=true 时强制断开重连（用户手动点「连接」按钮用）。
+        /// </summary>
+        public async Task<bool> ConnectAsync(string roomId = null, bool force = false)
+        {
+            roomId ??= _config.Current.RoomId;
+            if (string.IsNullOrWhiteSpace(roomId))
+            {
+                Log.Warn("Session", "没有房间号");
+                return false;
+            }
+
+            // 已经连着同一个房间 → 直接返回，不要重复建连接
+            // （但用户手动点按钮时 force=true，要真的重连）
+            if (!force && IsConnected && _connectedRoom == roomId)
+            {
+                Log.Info("Session", $"已经连接到房间 {roomId}，跳过重复连接");
+                return true;
+            }
+
+            // 防止并发调用（多个入口同时连 → 会建出多条 WebSocket，弹幕就会重复）
+            if (System.Threading.Interlocked.CompareExchange(ref _connecting, 1, 0) != 0)
+            {
+                Log.Warn("Session", "已有连接正在进行，跳过重复请求");
+                return IsConnected;
+            }
+
+            try
+            {
+                // 连别的房间前先把旧连接关掉
+                if (_danmaku != null)
+                {
+                    Log.Info("Session", "关闭已有弹幕连接，准备重连");
+                    try { _danmaku.Stop(); _danmaku.Dispose(); } catch { }
+                    _danmaku = null;
+                }
+
+                _autoReconnect = true;
+                _reconnectAttempts = 0;
+
+                _config.Current.RoomId = roomId;
+                _config.Save();
+
+                // 发弹幕要用真实房间号
+                var (realRoom, _) = await _api.GetRealRoomAsync(roomId);
+                _writer.SetRoom(realRoom);
+                _connectedRoom = roomId;
+
+                var client = new DanmakuClient(_api);
+                client.JsonReceived += OnJson;
+                client.ConnectionChanged += (ok, msg) =>
+                {
+                    ConnectionChanged?.Invoke(ok, msg);
+                    if (ok)
+                    {
+                        _config.Save();
+
+                        // 首次连上时通知插件（断线重连也会再触发）
+                        _connectedRoomId = realRoom;
+                        _autoReconnect = true;   // 连上了，恢复自动重连
+                        _reconnectAttempts = 0;
+                        try { RoomConnected?.Invoke(realRoom); }
+                        catch (Exception ex) { Log.Error("Session", "通知插件连上房间失败", ex); }
+
+                        // ⚠ 主动查一次真实直播状态。
+                        //
+                        //   弹幕 WS 只在「状态发生变化」时推 LIVE 消息。
+                        //   如果直播间已经开播、而我们是开播之后才连上的，
+                        //   就永远收不到那条推送 —— IsLive 会一直停在 false，
+                        //   界面上一直显示「未开播」（用户踩过）。
+                        //
+                        //   所以连上之后立刻查一次 room_info 的 live_status。
+                        _ = RefreshLiveStatusAsync(realRoom);
+                    }
+                    else
+                    {
+                        _connectedRoomId = 0;
+
+                        // 意外断开 → 自动重连（B 站会把长时间没互动的连接踢掉）
+                        ScheduleReconnect(roomId);
+                    }
+                };
+
+                _danmaku = client;
+                await client.StartAsync(roomId);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Session", "连接失败", ex);
+                ConnectionChanged?.Invoke(false, ex.Message);
+                return false;
+            }
+            finally
+            {
+                System.Threading.Interlocked.Exchange(ref _connecting, 0);
+            }
+        }
+
+        public void Disconnect()
+        {
+            // 主动断开时不自动重连
+            _autoReconnect = false;
+            try { _reconnectCts?.Cancel(); } catch { }
+            _reconnectCts = null;
+
+            _danmaku?.Stop();
+            _danmaku?.Dispose();
+            _danmaku = null;
+            _connectedRoom = "";
+            _connectedRoomId = 0;
+            Log.Info("Session", "已断开弹幕连接");
+        }
+
+        // ── 断线自动重连 ──────────────────────────
+
+        private bool _autoReconnect = true;
+        private CancellationTokenSource _reconnectCts;
+        private int _reconnectAttempts;
+
+        /// <summary>
+        /// 意外断开后自动重连。
+        /// B 站会不定期踢掉连接（尤其长时间没弹幕时），
+        /// 不重连的话界面就一直卡在「未连接」。
+        /// </summary>
+        private void ScheduleReconnect(string roomId)
+        {
+            if (!_autoReconnect) return;
+            if (string.IsNullOrWhiteSpace(roomId)) return;
+
+            // 已经有重连任务在跑就不再叠加
+            if (_reconnectCts != null && !_reconnectCts.IsCancellationRequested) return;
+
+            _reconnectCts = new CancellationTokenSource();
+            var ct = _reconnectCts.Token;
+
+            _ = Task.Run(async () =>
+            {
+                // 指数退避：2, 4, 8, 16, 最多 30 秒
+                while (!ct.IsCancellationRequested)
+                {
+                    _reconnectAttempts++;
+                    int delay = Math.Min(30, (int)Math.Pow(2, Math.Min(5, _reconnectAttempts)));
+
+                    Log.Info("Session", $"{delay} 秒后尝试第 {_reconnectAttempts} 次重连弹幕");
+
+                    try { await Task.Delay(TimeSpan.FromSeconds(delay), ct); }
+                    catch (OperationCanceledException) { return; }
+
+                    if (ct.IsCancellationRequested) return;
+                    if (IsConnected) return;
+
+                    try
+                    {
+                        bool ok = await ConnectAsync(roomId);
+                        if (ok)
+                        {
+                            Log.Info("Session", $"弹幕重连成功（第 {_reconnectAttempts} 次）");
+                            _reconnectAttempts = 0;
+                            return;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Warn("Session", "重连异常: " + ex.Message);
+                    }
+
+                    // 连续失败 8 次就别再试了，免得一直刷
+                    if (_reconnectAttempts >= 8)
+                    {
+                        Log.Warn("Session", "弹幕重连多次失败，停止自动重连");
+                        return;
+                    }
+                }
+            });
+        }
+
+        private void OnJson(string json)
+        {
+            RawJsonReceived?.Invoke(json);
+
+            // 统计收到的 cmd 类型，排查「某种消息收不到」用
+            TrackCmd(json);
+
+            var parsed = MessageParser.Parse(json);
+            if (parsed == null)
+            {
+                // 进房相关但没解析出来 → 记原始数据，便于排查
+                if (json.Contains("INTERACT_WORD") || json.Contains("ENTRY_EFFECT"))
+                {
+                    string head = json.Length > 400 ? json.Substring(0, 400) : json;
+                    Log.Warn("Parser", "进房消息解析失败，原始数据: " + head);
+                }
+                return;
+            }
+
+            // 插件通过各自的 PluginContext 订阅，这里只抛宿主事件
+            if (parsed.Danmaku != null) DanmakuReceived?.Invoke(parsed.Danmaku);
+            else if (parsed.Gift != null) GiftReceived?.Invoke(parsed.Gift);
+            else if (parsed.Guard != null) GuardReceived?.Invoke(parsed.Guard);
+            else if (parsed.SuperChat != null) SuperChatReceived?.Invoke(parsed.SuperChat);
+            if (parsed.Enter != null)
+            {
+                // ⚠ 一次进房 B 站会推两条消息：
+                //     INTERACT_WORD_V2（互动消息）
+                //     ENTRY_EFFECT（进房特效，数据更全）
+                //   两条都会进这里，不去重的话同一个人的进房消息会显示两遍。
+                //
+                //   去重策略：同一个 uid 在 3 秒内只认一次。
+                //   用时间窗而不是永久记录 —— 用户真的退出再进来还是要播报的。
+                bool isDuplicate = false;
+                try
+                {
+                    long uid = parsed.Enter.UserId;
+                    if (uid > 0)
+                    {
+                        var now = DateTime.Now;
+                        if (_recentEnters.TryGetValue(uid, out var last) &&
+                            (now - last).TotalSeconds < 3)
+                        {
+                            isDuplicate = true;
+                        }
+                        else
+                        {
+                            _recentEnters[uid] = now;
+
+                            // 顺手清理过期记录，避免字典无限增长
+                            if (_recentEnters.Count > 200)
+                            {
+                                var now2 = DateTime.Now;
+                                var expired = new System.Collections.Generic.List<long>();
+                                foreach (var kv in _recentEnters)
+                                {
+                                    if ((now2 - kv.Value).TotalSeconds > 30)
+                                        expired.Add(kv.Key);
+                                }
+                                foreach (var k in expired) _recentEnters.Remove(k);
+                            }
+                        }
+                    }
+                }
+                catch { }
+
+                if (isDuplicate)
+                {
+                    // 重复的直接跳过，不写日志（消息密集时日志本身就是负担）
+                }
+                else
+                {
+                    EnterReceived?.Invoke(parsed.Enter);
+                }
+            }
+
+            if (parsed.WatchedChanged)
+            {
+                // 人数变了 = 有人进来或走了，通知插件去拉一次名单
+                WatchedChanged?.Invoke();
+            }
+
+            if (parsed.OnlineRank != null)
+            {
+                // 在线榜 = 网页「房间观众」的实时快照，整表替换
+                OnlineRankUpdated?.Invoke(parsed.OnlineRank);
+            }
+
+            if (parsed.LiveStatusChanged.HasValue)
+            {
+                Log.Info("Session", parsed.LiveStatusChanged.Value ? "收到开播信号" : "收到下播信号");
+
+                // 先更新状态，再通知订阅者 ——
+                // 订阅者拿到事件后可能会读 IsLive，读了得是新值。
+                IsLive = parsed.LiveStatusChanged.Value;
+
+                LiveStatusChanged?.Invoke(parsed.LiveStatusChanged.Value);
+            }
+        }
+
+        // ── 插件 ────────────────────────────────
+
+        // cmd 统计（只在内存里，每分钟落一次日志）
+        private readonly System.Collections.Generic.Dictionary<string, int> _cmdStats = new();
+        private DateTime _lastCmdReport = DateTime.MinValue;
+
+        private void TrackCmd(string json)
+        {
+            try
+            {
+                int i = json.IndexOf("\"cmd\"", StringComparison.Ordinal);
+                if (i < 0) return;
+
+                int q1 = json.IndexOf('"', i + 5);
+                if (q1 < 0) return;
+                int q2 = json.IndexOf('"', q1 + 1);
+                if (q2 < 0) return;
+
+                string cmd = json.Substring(q1 + 1, q2 - q1 - 1);
+                int colon = cmd.IndexOf(':');
+                if (colon > 0) cmd = cmd.Substring(0, colon);
+
+                lock (_cmdStats)
+                {
+                    _cmdStats.TryGetValue(cmd, out int n);
+                    _cmdStats[cmd] = n + 1;
+
+                    if ((DateTime.Now - _lastCmdReport).TotalSeconds >= 60)
+                    {
+                        _lastCmdReport = DateTime.Now;
+                        var sb = new System.Text.StringBuilder("收到的消息类型: ");
+                        foreach (var kv in _cmdStats)
+                            sb.Append($"{kv.Key}={kv.Value} ");
+                        Log.Info("Session", sb.ToString());
+                        _cmdStats.Clear();
+                    }
+                }
+            }
+            catch { }
+        }
+        public void LoadPlugins()
+        {
+            _plugins = new PluginHost(id => new PluginContext(id, this));
+            _plugins.LoadAll();
+            _plugins.InitializeAll();
+        }
+
+        // ── 观众列表轮询 ────────────────────────
+
+        public void StartViewerPolling(long roomId)
+        {
+            StopViewerPolling();
+            _viewerCts = new CancellationTokenSource();
+            var ct = _viewerCts.Token;
+
+            _ = Task.Run(async () =>
+            {
+                while (!ct.IsCancellationRequested)
+                {
+                    try
+                    {
+                        // 全屏时暂停（用户看不到，省请求）
+                        bool skip = _config.Current.PauseViewersOnFullscreen && FullscreenDetector.IsFullscreen();
+
+                        if (!skip)
+                        {
+                            var snap = await _viewers.FetchAsync(roomId);
+                            if (!ct.IsCancellationRequested)
+                            {
+                                LastOnlineCount = snap.OnlineNum;
+                                ViewersUpdated?.Invoke(snap);
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Warn("Session", "轮询观众失败: " + ex.Message);
+                    }
+
+                    try { await Task.Delay(TimeSpan.FromSeconds(_config.Current.ViewerRefreshSeconds), ct); }
+                    catch (OperationCanceledException) { break; }
+                }
+            }, ct);
+        }
+
+        public void StopViewerPolling()
+        {
+            try { _viewerCts?.Cancel(); } catch { }
+            _viewerCts = null;
+        }
+
+        // ── 生命周期 ────────────────────────────
+
+        public void Dispose()
+        {
+            StopViewerPolling();
+            Disconnect();
+            _plugins?.UnloadAll();
+            _player?.Dispose();
+            _api?.Dispose();
+        }
+    }
+}

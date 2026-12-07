@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <UseWPF>true</UseWPF>
+    <!-- 托盘图标需要 WinForms 的 NotifyIcon -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>LiveHelper</AssemblyName>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <RootNamespace>LiveHelper</RootNamespace>
+    <ApplicationIcon></ApplicationIcon>
+
+    <!-- 版本号：0.1.0 起步，之后每次改动递增 -->
+    <Version>0.1.1</Version>
+    <AssemblyVersion>0.1.1.0</AssemblyVersion>
+    <FileVersion>0.1.1.0</FileVersion>
+    <Product>LiveHelper</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LiveHelper.Core\LiveHelper.Core.csproj" />
+    <ProjectReference Include="..\LiveHelper.PluginApi\LiveHelper.PluginApi.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="System.Speech" Version="8.0.0" />
+  </ItemGroup>
+
+</Project>

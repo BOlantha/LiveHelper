@@ -1,0 +1,9 @@
+{
+  "id": "live-panel",
+  "name": "直播互动",
+  "version": "0.2.0",
+  "author": "",
+  "description": "弹幕流 + 发弹幕面板，带频率限制保护",
+  "entry": "LivePanel.LivePanelPlugin",
+  "apiVersion": "1.0"
+}

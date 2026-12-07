@@ -1,0 +1,94 @@
+﻿<UserControl x:Class="LiveHelper.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource BgBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24">
+        <StackPanel MaxWidth="720">
+
+            <!-- 外观 -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="外观" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,14"/>
+
+                    <TextBlock Text="主题" FontSize="12" Foreground="{DynamicResource SubTextBrush}"
+                               Margin="0,0,0,6"/>
+                    <ComboBox x:Name="ThemeBox" Height="34" Width="200" HorizontalAlignment="Left"
+                              SelectionChanged="Theme_Changed">
+                        <ComboBoxItem Content="跟随系统" Tag="system"/>
+                        <ComboBoxItem Content="浅色" Tag="light"/>
+                        <ComboBoxItem Content="深色" Tag="dark"/>
+                    </ComboBox>
+                </StackPanel>
+            </Border>
+
+            <!-- 行为 -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="行为" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,14"/>
+
+                    <CheckBox x:Name="AutoStartBox" Content="开机自启" Margin="0,0,0,10"/>
+                    <CheckBox x:Name="MinimizeToTrayBox" Content="关闭时最小化到托盘"
+                              Margin="0,0,0,10"/>
+                    <CheckBox x:Name="PauseOnFullscreenBox" Content="全屏时暂停在线观众刷新"
+                              Margin="0,0,0,10"/>
+
+                    <TextBlock Text="弹幕列表最多保留条数" FontSize="12"
+                               Foreground="{DynamicResource SubTextBrush}" Margin="0,10,0,6"/>
+                    <TextBox x:Name="MaxLinesBox" Height="34" Width="160"
+                             HorizontalAlignment="Left" VerticalContentAlignment="Center"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 日志 -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="日志" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,14"/>
+
+                    <TextBlock Text="日志级别" FontSize="12" Foreground="{DynamicResource SubTextBrush}"
+                               Margin="0,0,0,6"/>
+                    <ComboBox x:Name="LogLevelBox" Height="34" Width="200"
+                              HorizontalAlignment="Left">
+                        <ComboBoxItem Content="Info（推荐）" Tag="info"/>
+                        <ComboBoxItem Content="Debug（排查问题）" Tag="debug"/>
+                        <ComboBoxItem Content="Trace（非常详细）" Tag="trace"/>
+                        <ComboBoxItem Content="Warn" Tag="warn"/>
+                        <ComboBoxItem Content="Error" Tag="error"/>
+                    </ComboBox>
+
+                    <TextBlock Text="日志保留天数" FontSize="12" Foreground="{DynamicResource SubTextBrush}"
+                               Margin="0,14,0,6"/>
+                    <TextBox x:Name="LogKeepBox" Height="34" Width="160"
+                             HorizontalAlignment="Left" VerticalContentAlignment="Center"/>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                        <Button Content="打开日志目录" Style="{StaticResource GhostButton}"
+                                Click="OpenLogs_Click"/>
+                        <Button Content="复制最近日志" Style="{StaticResource GhostButton}"
+                                Margin="10,0,0,0" Click="CopyLogs_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="数据" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                    <TextBlock x:Name="DataDirLabel" FontSize="12"
+                               Foreground="{DynamicResource SubTextBrush}" TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Content="打开数据目录" Style="{StaticResource GhostButton}"
+                                Click="OpenData_Click"/>
+                        <Button Content="保存设置" Style="{StaticResource PrimaryButton}"
+                                Margin="10,0,0,0" Click="Save_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 版本 -->
+            <TextBlock x:Name="VersionLabel" Margin="0,18,0,0"
+                       FontSize="11"
+                       TextAlignment="Center"
+                       Foreground="{DynamicResource SubTextBrush}"/>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

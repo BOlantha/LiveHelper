@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using LiveHelper.PluginApi;
+
+namespace AutoReply
+{
+    /// <summary>关键词提醒的设置页</summary>
+    public sealed class AutoReplySettingsView : UserControl
+    {
+        private readonly AutoReplyPlugin _plugin;
+        private readonly PluginPalette _pal;
+
+        private CheckBox _chkEnabled;
+        private CheckBox _chkRemindOnly;
+        private readonly List<RuleEditor> _editors = new();
+        private StackPanel _ruleHost;
+
+        public AutoReplySettingsView(AutoReplyPlugin plugin)
+        {
+            _plugin = plugin;
+            _pal = PluginPalette.FromHost(this);
+
+            Build();
+        }
+
+        private void Build()
+        {
+            Background = Brushes.Transparent;
+
+            var root = new StackPanel { Margin = new Thickness(4) };
+
+            root.Children.Add(Head("关键词提醒"));
+            root.Children.Add(Note(
+                "弹幕里出现关键词时提醒你。默认只提醒、不自动发弹幕 —— " +
+                "自动发有被判刷屏的风险，需要的话自己开。"));
+
+            root.Children.Add(new Border { Height = 12 });
+
+            _chkEnabled = new CheckBox
+            {
+                Content = "启用关键词提醒",
+                IsChecked = _plugin.Config.Enabled,
+                Margin = new Thickness(0, 0, 0, 8),
+                Foreground = _pal.TextBrush
+            };
+            root.Children.Add(_chkEnabled);
+
+            _chkRemindOnly = new CheckBox
+            {
+                Content = "只提醒，不自动发弹幕（推荐）",
+                IsChecked = _plugin.Config.RemindOnly,
+                Margin = new Thickness(0, 0, 0, 4),
+                Foreground = _pal.TextBrush
+            };
+            root.Children.Add(_chkRemindOnly);
+
+            root.Children.Add(Note("关掉这个开关后，命中关键词会自动用你的账号发一条回复。"));
+            root.Children.Add(new Border { Height = 16 });
+
+            // 规则列表
+            root.Children.Add(Head("规则"));
+            root.Children.Add(Note("关键词多个用 | 分隔，例如：配置|怎么设置|在哪"));
+
+            _ruleHost = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
+            root.Children.Add(_ruleHost);
+
+            var addBtn = new Button
+            {
+                Content = "+ 添加规则",
+                Height = 32,
+                Margin = new Thickness(0, 0, 0, 16),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                Background = _pal.BgAltBrush,
+                Foreground = _pal.TextBrush,
+                BorderBrush = _pal.BorderBrush
+            };
+            addBtn.Click += (s, e) =>
+            {
+                _plugin.Config.Rules.Add(new ReplyRule
+                {
+                    Keywords = "",
+                    Reply = "",
+                    CooldownSeconds = 30
+                });
+                ReloadRules();
+            };
+            root.Children.Add(addBtn);
+
+            // 保存
+            var saveBtn = new Button
+            {
+                Content = "保存设置",
+                Height = 36,
+                Background = _pal.AccentBrush,
+                Foreground = Brushes.White,
+                BorderThickness = new Thickness(0),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            saveBtn.Click += (s, e) => Save();
+            root.Children.Add(saveBtn);
+
+            ReloadRules();
+
+            var scroll = new ScrollViewer
+            {
+                Content = root,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+            };
+            Content = scroll;
+        }
+
+        private TextBlock Head(string text) => new TextBlock
+        {
+            Text = text,
+            FontSize = 15,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = _pal.TextBrush,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+
+        private TextBlock Note(string text) => new TextBlock
+        {
+            Text = text,
+            FontSize = 11,
+            Foreground = _pal.SubTextBrush,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 4)
+        };
+
+        private void ReloadRules()
+        {
+            if (_ruleHost == null) return;
+
+            _ruleHost.Children.Clear();
+            _editors.Clear();
+
+            for (int i = 0; i < _plugin.Config.Rules.Count; i++)
+            {
+                var editor = new RuleEditor(_plugin.Config.Rules[i], _pal, i,
+                    () =>
+                    {
+                        // 删除
+                        if (i < _plugin.Config.Rules.Count)
+                            _plugin.Config.Rules.RemoveAt(i);
+                        ReloadRules();
+                    });
+                _editors.Add(editor);
+                _ruleHost.Children.Add(editor);
+            }
+        }
+
+        private void Save()
+        {
+            try
+            {
+                var c = _plugin.Config;
+                c.Enabled = _chkEnabled.IsChecked == true;
+                c.RemindOnly = _chkRemindOnly.IsChecked == true;
+
+                // 把编辑器里的值写回配置
+                foreach (var ed in _editors)
+                    ed.Apply();
+
+                _plugin.Context.SaveConfig(c);
+
+                // 和在线观众一致：保存后直接关设置窗，不弹提示
+                var w = Window.GetWindow(this);
+                if (w != null && w.Title != "LiveHelper") w.Close();
+            }
+            catch (Exception ex)
+            {
+                _plugin.Context?.LogError("保存关键词提醒设置失败", ex);
+            }
+        }
+
+        /// <summary>单条规则的编辑行</summary>
+        private sealed class RuleEditor : Border
+        {
+            private readonly ReplyRule _rule;
+            private readonly PluginPalette _pal;
+            private readonly TextBox _tbKeywords;
+            private readonly TextBox _tbReply;
+            private readonly TextBox _tbCooldown;
+            private readonly CheckBox _chkEnabled;
+
+            public RuleEditor(ReplyRule rule, PluginPalette pal, int index, Action onDelete)
+            {
+                _rule = rule;
+                _pal = pal;
+
+                Background = pal.BgAltBrush;
+                BorderBrush = pal.BorderBrush;
+                BorderThickness = new Thickness(1);
+                CornerRadius = new CornerRadius(6);
+                Padding = new Thickness(10);
+                Margin = new Thickness(0, 0, 0, 8);
+
+                var stack = new StackPanel();
+
+                // 第一行：启用 + 删除
+                var head = new Grid();
+                head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                _chkEnabled = new CheckBox
+                {
+                    Content = $"规则 {index + 1}",
+                    IsChecked = rule.Enabled,
+                    Foreground = pal.TextBrush,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                head.Children.Add(_chkEnabled);
+
+                var del = new Button
+                {
+                    Content = "删除",
+                    Padding = new Thickness(8, 2, 8, 2),
+                    FontSize = 11,
+                    Background = Brushes.Transparent,
+                    Foreground = pal.SubTextBrush,
+                    BorderThickness = new Thickness(0),
+                    Cursor = System.Windows.Input.Cursors.Hand
+                };
+                del.Click += (s, e) => onDelete?.Invoke();
+                Grid.SetColumn(del, 1);
+                head.Children.Add(del);
+
+                stack.Children.Add(head);
+
+                stack.Children.Add(Label("关键词（用 | 分隔）"));
+                _tbKeywords = MakeBox(rule.Keywords);
+                stack.Children.Add(_tbKeywords);
+
+                stack.Children.Add(Label("回复内容"));
+                _tbReply = MakeBox(rule.Reply);
+                stack.Children.Add(_tbReply);
+
+                stack.Children.Add(Label("冷却秒数（同一规则多久只触发一次）"));
+                _tbCooldown = MakeBox(rule.CooldownSeconds.ToString());
+                stack.Children.Add(_tbCooldown);
+
+                Child = stack;
+            }
+
+            private TextBlock Label(string t) => new TextBlock
+            {
+                Text = t,
+                FontSize = 11,
+                Foreground = _pal.SubTextBrush,
+                Margin = new Thickness(0, 6, 0, 3)
+            };
+
+            private TextBox MakeBox(string text) => new TextBox
+            {
+                Text = text ?? "",
+                FontSize = 12,
+                Padding = new Thickness(6, 4, 6, 4),
+                Background = _pal.BgBrush,
+                Foreground = _pal.TextBrush,
+                BorderBrush = _pal.BorderBrush,
+                BorderThickness = new Thickness(1)
+            };
+
+            public void Apply()
+            {
+                _rule.Keywords = _tbKeywords.Text?.Trim() ?? "";
+                _rule.Reply = _tbReply.Text?.Trim() ?? "";
+                _rule.Enabled = _chkEnabled.IsChecked == true;
+
+                if (int.TryParse(_tbCooldown.Text, out int cd) && cd > 0)
+                    _rule.CooldownSeconds = cd;
+            }
+        }
+    }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "stats",
+  "name": "开播统计",
+  "version": "0.1.0",
+  "author": "",
+  "description": "记录每分钟的弹幕数、礼物数、在线人数，下播后生成小结",
+  "entry": "Stats.StatsPlugin",
+  "apiVersion": "1.0"
+}

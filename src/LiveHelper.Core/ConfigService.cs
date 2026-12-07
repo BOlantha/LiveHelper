@@ -1,0 +1,136 @@
+using System;
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace LiveHelper.Core
+{
+    /// <summary>
+    /// 主程序配置。存在 %LOCALAPPDATA%\LiveHelper\config.json
+    /// </summary>
+    public sealed class AppConfig
+    {
+        /// <summary>房间号（可以是短号）</summary>
+        public string RoomId { get; set; } = "";
+
+        /// <summary>
+        /// 控制台模式：只连直播间看弹幕，不提供开播/下播。
+        ///
+        /// 用途：主推流机在另一台电脑上开播时，这台只用来读弹幕、看数据。
+        /// 开着它的时候，「推流码」页的开播按钮会被禁用，
+        /// 避免误操作把正在进行的直播搞断。
+        /// </summary>
+        public bool ConsoleMode { get; set; }
+
+        /// <summary>主题：system / light / dark</summary>
+        public string Theme { get; set; } = "system";
+
+        /// <summary>开机自启</summary>
+        public bool AutoStart { get; set; }
+
+        /// <summary>最小化到托盘</summary>
+        public bool MinimizeToTray { get; set; } = true;
+
+        /// <summary>
+        /// 启动时只驻留托盘，不显示主窗口。
+        /// true  = 后台静默运行（开机自启推荐）
+        /// false = 显示窗口（默认）
+        /// </summary>
+        public bool StartInTray { get; set; }
+
+        /// <summary>
+        /// 启动时是否「不抢前台焦点」。
+        ///
+        /// ⚠ 默认必须为 false（正常激活）。
+        ///
+        ///   之前默认 true，导致窗口显示出来但没有焦点 ——
+        ///   从任务栏点它会先缩回去（系统认为你在切到非活动窗口）。
+        ///
+        ///   「不抢前台」只在检测到全屏应用时由程序自动处理，
+        ///   不需要用户开这个开关。
+        /// </summary>
+        public bool NoFocusOnStartup { get; set; } = false;
+
+        /// <summary>日志级别：Trace/Debug/Info/Warn/Error</summary>
+        public string LogLevel { get; set; } = "Info";
+
+        /// <summary>日志保留天数</summary>
+        public int LogKeepDays { get; set; } = 7;
+
+        /// <summary>弹幕列表最多保留条数</summary>
+        public int MaxDanmakuLines { get; set; } = 2000;
+
+        /// <summary>在线观众刷新间隔（秒）</summary>
+        public int ViewerRefreshSeconds { get; set; } = 5;
+
+        /// <summary>全屏时暂停在线观众刷新</summary>
+        public bool PauseViewersOnFullscreen { get; set; } = true;
+
+        /// <summary>缓存的登录用户名（仅显示用）</summary>
+        public string LastUserName { get; set; } = "";
+
+        /// <summary>上次使用的分区 id</summary>
+        public int LastAreaId { get; set; }
+
+        /// <summary>上次使用的标题</summary>
+        public string LastTitle { get; set; } = "";
+
+        [JsonIgnore]
+        public string FilePath { get; set; }
+    }
+
+    /// <summary>
+    /// 配置读写。失败不抛异常，返回默认值。
+    /// </summary>
+    public sealed class ConfigService
+    {
+        private static readonly JsonSerializerOptions Options = new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
+
+        public AppConfig Current { get; private set; } = new AppConfig();
+
+        public void Load(string path = null)
+        {
+            path ??= AppPaths.ConfigFile;
+            try
+            {
+                if (!File.Exists(path))
+                {
+                    Current = new AppConfig { FilePath = path };
+                    Save();
+                    Log.Info("Config", "未发现配置，已创建默认配置");
+                    return;
+                }
+
+                string json = File.ReadAllText(path, System.Text.Encoding.UTF8);
+                Current = JsonSerializer.Deserialize<AppConfig>(json, Options) ?? new AppConfig();
+                Current.FilePath = path;
+                Log.Info("Config", $"配置已加载: {path}");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Config", "读取配置失败，使用默认值", ex);
+                Current = new AppConfig { FilePath = path };
+            }
+        }
+
+        public void Save()
+        {
+            try
+            {
+                string path = Current.FilePath ?? AppPaths.ConfigFile;
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllText(path, JsonSerializer.Serialize(Current, Options),
+                    System.Text.Encoding.UTF8);
+                Log.Debug("Config", "配置已保存");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Config", "保存配置失败", ex);
+            }
+        }
+    }
+}

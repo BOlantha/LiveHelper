@@ -1,0 +1,402 @@
+using System;
+using System.Threading.Tasks;
+
+namespace LiveHelper.Core
+{
+    /// <summary>一键开播的每一步结果</summary>
+    public sealed class GoLiveResult
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; } = "";
+
+        /// <summary>是否需要人脸认证</summary>
+        public bool NeedFaceAuth { get; set; }
+        public string FaceAuthUrl { get; set; } = "";
+
+        /// <summary>是否已经让 OBS 开始推流</summary>
+        public bool ObsStarted { get; set; }
+
+        /// <summary>OBS 是否连上了（没连上就只开播，不自动推流）</summary>
+        public bool ObsConnected { get; set; }
+
+        public string StreamAddress { get; set; } = "";
+        public string StreamKey { get; set; } = "";
+    }
+
+    /// <summary>
+    /// 一键开播：申请开播 → 拿推流码 → 写进 OBS → 让 OBS 开始推流。
+    ///
+    /// 这样用户只需要点一次按钮，不用手动改 OBS 配置、也不用重启 OBS。
+    /// </summary>
+    public sealed class GoLiveService
+    {
+        private readonly StreamService _stream;
+        private ObsWebSocket _obs;
+
+        /// <summary>用户手动断开过（这种情况下不再自动重连）</summary>
+        private bool _userDisconnected;
+
+        /// <summary>自动重连定时器</summary>
+        private System.Timers.Timer _reconnectTimer;
+
+        /// <summary>OBS 连接状态变化（true=已连接）</summary>
+        public event Action<bool> ObsConnectionChanged;
+
+        /// <summary>
+        /// OBS 连接设置。
+        ///
+        /// 为空时用「本机 + 自动读 OBS 配置」的旧路径；
+        /// 用户填了 IP / 端口 / 密码就用填的（可以是局域网另一台机器）。
+        /// </summary>
+        public sealed class ObsEndpoint
+        {
+            /// <summary>留空 = 本机自动探测</summary>
+            public string Host { get; set; } = "";
+            public int Port { get; set; } = 4455;
+            public string Password { get; set; } = "";
+
+            public bool IsManual => !string.IsNullOrWhiteSpace(Host);
+
+            public override string ToString() =>
+                IsManual ? $"{Host}:{Port}" : "本机（自动探测）";
+        }
+
+        /// <summary>当前使用的 OBS 连接设置</summary>
+        public ObsEndpoint Endpoint { get; } = new ObsEndpoint();
+
+        public GoLiveService(StreamService stream)
+        {
+            _stream = stream ?? throw new ArgumentNullException(nameof(stream));
+        }
+
+        /// <summary>OBS 是否已连接</summary>
+        public bool ObsConnected => _obs != null && _obs.IsConnected;
+
+        /// <summary>尝试连接本机 OBS（连不上不抛异常）</summary>
+        public async Task<bool> EnsureObsAsync()
+        {
+            // 手动断开后如果用户又调这个（比如点了「连接」），
+            // 说明他想重连，清掉手动标志
+            _userDisconnected = false;
+
+            if (ObsConnected) return true;
+
+            // 连接断了就丢掉旧的，重新建
+            if (_obs != null)
+            {
+                try { await _obs.DisposeAsync(); } catch { }
+                _obs = null;
+            }
+
+            try
+            {
+                if (Endpoint.IsManual)
+                {
+                    // 用户填了地址（可能是局域网另一台机器）——直接用
+                    Log.Info("GoLive", $"连接指定 OBS: {Endpoint}");
+                    _obs = await ObsWebSocket.ConnectToAsync(
+                        Endpoint.Host, Endpoint.Port, Endpoint.Password);
+                }
+                else
+                {
+                    // 本机：先确认 OBS 有没有开 WebSocket
+                    var (_, _, enabled) = ObsWebSocket.ReadConfig();
+                    if (!enabled)
+                    {
+                        Log.Warn("GoLive", "OBS WebSocket 未启用，无法自动推流");
+                        return false;
+                    }
+
+                    _obs = await ObsWebSocket.ConnectAsync();
+                }
+
+                Log.Info("GoLive", $"已连接到 OBS（{Endpoint}）");
+
+                _userDisconnected = false;
+                ObsConnectionChanged?.Invoke(true);
+                StartReconnectWatch();
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("GoLive", "连接 OBS 失败: " + ex.Message);
+                _obs = null;
+                ObsConnectionChanged?.Invoke(false);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 用户手动断开 OBS。
+        ///
+        /// 断开后**不再自动重连** —— 用户主动断的，就别自作聪明连回去。
+        /// 要恢复的话调 EnsureObsAsync 或再点一次连接。
+        /// </summary>
+        public async Task DisconnectObsAsync()
+        {
+            _userDisconnected = true;
+            StopReconnectWatch();
+
+            if (_obs != null)
+            {
+                try { await _obs.DisposeAsync(); } catch { }
+                _obs = null;
+            }
+
+            Log.Info("GoLive", "已手动断开 OBS 连接");
+            ObsConnectionChanged?.Invoke(false);
+        }
+
+        /// <summary>
+        /// 开始监视连接。断了就自动重连。
+        ///
+        /// 时机：OBS 可能中途重启、崩溃、或者用户改了设置，
+        /// 这些情况下连接都会断。不自动重连的话，等用户点开播时才发现
+        /// 「OBS 未连接」，那时候已经晚了。
+        /// </summary>
+        private void StartReconnectWatch()
+        {
+            StopReconnectWatch();
+
+            _reconnectTimer = new System.Timers.Timer(5000) { AutoReset = true };
+            _reconnectTimer.Elapsed += async (s, e) =>
+            {
+                try
+                {
+                    // 用户主动断开的，不自动连
+                    if (_userDisconnected) return;
+
+                    // 还连着，什么都不做
+                    if (ObsConnected) return;
+
+                    Log.Info("GoLive", "检测到 OBS 连接断开，尝试重连…");
+
+                    // EnsureObsAsync 内部会重建连接
+                    bool ok = await EnsureObsAsync();
+                    if (ok)
+                    {
+                        Log.Info("GoLive", "OBS 自动重连成功");
+                    }
+                }
+                catch { }
+            };
+            _reconnectTimer.Start();
+        }
+
+        private void StopReconnectWatch()
+        {
+            try
+            {
+                _reconnectTimer?.Stop();
+                _reconnectTimer?.Dispose();
+            }
+            catch { }
+            _reconnectTimer = null;
+        }
+
+        /// <summary>
+        /// 完整开播流程。
+        /// autoPush=true 时会自动让 OBS 开始推流。
+        /// </summary>
+        public async Task<GoLiveResult> GoLiveAsync(
+            long roomId, int areaId, string title, bool autoPush = true)
+        {
+            var result = new GoLiveResult();
+
+            // ⚠ 先检查 OBS，再申请推流码。
+            //
+            //   原因：startLive 每调用一次都会生成**新的** trid，旧的立刻失效。
+            //   如果先申请了推流码、才发现 OBS 没连上，这个码既写不进 OBS、
+            //   也不会被使用 —— 白白浪费一次，用户还得多点一次重新获取。
+            //
+            //   autoPush=true 表示「要自动推流」，那 OBS 必须在；
+            //   autoPush=false 是「只要码」，直接申请。
+            bool obsReady = false;
+            if (autoPush)
+            {
+                obsReady = await EnsureObsAsync();
+                result.ObsConnected = obsReady;
+
+                if (!obsReady)
+                {
+                    result.Success = false;
+                    result.Message =
+                        "OBS 没有连接，先开 OBS 并允许 WebSocket（工具 → WebSocket 服务器设置），" +
+                        "否则申请到的推流码会白白浪费。\n\n" +
+                        "如果只想拿码、自己手动填进 OBS，请关掉「自动推流」再试。";
+                    Log.Warn("GoLive", "OBS 未连接，拒绝申请推流码（避免浪费）");
+                    return result;
+                }
+            }
+
+            // 1) 申请开播（内部会拿到推流码并锁定）
+            Log.Info("GoLive", "开始一键开播");
+            var key = await _stream.StartLiveAsync(roomId, areaId, title);
+
+            result.StreamAddress = key.Address;
+            result.StreamKey = key.Code;
+
+            if (key.NeedFaceAuth)
+            {
+                result.NeedFaceAuth = true;
+                result.FaceAuthUrl = key.FaceAuthUrl;
+                result.Message = "需要人脸认证";
+                Log.Warn("GoLive", "开播被拦：需要人脸认证");
+                return result;
+            }
+
+            if (!key.Success)
+            {
+                result.Message = key.Message;
+                Log.Warn("GoLive", "开播失败: " + key.Message);
+                return result;
+            }
+
+            result.Success = true;
+            result.Message = "已开播";
+
+            // 2) 有 OBS 就自动写码并推流
+            if (!autoPush) return result;
+
+            // OBS 在开头已经检查过并连上了，这里直接用
+            if (!obsReady) return result;
+
+            try
+            {
+                // ⚠ OBS 在推流中不允许修改推流设置（会报
+                //   "You cannot change stream service settings while streaming."）
+                // 所以必须先停掉旧的推流，再写码，最后重新开始。
+                var (active, _) = await _obs.GetStreamStatusAsync();
+                if (active)
+                {
+                    Log.Info("GoLive", "OBS 正在推流，先停止以便写入新的推流码");
+                    await _obs.StopStreamAsync();
+
+                    // 等 OBS 真正停下来，否则紧接着写设置还是会被拒
+                    for (int i = 0; i < 10; i++)
+                    {
+                        await Task.Delay(400);
+                        var (still, _) = await _obs.GetStreamStatusAsync();
+                        if (!still) break;
+                    }
+                }
+
+                // 推流码刚拿到，写进 OBS
+                try
+                {
+                    await _obs.SetStreamKeyAsync(key.Address, key.Code);
+                }
+                catch (Exception ex)
+                {
+                    // 万一还是写不进去（OBS 停得慢），记录但不中断，
+                    // 至少要把推流启动起来，用户还能手动改码
+                    Log.Warn("GoLive", "写入推流码失败（OBS 可能还在推流）: " + ex.Message);
+                }
+
+                await _obs.StartStreamAsync();
+                result.ObsStarted = true;
+                result.Message = "已开播并开始推流";
+                Log.Info("GoLive", "一键开播完成：已让 OBS 开始推流");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("GoLive", "自动推流失败", ex);
+                result.Message = "已开播，但让 OBS 自动推流失败：" + ex.Message;
+            }
+
+            return result;
+        }
+
+        /// <summary>停止推流并下播</summary>
+        public async Task<(bool Ok, string Message)> StopAllAsync(long roomId)
+        {
+            if (ObsConnected)
+            {
+                try { await _obs.StopStreamAsync(); }
+                catch (Exception ex) { Log.Warn("GoLive", "停止 OBS 推流失败: " + ex.Message); }
+            }
+
+            var (ok, msg) = await _stream.StopLiveAsync(roomId);
+            return (ok, msg);
+        }        /// <summary>
+        /// 查询推流健康度（给看门狗用）。
+        /// 返回 (是否在推, 时长ms, 字节数, 拥塞度, 丢帧, 总帧, 是否重连中)
+        /// </summary>
+        public async Task<(bool Active, long DurationMs, long Bytes, double Congestion,
+            long SkippedFrames, long TotalFrames, bool Reconnecting)> QueryHealthAsync()
+        {
+            if (!ObsConnected)
+                return (false, 0, 0, 0, 0, 0, false);
+
+            try
+            {
+                var d = await _obs.RequestAsync("GetStreamStatus");
+                if (d.ValueKind != System.Text.Json.JsonValueKind.Object)
+                    return (false, 0, 0, 0, 0, 0, false);
+
+                bool active = d.TryGetProperty("outputActive", out var a) && a.ValueKind == System.Text.Json.JsonValueKind.True;
+                bool reconn = d.TryGetProperty("outputReconnecting", out var rc) && rc.ValueKind == System.Text.Json.JsonValueKind.True;
+
+                long dur = d.TryGetProperty("outputDuration", out var t) ? t.GetInt64() : 0;
+                long bytes = d.TryGetProperty("outputBytes", out var b) ? b.GetInt64() : 0;
+                long skipped = d.TryGetProperty("outputSkippedFrames", out var sk) ? sk.GetInt64() : 0;
+                long total = d.TryGetProperty("outputTotalFrames", out var tf) ? tf.GetInt64() : 0;
+
+                double cong = 0;
+                if (d.TryGetProperty("outputCongestion", out var cg) &&
+                    cg.ValueKind == System.Text.Json.JsonValueKind.Number)
+                    cong = cg.GetDouble();
+
+                return (active, dur, bytes, cong, skipped, total, reconn);
+            }
+            catch (Exception ex) when (IsConnectionError(ex))
+            {
+                // OBS 连接断了，属于常见情况，安静返回，由 EnsureObsAsync 去重连
+                return (false, 0, 0, 0, 0, 0, false);
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("GoLive", "查询推流状态失败: " + ex.Message);
+                return (false, 0, 0, 0, 0, 0, false);
+            }
+        }
+
+        /// <summary>是不是连接层错误（OBS 断了/重启了）</summary>
+        private static bool IsConnectionError(Exception ex)
+        {
+            for (var e = ex; e != null; e = e.InnerException)
+            {
+                if (e is System.Net.WebSockets.WebSocketException) return true;
+                if (e is System.IO.IOException) return true;
+                if (e is System.Net.Sockets.SocketException) return true;
+                if (e is ObjectDisposedException) return true;
+            }
+            return false;
+        }
+
+        /// <summary>重新开始推流（断线恢复用）</summary>
+        public async Task RestartStreamAsync()
+        {
+            if (!await EnsureObsAsync())
+                throw new InvalidOperationException("OBS 未连接");
+
+            var (active, _) = await _obs.GetStreamStatusAsync();
+            if (active)
+            {
+                await _obs.StopStreamAsync();
+
+                // 等真的停下来，再继续
+                for (int i = 0; i < 10; i++)
+                {
+                    await Task.Delay(400);
+                    var (still, _) = await _obs.GetStreamStatusAsync();
+                    if (!still) break;
+                }
+            }
+
+            await _obs.StartStreamAsync();
+            Log.Info("GoLive", "已重新开始推流");
+        }
+    }
+}

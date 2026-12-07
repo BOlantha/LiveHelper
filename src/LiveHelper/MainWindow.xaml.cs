@@ -1,0 +1,303 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using LiveHelper.Core;
+using LiveHelper.Services;
+using LiveHelper.Views;
+
+namespace LiveHelper
+{
+    public partial class MainWindow : Window
+    {
+        public static MainWindow Instance { get; private set; }
+
+        public ConfigService ConfigService { get; }
+        public LiveSession Session { get; }
+
+        private readonly Action<bool, string> _connectionHandler;
+
+        public MainWindow()
+        {
+            Log.Info("UI", "MainWindow 构造开始");
+            InitializeComponent();
+            Log.Info("UI", "InitializeComponent 完成");
+
+            Instance = this;
+
+            ConfigService = new ConfigService();
+            ConfigService.Load();
+
+            Log.MinLevel = ParseLogLevel(ConfigService.Current.LogLevel);
+            Log.Info("UI", $"===== LiveHelper 启动 (v{AppVersion.Number}) =====");
+            Log.Info("UI", $"数据目录: {AppPaths.Root}");
+
+            try
+            {
+                ThemeService.Apply(ParseTheme(ConfigService.Current.Theme));
+                Log.Info("UI", "主题已应用");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("UI", "应用主题失败", ex);
+            }
+
+            try
+            {
+                Microsoft.Win32.SystemEvents.UserPreferenceChanged += (s, e) =>
+                {
+                    if (e.Category == Microsoft.Win32.UserPreferenceCategory.General)
+                        Dispatcher.Invoke(ThemeService.Reapply);
+                };
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("UI", "监听系统主题失败: " + ex.Message);
+            }
+
+            Session = new LiveSession(ConfigService);
+            Log.Info("UI", "LiveSession 已创建");
+
+            _connectionHandler = (ok, msg) => Dispatcher.Invoke(() => OnConnectionChanged(ok, msg));
+            Session.ConnectionChanged += _connectionHandler;
+
+            Loaded += OnLoaded;
+            Closing += OnClosing;
+
+            UpdateTabStates(false);
+            Log.Info("UI", "MainWindow 构造完成");
+        }
+
+        private async void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            Log.Info("UI", "窗口已加载，开始初始化");
+            try
+            {
+                bool restored = await Session.TryRestoreLoginAsync();
+                Log.Info("UI", $"登录恢复: {restored}");
+
+                try
+                {
+                    Session.LoadPlugins();
+                    Log.Info("UI", $"插件已加载: {Session.Plugins?.Plugins.Count ?? 0} 个");
+                }
+                catch (Exception ex) { Log.Error("UI", "插件加载失败", ex); }
+
+                ViewPlugins.RefreshPluginList();
+
+                // 插件加载完后，把「上次关闭时开着」的插件窗口自动打开
+                try
+                {
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        try { ViewPlugins.RestoreAutoOpenPlugins(); }
+                        catch (Exception ex) { Log.Warn("UI", "自动打开插件失败: " + ex.Message); }
+                    }), System.Windows.Threading.DispatcherPriority.Background);
+                }
+                catch (Exception ex) { Log.Warn("UI", "排程自动打开插件失败: " + ex.Message); }
+
+                if (restored)
+                {
+                    // SwitchTab 会触发 Tab_Checked → ShowView → ViewStream.OnEnter，
+                    // 这里不能再手动调一次 OnEnter，否则会初始化两遍。
+                    SwitchTab("stream");
+                }
+                else
+                {
+                    SwitchTab("login");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("UI", "初始化失败", ex);
+                SwitchTab("login");
+            }
+        }
+
+        private void Tab_Checked(object sender, RoutedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            if (sender is RadioButton rb && rb.Tag is string tag)
+            {
+                Log.Info("UI", $"Tab 切换到: {tag}");
+                _currentTag = tag;
+                ShowView(tag);
+            }
+        }
+
+        public void SwitchTab(string tag)
+        {
+            // 注意：设置 IsChecked=true 会触发 Tab_Checked，那里已经调了 ShowView。
+            // 这里不要再调一次，否则 OnEnter 会跑两遍（弹幕会重复连、日志重复写）。
+            switch (tag)
+            {
+                case "login": TabLogin.IsChecked = true; break;
+                case "stream": TabStream.IsChecked = true; break;
+                case "danmaku": TabDanmaku.IsChecked = true; break;
+                case "plugins": TabPlugins.IsChecked = true; break;
+                case "settings": TabSettings.IsChecked = true; break;
+            }
+
+            // 如果目标 Tab 本来就是选中状态，IsChecked 不会触发事件，
+            // 这种情况下才需要手动刷新一次。
+            if (_currentTag == tag)
+                ShowView(tag);
+
+            _currentTag = tag;
+        }
+
+        private string _currentTag;
+        private string _lastShownTag;
+        private DateTime? _lastShowTime;
+
+        private void ShowView(string tag)
+        {
+            // 同一页面在极短时间内被连续触发两次（SwitchTab + Tab_Checked 双触发），
+            // 第二次直接挡掉，避免 OnEnter 跑两遍。
+            if (_lastShownTag == tag && _lastShowTime.HasValue &&
+                (DateTime.Now - _lastShowTime.Value).TotalMilliseconds < 300)
+            {
+                Log.Info("UI", $"ShowView({tag}) 重复触发，已忽略");
+                return;
+            }
+
+            _lastShownTag = tag;
+            _lastShowTime = DateTime.Now;
+            ViewLogin.Visibility = tag == "login" ? Visibility.Visible : Visibility.Collapsed;
+            ViewStream.Visibility = tag == "stream" ? Visibility.Visible : Visibility.Collapsed;
+            ViewDanmaku.Visibility = tag == "danmaku" ? Visibility.Visible : Visibility.Collapsed;
+            ViewPlugins.Visibility = tag == "plugins" ? Visibility.Visible : Visibility.Collapsed;
+            ViewSettings.Visibility = tag == "settings" ? Visibility.Visible : Visibility.Collapsed;
+
+            Log.Info("UI", $"ShowView({tag}) 开始");
+            try
+            {
+                switch (tag)
+                {
+                    case "login": ViewLogin.OnEnter(); break;
+                    case "stream": ViewStream.OnEnter(); break;
+                    case "danmaku":
+                        Log.Info("UI", "准备调用 ViewDanmaku.OnEnter");
+                        ViewDanmaku.OnEnter();
+                        Log.Info("UI", "ViewDanmaku.OnEnter 完成");
+                        break;
+                    case "plugins": ViewPlugins.OnEnter(); break;
+                    case "settings": ViewSettings.OnEnter(); break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("UI", $"切换到 {tag} 页失败", ex);
+            }
+        }
+
+        public void UpdateTabStates(bool loggedIn)
+        {
+            _loggedIn = loggedIn;
+
+            // 推流码和弹幕页：没登录也能看，只是功能受限
+            // （禁用 Tab 会让用户以为程序卡死，体验很差）
+            TabStream.IsEnabled = true;
+            TabDanmaku.IsEnabled = true;
+        }
+
+        private bool _loggedIn;
+
+        private void OnConnectionChanged(bool connected, string message)
+        {
+            Log.Info("UI", $"连接状态: {connected} - {message}");
+        }
+
+        public void OnLoginSuccess()
+        {
+            UpdateTabStates(true);
+
+            // 登录后自动把自己的直播间号填上 —— 用户不用去翻
+            _ = AutoFillOwnRoomAsync();
+
+            // SwitchTab 内部会触发 OnEnter，不用再手动调
+            SwitchTab("stream");
+        }
+
+        /// <summary>
+        /// 登录后按自己的 uid 查出直播间号，存进配置。
+        ///
+        /// 目的：不开播也能直接连自己的直播间看弹幕。
+        /// 之前 RoomId 是空的，进弹幕页不会自动连，
+        /// 用户得等到开播才有数据 —— 体验很差。
+        /// </summary>
+        private async System.Threading.Tasks.Task AutoFillOwnRoomAsync()
+        {
+            try
+            {
+                long uid = Session.Uid;
+                if (uid <= 0) return;
+
+                // 已经有房间号就不覆盖（用户可能手动填了别人的）
+                if (!string.IsNullOrWhiteSpace(Session.Config.RoomId)) return;
+
+                long roomId = await Session.Api.GetRoomIdByUidAsync(uid);
+                if (roomId <= 0)
+                {
+                    Log.Info("App", "登录用户没有直播间，跳过自动填房间号");
+                    return;
+                }
+
+                Session.Config.RoomId = roomId.ToString();
+                ConfigService?.Save();
+
+                Log.Info("App", $"已自动填入自己的直播间号: {roomId}");
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("App", "自动获取直播间号失败: " + ex.Message);
+            }
+        }
+
+        public void OnLoginLost()
+        {
+            UpdateTabStates(false);
+            DisconnectAll();
+            SwitchTab("login");
+        }
+
+        private void DisconnectAll()
+        {
+            try
+            {
+                Session.StopViewerPolling();
+                Session.Disconnect();
+            }
+            catch { }
+        }
+
+        private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            try
+            {
+                Session.ConnectionChanged -= _connectionHandler;
+                ConfigService.Save();
+                DisconnectAll();
+                Session.Dispose();
+                Log.Info("UI", "===== LiveHelper 退出 =====");
+                Log.Flush();
+            }
+            catch { }
+        }
+
+        private static LogLevel ParseLogLevel(string s) => s?.ToLowerInvariant() switch
+        {
+            "trace" => LogLevel.Trace,
+            "debug" => LogLevel.Debug,
+            "warn" => LogLevel.Warn,
+            "error" => LogLevel.Error,
+            _ => LogLevel.Info
+        };
+
+        private static ThemeService.ThemeMode ParseTheme(string s) => s?.ToLowerInvariant() switch
+        {
+            "light" => ThemeService.ThemeMode.Light,
+            "dark" => ThemeService.ThemeMode.Dark,
+            _ => ThemeService.ThemeMode.System
+        };
+    }
+}

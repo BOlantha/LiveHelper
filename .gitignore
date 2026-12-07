@@ -1,0 +1,22 @@
+# 编译产物
+bin/
+obj/
+*.dll
+*.pdb
+*.exe
+
+# 用户数据 / 日志
+logs/
+*.log
+
+# 临时脚本
+_*.ps1
+_*.bat
+
+# IDE
+.vs/
+*.user
+*.suo
+
+# 备份
+sdk_backup_*/

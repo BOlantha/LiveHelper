@@ -1,0 +1,80 @@
+<Window x:Class="LiveHelper.Views.CoverCropWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="裁剪封面"
+        Width="900" Height="700"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgBrush}"
+        AllowsTransparency="False">
+
+    <Grid Margin="0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 顶部说明 -->
+        <Border Grid.Row="0" Background="{DynamicResource PanelBgBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,0,1" Padding="18,12">
+            <StackPanel>
+                <TextBlock Text="拖动选框选择要用的部分" FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextBrush}"/>
+                <TextBlock x:Name="SizeHint" FontSize="11" Margin="0,4,0,0"
+                           Foreground="{DynamicResource SubTextBrush}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 裁剪区 -->
+        <Grid Grid.Row="1" x:Name="Stage" Background="#1A1A1E" ClipToBounds="True"
+              MouseLeftButtonDown="Stage_MouseDown"
+              MouseMove="Stage_MouseMove"
+              MouseLeftButtonUp="Stage_MouseUp">
+
+            <!-- 原图（等比缩放铺满可见区） -->
+            <Image x:Name="Preview" Stretch="Uniform" IsHitTestVisible="False"/>
+
+            <!-- 暗化遮罩 + 选框：用四个黑色矩形围出选框 -->
+            <Canvas x:Name="Mask" IsHitTestVisible="False">
+                <Rectangle x:Name="ShadeTop" Fill="#99000000"/>
+                <Rectangle x:Name="ShadeBottom" Fill="#99000000"/>
+                <Rectangle x:Name="ShadeLeft" Fill="#99000000"/>
+                <Rectangle x:Name="ShadeRight" Fill="#99000000"/>
+
+                <!-- 选框边框 -->
+                <Rectangle x:Name="CropBorder" Stroke="#00BBF5" StrokeThickness="2"
+                           Fill="Transparent"/>
+
+                <!-- 四角把手 -->
+                <Rectangle x:Name="H1" Fill="#00BBF5" Width="10" Height="10"/>
+                <Rectangle x:Name="H2" Fill="#00BBF5" Width="10" Height="10"/>
+                <Rectangle x:Name="H3" Fill="#00BBF5" Width="10" Height="10"/>
+                <Rectangle x:Name="H4" Fill="#00BBF5" Width="10" Height="10"/>
+            </Canvas>
+        </Grid>
+
+        <!-- 底部按钮 -->
+        <Border Grid.Row="2" Background="{DynamicResource PanelBgBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,1,0,0" Padding="18,12">
+            <Grid>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <Button x:Name="ResetBtn" Content="重置选框" Height="32" MinWidth="90"
+                            Style="{DynamicResource GhostButton}" Click="Reset_Click"/>
+                    <TextBlock x:Name="InfoText" VerticalAlignment="Center"
+                               FontSize="11" Margin="14,0,0,0"
+                               Foreground="{DynamicResource SubTextBrush}"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="取消" Height="32" MinWidth="80"
+                            Style="{DynamicResource GhostButton}" Click="Cancel_Click"/>
+                    <Button Content="使用这张" Height="32" MinWidth="100" Margin="10,0,0,0"
+                            Style="{DynamicResource PrimaryButton}" Click="Ok_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,280 @@
+<UserControl x:Class="LiveHelper.Views.StreamView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource BgBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24">
+        <StackPanel MaxWidth="720">
+
+            <!-- 房间号 -->
+            <TextBlock Text="直播间" FontSize="12" Foreground="{DynamicResource SubTextBrush}"
+                       Margin="0,0,0,8"/>
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="RoomIdBox" Grid.Column="0" MinHeight="36"
+                        
+                         ToolTip="支持短号，例如 5050"/>
+                <Button Grid.Column="1" Content="连接" Style="{StaticResource PrimaryButton}"
+                        Margin="10,0,0,0" Click="Connect_Click"/>
+            </Grid>
+
+            <!-- 开播信息 -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="开播信息" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="InfoLockHint" Text="开播中不可修改" FontSize="12"
+                               Foreground="{DynamicResource WarnBrush}"
+                               Visibility="Collapsed" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="分区" FontSize="12" Foreground="{DynamicResource SubTextBrush}"
+                               Margin="0,12,0,6"/>
+
+                    <!-- 可搜索的分区选择：点一下展开全部，输入关键词过滤 -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Grid.Column="0">
+                            <!-- 占位提示（没输入时显示，看起来才像个能选的框） -->
+                            <TextBox x:Name="AreaSearchBox" MinHeight="36"
+                                     Padding="10,0,30,0" VerticalContentAlignment="Center"
+                                     ToolTip="点一下展开分区列表，或直接输入关键词搜索"
+                                     GotFocus="AreaSearch_GotFocus"
+                                     TextChanged="AreaSearch_TextChanged"/>
+                            <TextBlock x:Name="AreaPlaceholder"
+                                       Text="点这里选择分区（可输入关键词搜索）"
+                                       IsHitTestVisible="False"
+                                       Margin="12,0,0,0"
+                                       VerticalAlignment="Center"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource SubTextBrush}"/>
+
+                            <!-- 展开箭头 -->
+                            <TextBlock Text="▾" IsHitTestVisible="False"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       Margin="0,0,10,0" FontSize="12"
+                                       Foreground="{DynamicResource SubTextBrush}"/>
+                        </Grid>
+
+                        <Button Grid.Column="1" x:Name="AreaDropBtn" Content="展开"
+                                Height="36" Margin="8,0,0,0" MinWidth="60"
+                                Style="{StaticResource GhostButton}"
+                                Click="AreaDrop_Click"/>
+
+                        <Popup x:Name="AreaPopup" PlacementTarget="{Binding ElementName=AreaSearchBox}"
+                               Placement="Bottom" StaysOpen="True" AllowsTransparency="True"
+                               PopupAnimation="Slide" MaxHeight="340"
+                               Opened="AreaPopup_Opened">
+                            <Border Background="{DynamicResource PanelBgBrush}"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1" CornerRadius="6"
+                                    MinWidth="460" MaxWidth="620" Margin="0,4,0,0">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock x:Name="AreaHint" Grid.Row="0"
+                                               Text="输入关键词搜索，或从下面选"
+                                               FontSize="11" Margin="12,8,12,6"
+                                               Foreground="{DynamicResource SubTextBrush}"/>
+
+                                    <ListBox x:Name="AreaList" Grid.Row="1" MaxHeight="290"
+                                             BorderThickness="0" Background="Transparent"
+                                             MouseLeftButtonUp="AreaList_MouseUp"
+                                             PreviewKeyDown="AreaList_PreviewKeyDown">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Display}" FontSize="13"/>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </Border>
+                        </Popup>
+                    </Grid>
+
+                    <!-- 当前选中的分区 -->
+                    <TextBlock x:Name="AreaSelectedLabel" Text="未选择" FontSize="12"
+                               Foreground="{DynamicResource SubTextBrush}" Margin="0,6,0,0"/>
+
+                    <TextBlock Text="标题" FontSize="12" Foreground="{DynamicResource SubTextBrush}"
+                               Margin="0,14,0,6"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="TitleBox" Grid.Column="0" MinHeight="36"
+                                 MaxLength="40"
+                                 TextChanged="TitleBox_TextChanged"/>
+                        <TextBlock x:Name="TitleCount" Grid.Column="1" Text="0/40"
+                                   VerticalAlignment="Center" Margin="10,0,0,0"
+                                   FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                    </Grid>
+
+                    <TextBlock Text="封面" FontSize="12" Foreground="{DynamicResource SubTextBrush}"
+                               Margin="0,14,0,6"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="120" Height="68" CornerRadius="6"
+                                Background="{DynamicResource BgBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                ClipToBounds="True">
+                            <Grid>
+                                <TextBlock x:Name="CoverHint" Text="未选择"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                                <Image x:Name="CoverPreview" Stretch="UniformToFill"/>
+                            </Grid>
+                        </Border>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <Button x:Name="PickCoverBtn" Content="选择图片"
+                                    Style="{StaticResource GhostButton}" Click="PickCover_Click"/>
+                            <TextBlock Text="JPEG/PNG，≤5MB，建议 1146×717"
+                                       FontSize="11" Foreground="{DynamicResource SubTextBrush}"
+                                       Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Button x:Name="SaveInfoBtn" Content="保存开播信息"
+                            Style="{StaticResource PrimaryButton}"
+                            HorizontalAlignment="Left" Margin="0,16,0,0"
+                            Click="SaveInfo_Click"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 推流码 -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="推流码" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="服务器地址" FontSize="12"
+                               Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,6"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="AddressBox" Grid.Column="0" MinHeight="36" IsReadOnly="True"
+                                 Style="{StaticResource MonoTextBox}"
+                                 Background="{DynamicResource BgBrush}"/>
+                        <Button Grid.Column="1" Content="复制" Style="{StaticResource GhostButton}"
+                                Margin="10,0,0,0" Click="CopyAddress_Click"/>
+                    </Grid>
+
+                    <Grid Margin="0,14,0,6">
+                        <TextBlock Text="推流码" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SubTextBrush}"/>
+                        <TextBlock x:Name="CodeLenLabel" FontSize="11"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SubTextBrush}"/>
+                    </Grid>
+
+                    <!-- 单行显示，悬停可看全文 -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="CodeBox" Grid.Column="0" IsReadOnly="True"
+                                 Style="{StaticResource MonoTextBox}"
+                                 Background="{DynamicResource BgBrush}"
+                                 HorizontalScrollBarVisibility="Hidden"/>
+                        <Button Grid.Column="1" Content="复制" Style="{StaticResource GhostButton}"
+                                Margin="10,0,0,0" Click="CopyCode_Click"/>
+                    </Grid>
+
+                    <TextBlock Text="整串都要复制（鼠标悬停可看完整内容）"
+                               FontSize="11" Foreground="{DynamicResource SubTextBrush}"
+                               Margin="0,6,0,0"/>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                        <Button x:Name="FetchKeyBtn" Content="重新获取推流码"
+                                Style="{StaticResource GhostButton}" Click="FetchKey_Click"/>
+
+                        <!-- 人脸认证：新设备/异地开播会要求，不认证推流会被踢 -->
+                        <Button x:Name="FaceAuthBtn" Content="人脸认证" Margin="10,0,0,0"
+                                Style="{StaticResource GhostButton}" Click="FaceAuth_Click"/>
+
+                        <!-- 状态按钮：未开播灰色不可点 / 直播中红底白字可点下播 -->
+                        <!-- 状态按钮：显示直播状态 + OBS 连接状态
+                             未开播：可点，点了走开播流程
+                             直播中：红底白字，点了下播 -->
+                        <Button x:Name="LiveStateBtn" Margin="10,0,0,0"
+                                Style="{StaticResource PrimaryButton}"
+                                Padding="20,9" Click="LiveState_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="ObsDot" Width="7" Height="7"
+                                         Fill="{DynamicResource SubTextBrush}"
+                                         VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                <TextBlock x:Name="LiveStateText" Text="未开播"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <TextBlock Text="开播时会通过 WebSocket 自动把推流码写进 OBS，不用手动填。也可以用上面的「复制」手动粘贴。"
+                               FontSize="12" Foreground="{DynamicResource SubTextBrush}"
+                               Margin="0,16,0,0" TextWrapping="Wrap"/>
+
+                    <!-- 推流状态：时长 + 码率 + 健康度 -->
+                    <Border x:Name="StreamStatusCard" Margin="0,16,0,0" Padding="14,12"
+                            Background="{DynamicResource BgBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="8" Visibility="Collapsed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- 圆点 -->
+                            <Ellipse x:Name="StreamDot" Grid.Row="0" Grid.Column="0"
+                                     Width="9" Height="9" VerticalAlignment="Center"
+                                     Fill="{DynamicResource SuccessBrush}"/>
+
+                            <TextBlock x:Name="StreamStateText" Grid.Row="0" Grid.Column="1"
+                                       Text="推流中" FontSize="13" FontWeight="SemiBold"
+                                       Margin="8,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextBrush}"/>
+
+                            <TextBlock x:Name="StreamDurationText" Grid.Row="0" Grid.Column="2"
+                                       Text="00:00:00" FontSize="13"
+                                       FontFamily="Consolas"
+                                       Margin="16,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextBrush}"/>
+
+                            <TextBlock x:Name="StreamDetailText" Grid.Row="0" Grid.Column="3"
+                                       Text="" FontSize="12"
+                                       Margin="16,0,0,0" VerticalAlignment="Center"
+                                       HorizontalAlignment="Right"
+                                       Foreground="{DynamicResource SubTextBrush}"/>
+
+                            <ProgressBar x:Name="StreamQualityBar" Grid.Row="1" Grid.ColumnSpan="4"
+                                         Height="3" Margin="0,10,0,0"
+                                         Minimum="0" Maximum="100" Value="100"
+                                         Foreground="{DynamicResource SuccessBrush}"
+                                         Background="{DynamicResource BorderBrush}"
+                                         BorderThickness="0"/>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock x:Name="StatusLabel" FontSize="12" Margin="0,12,0,0"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,9 @@
+{
+  "id": "auto-reply",
+  "name": "关键词提醒",
+  "version": "0.1.0",
+  "author": "",
+  "description": "弹幕里出现指定关键词时自动回复，或只在面板上提醒",
+  "entry": "AutoReply.AutoReplyPlugin",
+  "apiVersion": "1.0"
+}

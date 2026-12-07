@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>LiveHelper.PluginApi</AssemblyName>
+    <RootNamespace>LiveHelper.PluginApi</RootNamespace>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <!-- 插件配色要用 WPF 的 Brush（PluginPalette 里引用了 SolidColorBrush） -->
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+</Project>

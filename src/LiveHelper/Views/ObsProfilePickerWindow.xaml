@@ -1,0 +1,46 @@
+<Window x:Class="LiveHelper.Views.ObsProfilePickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="选择 OBS 配置档"
+        Width="420" Height="380"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgBrush}"
+        FontFamily="Microsoft YaHei UI">
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="选择要写入的 OBS 配置档" FontSize="15" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextBrush}"/>
+            <TextBlock Text="推流地址和推流码会写进这个配置档"
+                       FontSize="12" Margin="0,4,0,0"
+                       Foreground="{DynamicResource SubTextBrush}"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="{DynamicResource PanelBgBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                CornerRadius="8" Padding="4">
+            <ListBox x:Name="ProfileList"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Foreground="{DynamicResource TextBrush}"
+                     FontSize="13"/>
+        </Border>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right"
+                    Margin="0,16,0,0">
+            <Button Content="取消" Height="32" Padding="16,0"
+                    Style="{StaticResource GhostButton}"
+                    Click="Cancel_Click"/>
+            <Button Content="写入" Height="32" Padding="20,0" Margin="10,0,0,0"
+                    Style="{StaticResource PrimaryButton}"
+                    Click="Ok_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
