@@ -3,7 +3,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="{DynamicResource BgBrush}">
     <Grid>
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Width="340">
+        <!--
+            外面套一层滚动：窗口拉小的时候，「退出登录」这类底部内容会被挤出可视区。
+            Grid 的 MinHeight 绑到视口高度 —— 空间够时内容垂直居中（和原来一样），
+            空间不够时 Grid 撑高、滚动条出现，能滚到底部。
+        -->
+        <ScrollViewer x:Name="RootScroll"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <Grid MinHeight="{Binding ViewportHeight, ElementName=RootScroll}">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Width="340" Margin="0,24">
 
             <TextBlock Text="扫码登录" FontSize="22" FontWeight="SemiBold"
                        HorizontalAlignment="Center" Margin="0,0,0,6"/>
@@ -88,6 +98,8 @@
                             Click="Logout_Click"/>
                 </StackPanel>
             </Border>
-        </StackPanel>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
     </Grid>
 </UserControl>
