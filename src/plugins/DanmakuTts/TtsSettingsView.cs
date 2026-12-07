@@ -44,17 +44,26 @@ namespace DanmakuTts
         // ── 构建界面 ────────────────────────
         private void Build()
         {
-            var scroll = new ScrollViewer
+            var root = new StackPanel { MaxWidth = 620 };
+
+            Content = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Padding = new Thickness(20)
+                Padding = new Thickness(20),
+                Content = root
             };
-            Content = scroll;
 
-            var root = new StackPanel { MaxWidth = 620 };
-            scroll.Content = root;
+            BuildMasterSwitch(root);
+            BuildVoiceSection(root);
+            BuildContentSection(root);
+            BuildFilterSection(root);
+            BuildTestSection(root);
+            BuildSaveSection(root);
+        }
 
-            // 总开关
+        /// <summary>总开关</summary>
+        private void BuildMasterSwitch(StackPanel root)
+        {
             _chkEnabled = new CheckBox
             {
                 Content = "启用弹幕朗读",
@@ -64,7 +73,11 @@ namespace DanmakuTts
             _chkEnabled.Checked += (s, e) => _cfg.Enabled = true;
             _chkEnabled.Unchecked += (s, e) => _cfg.Enabled = false;
             root.Children.Add(_chkEnabled);
+        }
 
+        /// <summary>语音：引擎和音色选择</summary>
+        private void BuildVoiceSection(StackPanel root)
+        {
             // ── 语音 ──
             root.Children.Add(Header("语音"));
 
@@ -104,7 +117,11 @@ namespace DanmakuTts
             };
 
             _speed = AddSlider(root, "语速", -50, 50, 5);
+        }
 
+        /// <summary>念哪些消息类型</summary>
+        private void BuildContentSection(StackPanel root)
+        {
             // ── 念什么 ──
             root.Children.Add(Header("念什么"));
             var checks = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
@@ -135,6 +152,11 @@ namespace DanmakuTts
                 Margin = new Thickness(0, 0, 0, 16)
             });
 
+        }
+
+        /// <summary>过滤规则：最小字数、忽略词等</summary>
+        private void BuildFilterSection(StackPanel root)
+        {
             // ── 过滤 ──
             root.Children.Add(Header("过滤"));
 
@@ -177,7 +199,11 @@ namespace DanmakuTts
             _blockKeywords = AddTemplate(root, "关键词黑名单（换行分隔）", "");
             _blockKeywords.AcceptsReturn = true;
             _blockKeywords.Height = 56;
+        }
 
+        /// <summary>试听：输入一段文字试读</summary>
+        private void BuildTestSection(StackPanel root)
+        {
             // ── 测试 ──
             root.Children.Add(Header("测试"));
             var testRow = new Grid { Margin = new Thickness(0, 0, 0, 8) };
@@ -220,7 +246,11 @@ namespace DanmakuTts
                 Margin = new Thickness(0, 4, 0, 16)
             };
             root.Children.Add(_status);
+        }
 
+        /// <summary>保存按钮</summary>
+        private void BuildSaveSection(StackPanel root)
+        {
             // ── 保存 ──
             var saveRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
             var btnSave = new Button
