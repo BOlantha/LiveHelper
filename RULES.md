@@ -206,6 +206,69 @@ label.Foreground = Comm("TextBrush");  // 另一个来源
 
 ---
 
+## 三半、代码整理的原则
+
+**原话**：「统一一下…不然就不好改了，至少统一了出的问题也是一样的也能一起改」
+
+### 什么时候该拆方法
+
+| 方法长度 | 处理 |
+|---|---|
+| < 100 行 | ✅ 不拆 —— 拆了反而要来回跳转 |
+| 100~200 行 | ⚠️ 看情况，纯 UI 构建可以接受 |
+| **> 200 行** | ❌ **必须拆** |
+
+**但拆的时候要按「语义区块」拆，不是按行数硬切：**
+
+```csharp
+// ✅ 好：每个方法对应界面上的一个区块
+BuildTip(root);              // 说明卡片
+BuildRefreshSection(root);   // 刷新设置
+BuildDisplaySection(root);   // 显示选项
+BuildAppearanceSection(root); // 外观
+BuildSaveButton(root);       // 保存
+
+// ❌ 差：拆成「创建 TextBlock」「设置 Margin」这种碎片
+```
+
+### 插件外观必须走公共实现
+
+**所有面板的配色和透明度统一用 `PanelAppearance`（PluginApi 层）：**
+
+```csharp
+// 配色
+var pal = PanelAppearance.Choose(this, scheme, _embedded);
+
+// 背景 + 边框（自动带透明度，边框跟着一起淡）
+PanelAppearance.ApplyBackground(frame, pal, opacity, embedded);
+
+// 可读性判断
+PanelAppearance.NeedsTextOutline(opacity, embedded);
+```
+
+**为什么**：之前「在线观众」和「直播互动」各写一套，
+修一个漏一个 —— 透明度修了三轮才全对。
+统一之后**修一处两边都生效**。
+
+### 插件设置页的实时预览
+
+**滑块类控件必须实时预览，不能只改数字标签：**
+
+```csharp
+// ❌ 错误：只改标签，面板完全不知道（用户看到「拖动无反应」）
+_slider.ValueChanged += (s, e) => _label.Text = ...;
+
+// ✅ 正确：写内存配置 + 刷新面板（不落盘，保存时才写文件）
+_slider.ValueChanged += (s, e) =>
+{
+    _label.Text = ...;
+    cfg.Value = e.NewValue / 100.0;
+    _plugin.RefreshOpenPanel();
+};
+```
+
+---
+
 ## 四、构建
 
 系统只有运行时，**没有 SDK**。必须用本地 SDK：

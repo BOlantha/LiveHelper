@@ -1187,7 +1187,7 @@ private sealed class DragState
         context.GuardReceived += _onGuard;
         context.SuperChatReceived += _onSuperChat;
         context.WatchedCountChanged += _onWatchedChanged;
-        _onRank = delegate(object? s, List<OnlineViewerInfo> list)
+        _onRank = delegate(object s, List<OnlineViewerInfo> list)
         {
             Ui(delegate
             {
