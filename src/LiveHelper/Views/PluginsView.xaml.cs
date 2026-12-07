@@ -323,18 +323,7 @@ namespace LiveHelper.Views
         /// </summary>
         public void OpenPluginWindow(LiveHelper.Core.LoadedPlugin plugin)
         {
-            if (plugin?.Instance == null)
-            {
-                Log.Warn("UI", $"打开插件失败：{plugin?.DisplayName} 实例为空");
-                return;
-            }
-
-            // 停用的插件不给开窗口（按钮已禁用，这里是兜底）
-            if (!plugin.Enabled)
-            {
-                Log.Warn("UI", $"插件已停用，忽略打开请求: {plugin.DisplayName}");
-                return;
-            }
+            if (!CanOpenPlugin(plugin)) return;
 
             Log.Info("UI", $"打开插件主界面: {plugin.DisplayName}");
 
@@ -345,25 +334,14 @@ namespace LiveHelper.Views
 
                 if (view == null)
                 {
-                MessageBox.Show("该插件没有主界面", plugin.DisplayName ?? "插件");
+                    MessageBox.Show("该插件没有主界面", plugin.DisplayName ?? "插件");
                     return;
                 }
 
-                // ⚠ 顺序很重要：先判断窗口是否已经开着，再决定要不要摘视图。
-                //   以前是「先摘再判断」，窗口已存在时直接把 view 从旧窗口摘掉
-                //   然后 return —— 视图脱离窗口又没挂回去，界面就一片空白。
-                string key = plugin.Manifest?.Id;
-                if (string.IsNullOrEmpty(key)) key = plugin.DisplayName ?? plugin.Directory;
+                string key = KeyOf(plugin);
 
-                if (OpenPluginWindows.TryGetValue(key, out var existing) &&
-                    existing != null && existing.IsVisible)
-                {
-                    existing.Activate();
-                    if (existing.WindowState == WindowState.Minimized)
-                        existing.WindowState = WindowState.Normal;
-                    Log.Info("UI", $"插件窗口已存在，激活: {plugin.DisplayName}");
-                    return;
-                }
+                // 已经开着就激活，不重复创建
+                if (TryActivateExisting(key, plugin.DisplayName)) return;
 
                 DetachFromParent(view as System.Windows.FrameworkElement);
 
@@ -383,122 +361,16 @@ namespace LiveHelper.Views
                     fev.VerticalAlignment = VerticalAlignment.Stretch;
                 }
 
-                var win = new Window
-                {
-                    Title = style?.WindowTitle ?? plugin.DisplayName,
-                    Width = style?.WindowWidth > 0 ? style.WindowWidth : 620,
-                    Height = style?.WindowHeight > 0 ? style.WindowHeight : 720,
-                    MinWidth = style?.WindowMinWidth > 0 ? style.WindowMinWidth : 480,
-                    MinHeight = style?.WindowMinHeight > 0 ? style.WindowMinHeight : 500,
+                var win = CreatePluginWindow(plugin, style, compact, host);
 
-                    // ⚠ 不设 Owner：插件窗口要独立存在。
-                    //   设了 Owner 的话，主窗口最小化时它也会跟着消失。
-                    WindowStartupLocation = WindowStartupLocation.CenterScreen,
-
-                    // 紧凑面板不在任务栏显示（小悬浮窗，占位置碍事）
-                    ShowInTaskbar = !compact,
-
-                    Background = compact
-                        ? System.Windows.Media.Brushes.Transparent
-                        : (System.Windows.Media.Brush)FindResource("BgBrush"),
-
-                    Content = host
-                };
-
-                if (compact)
-                {
-                    win.WindowStyle = WindowStyle.None;
-
-                    // AllowsTransparency 必须开，否则窗口透明度无效。
-                    // 注意：开了它 ResizeMode 不能用 CanResizeWithGrip。
-                    win.AllowsTransparency = true;
-                    win.ResizeMode = ResizeMode.CanResize;
-
-                    // ⚠ 分层窗口（AllowsTransparency=true）不能用 WindowChrome 缩放。
-                    //   自己处理 WM_NCHITTEST 在边缘 8px 返回缩放码。
-                    AttachResizeHitTest(win);
-
-                    // 把「改可否缩放」的能力交给插件（锁定按钮要用）
-                    if (view is LiveHelper.PluginApi.IWindowResizeControl rc)
-                    {
-                        var capturedWin = win;
-                        rc.BindResizeControl(resizable => SetWindowResizable(capturedWin, resizable));
-                    }
-
-                    // 调试：把窗口实际的样式位打到日志，便于排查为什么拖不动
-                    var dbgWin = win;
-                    win.Loaded += (s, e) =>
-                    {
-                        try
-                        {
-                            var h = new System.Windows.Interop.WindowInteropHelper(dbgWin).Handle;
-                            int style = GetWindowLong(h, -16);
-                            int exStyle = GetWindowLong(h, -20);
-
-                            Log.Info("UI", $"插件窗口样式: style=0x{style:X8} ex=0x{exStyle:X8} " +
-                                $"THICKFRAME={((style & 0x40000) != 0)} " +
-                                $"ResizeMode={dbgWin.ResizeMode} " +
-                                $"AllowsTransparency={dbgWin.AllowsTransparency} " +
-                                $"Size={dbgWin.Width}x{dbgWin.Height} " +
-                                $"Min={dbgWin.MinWidth}x{dbgWin.MinHeight}");
-                        }
-                        catch { }
-                    };
-                }
+                if (compact) ConfigureCompactWindow(win, view);
 
                 OpenPluginWindows[key] = win;
 
-                // ⚠ 插件窗口不要出现在 Alt+Tab 里。
-                //
-                //   做法：给窗口加 WS_EX_TOOLWINDOW 扩展样式。
-                //   这是 Windows 官方的「工具窗口」标志 ——
-                //   加了之后 Alt+Tab 列表里不会出现，任务栏也不显示，
-                //   但窗口本身功能完全正常（置顶、拖动、缩放都不受影响）。
-                //
-                //   注意：必须在窗口显示之后（拿到 HWND）才能设。
-                if (compact)
-                {
-                    var twWin = win;
-                    twWin.Loaded += (s, e) =>
-                    {
-                        try { MakeToolWindow(twWin); }
-                        catch (Exception ex) { Log.Warn("UI", "设置工具窗口样式失败: " + ex.Message); }
-                    };
-                }
-
-                // 主窗口关闭时，插件窗口也要跟着关掉
-                var owner = Window.GetWindow(this);
-                if (owner != null)
-                {
-                    owner.Closed += (s3, e3) =>
-                    {
-                        try { win.Close(); } catch { }
-                    };
-                }
-
-                win.Closed += (s2, e2) =>
-                {
-                    OpenPluginWindows.Remove(key);
-
-                    try
-                    {
-                        if (view is LiveHelper.PluginApi.IPluginPanel panel)
-                            panel.OnWindowClosed();
-                    }
-                    catch (Exception ex)
-                    {
-                        Log.Warn("UI", "插件窗口清理失败: " + ex.Message);
-                    }
-
-                    try { host.Child = null; } catch { }
-                };
-
+                WireWindowLifetime(win, host, view, key);
                 win.Show();
 
-                // 紧凑面板：空白区域鼠标穿透（能点到后面的窗口/软件），
-                // 只有标题栏和按钮/输入框这类控件才接收点击。
-                if (compact)
-                    AttachClickThrough(win);
+                if (compact) AttachClickThrough(win);
 
                 // 标记「下次启动要自动开」—— 用户关掉时会清掉这个标记
                 TrySetAutoOpen(plugin, true);
@@ -508,11 +380,132 @@ namespace LiveHelper.Views
             catch (Exception ex)
             {
                 Log.Error("UI", $"{plugin.DisplayName} 主界面打开失败", ex);
-
-                // 标题带上插件名 —— 否则用户不知道是主程序坏了还是某个插件坏了
-                MessageBox.Show("打开失败：" + ex.Message,
-                    plugin.DisplayName ?? "插件");
+                MessageBox.Show("打开失败：" + ex.Message, plugin.DisplayName ?? "插件");
             }
+        }
+
+        /// <summary>插件能不能开窗口：实例存在且未被停用</summary>
+        private static bool CanOpenPlugin(LiveHelper.Core.LoadedPlugin plugin)
+        {
+            if (plugin?.Instance == null)
+            {
+                Log.Warn("UI", $"打开插件失败：{plugin?.DisplayName} 实例为空");
+                return false;
+            }
+
+            // 停用的插件不给开窗口（按钮已禁用，这里是兜底）
+            if (!plugin.Enabled)
+            {
+                Log.Warn("UI", $"插件已停用，忽略打开请求: {plugin.DisplayName}");
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>窗口已存在就激活并返回 true</summary>
+        private bool TryActivateExisting(string key, string displayName)
+        {
+            if (!OpenPluginWindows.TryGetValue(key, out var existing) ||
+                existing == null || !existing.IsVisible)
+                return false;
+
+            existing.Activate();
+            if (existing.WindowState == WindowState.Minimized)
+                existing.WindowState = WindowState.Normal;
+
+            Log.Info("UI", $"插件窗口已存在，激活: {displayName}");
+            return true;
+        }
+
+        /// <summary>创建窗口壳（尺寸/背景按插件的 IPluginWindowStyle）</summary>
+        private Window CreatePluginWindow(LiveHelper.Core.LoadedPlugin plugin,
+            LiveHelper.PluginApi.IPluginWindowStyle style, bool compact, Border host)
+        {
+            return new Window
+            {
+                Title = style?.WindowTitle ?? plugin.DisplayName,
+                Width = style?.WindowWidth > 0 ? style.WindowWidth : 620,
+                Height = style?.WindowHeight > 0 ? style.WindowHeight : 720,
+                MinWidth = style?.WindowMinWidth > 0 ? style.WindowMinWidth : 480,
+                MinHeight = style?.WindowMinHeight > 0 ? style.WindowMinHeight : 500,
+
+                // ⚠ 不设 Owner：插件窗口要独立存在。
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+
+                // 紧凑面板不在任务栏显示
+                ShowInTaskbar = !compact,
+
+                Background = compact
+                    ? System.Windows.Media.Brushes.Transparent
+                    : (System.Windows.Media.Brush)FindResource("BgBrush"),
+
+                Content = host
+            };
+        }
+
+        /// <summary>紧凑窗口：无边框、透明、缩放钩子、工具窗口样式</summary>
+        private void ConfigureCompactWindow(Window win, object view)
+        {
+            win.WindowStyle = WindowStyle.None;
+
+            // AllowsTransparency 必须开，否则窗口透明度无效
+            win.AllowsTransparency = true;
+            win.ResizeMode = ResizeMode.CanResize;
+
+            // 分层窗口不能用 WindowChrome 缩放，自己挂
+            AttachResizeHitTest(win);
+
+            // 把「改可否缩放」的能力交给插件（锁定按钮要用）
+            if (view is LiveHelper.PluginApi.IWindowResizeControl rc)
+            {
+                var captured = win;
+                rc.BindResizeControl(resizable => SetWindowResizable(captured, resizable));
+            }
+
+            var dbg = win;
+            win.Loaded += (s, e) =>
+            {
+                try
+                {
+                    var h = new System.Windows.Interop.WindowInteropHelper(dbg).Handle;
+                    int st = GetWindowLong(h, -16);
+                    int exSt = GetWindowLong(h, -20);
+                    Log.Info("UI", $"插件窗口样式: style=0x{st:X8} ex=0x{exSt:X8} " +
+                        $"ResizeMode={dbg.ResizeMode} Transparency={dbg.AllowsTransparency}");
+                }
+                catch { }
+
+                // ⚠ 插件窗口不要出现在 Alt+Tab 里
+                try { MakeToolWindow(dbg); }
+                catch (Exception ex) { Log.Warn("UI", "设置工具窗口样式失败: " + ex.Message); }
+            };
+        }
+
+        /// <summary>窗口关闭清理</summary>
+        private void WireWindowLifetime(Window win, Border host, object view, string key)
+        {
+            // 主窗口关闭时，插件窗口也要跟着关掉
+            var owner = Window.GetWindow(this);
+            if (owner != null)
+                owner.Closed += (s, e) => { try { win.Close(); } catch { } };
+
+            win.Closed += (s, e) =>
+            {
+                OpenPluginWindows.Remove(key);
+
+                try
+                {
+                    if (view is LiveHelper.PluginApi.IPluginPanel panel)
+                        panel.OnWindowClosed();
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn("UI", "插件窗口清理失败: " + ex.Message);
+                }
+
+                try { host.Child = null; } catch { }
+            };
         }
 
         private void PluginSettings_Click(object sender, RoutedEventArgs e)
