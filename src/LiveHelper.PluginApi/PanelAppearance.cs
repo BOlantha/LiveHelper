@@ -1,0 +1,128 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace LiveHelper.PluginApi
+{
+    /// <summary>
+    /// 面板外观的公共实现：配色选择 + 背景透明度。
+    ///
+    /// 为什么要有这个类：
+    ///   「房间观众」和「直播互动」两个插件各自写了一套配色和透明度逻辑，
+    ///   结果修一个漏一个 —— 在线观众修好了透明度，直播互动还是坏的。
+    ///   统一到这里之后，两边调同样的方法，出问题也只出一处。
+    ///
+    /// 用法：
+    ///   1. 用 <see cref="Choose"/> 拿配色
+    ///   2. 用 <see cref="ApplyBackground"/> 设置外框背景（自动带透明度）
+    /// </summary>
+    public static class PanelAppearance
+    {
+        /// <summary>
+        /// 按用户选的方案拿配色。
+        ///
+        /// 嵌入模式下强制跟随主程序（那时面板没有自己的底）。
+        /// </summary>
+        public static PluginPalette Choose(
+            FrameworkElement host, string scheme, bool embedded)
+        {
+            try
+            {
+                if (embedded)
+                    return PluginPalette.FromHost(host);
+
+                return scheme == "light" ? PluginPalette.LightTheme()
+                     : scheme == "dark" ? PluginPalette.DarkTheme()
+                     : PluginPalette.FromHost(host);
+            }
+            catch
+            {
+                return PluginPalette.Fallback();
+            }
+        }
+
+        /// <summary>
+        /// 把「背景色 + 透明度」应用到外框上。
+        ///
+        /// ⚠ 边框和背景必须一起处理：
+        ///   只设 BorderThickness=0 而留着深色 BorderBrush，
+        ///   WPF 仍会画出边框 —— 用户看到的就是「一圈纯黑的框」。
+        /// </summary>
+        public static void ApplyBackground(
+            Border frame, PluginPalette pal, double opacity, bool embedded)
+        {
+            if (frame == null) return;
+
+            try
+            {
+                if (embedded)
+                {
+                    // 嵌进主程序时不画自己的底
+                    frame.Background = Brushes.Transparent;
+                    frame.BorderThickness = new Thickness(0);
+                    return;
+                }
+
+                double alpha = Math.Clamp(opacity, 0.0, 1.0);
+
+                // 背景带透明度
+                frame.Background = new SolidColorBrush(
+                    PluginPalette.WithAlpha(pal.Bg, alpha));
+
+                // 边框跟着一起淡（宽度和颜色一起处理）
+                if (alpha > 0.02)
+                {
+                    frame.BorderThickness = new Thickness(1);
+                    frame.BorderBrush = new SolidColorBrush(
+                        PluginPalette.WithAlpha(pal.Border, alpha));
+                }
+                else
+                {
+                    frame.BorderThickness = new Thickness(0);
+                    frame.BorderBrush = Brushes.Transparent;
+                }
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// 背景叠在浅色桌面上实际显示的颜色。
+        ///
+        /// 用于判断「文字该用什么颜色」—— 面板半透明时，
+        /// 用户看到的不是配置里的颜色，而是它和桌面混合后的结果。
+        /// </summary>
+        public static Color EffectiveBg(Color bg, double opacity)
+        {
+            try
+            {
+                double a = Math.Clamp(opacity, 0.0, 1.0);
+
+                // 桌面按浅色估（最常见情况）
+                const int deskR = 245, deskG = 245, deskB = 247;
+
+                return Color.FromRgb(
+                    (byte)Math.Clamp(bg.R * a + deskR * (1 - a), 0, 255),
+                    (byte)Math.Clamp(bg.G * a + deskG * (1 - a), 0, 255),
+                    (byte)Math.Clamp(bg.B * a + deskB * (1 - a), 0, 255));
+            }
+            catch { return bg; }
+        }
+
+        /// <summary>背景是不是接近全透明（此时文字浮在任意画面上）</summary>
+        public static bool IsNearlyTransparent(double opacity)
+            => opacity < 0.25;
+
+        /// <summary>
+        /// 文字要不要描边。
+        ///
+        /// 背景越透明越需要：文字浮在任意画面上，
+        /// 白字遇到白桌面就没了，靠一圈反色边才读得出来。
+        /// </summary>
+        public static bool NeedsTextOutline(double opacity, bool embedded)
+        {
+            if (embedded) return false;      // 嵌入时底由主程序提供
+            return opacity < 0.6;
+        }
+    }
+}

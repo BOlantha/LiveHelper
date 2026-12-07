@@ -238,80 +238,40 @@ namespace LivePanel
 
         private LiveHelper.PluginApi.PluginPalette ChoosePalette()
         {
-            if (_embedded)
-                return LiveHelper.PluginApi.PluginPalette.FromHost(this);
-
             string scheme = "auto";
             try { scheme = _plugin.Config.ColorScheme ?? "auto"; }
             catch { }
 
-            var pal = scheme == "light" ? LiveHelper.PluginApi.PluginPalette.LightTheme()
-                    : scheme == "dark" ? LiveHelper.PluginApi.PluginPalette.DarkTheme()
-                    : LiveHelper.PluginApi.PluginPalette.FromHost(this);
-
-            // ⚠ 绝对不要在这里「强制」改配色。
-            //
-            //   之前加了「背景透明 < 15% 就强制 DarkTheme」，
-            //   结果用户选「浅色（黑字白底）」时，面板实际显示成黑底白字 ——
-            //   设置项和实际效果对不上，用户直接骂。
-            //
-            //   用户选什么就是什么。背景透明时的可读性靠描边解决，
-            //   不靠篡改用户的配色选择。
-
-            return pal;
+            // 统一用公共实现：嵌入时跟随主程序，否则按用户选的方案
+            return LiveHelper.PluginApi.PanelAppearance.Choose(this, scheme, _embedded);
         }
 
         private void ApplyBackgroundOpacity()
-        {            if (_frame == null) return;
+        {
+            if (_frame == null) return;
+
+            // 统一用公共实现：背景 + 边框一起按透明度处理
+            LiveHelper.PluginApi.PanelAppearance.ApplyBackground(
+                _frame, _pal, _plugin.Config.BackgroundOpacity, _embedded);
+
+            if (_embedded) return;
+
             try
             {
-                if (_embedded)
-                {
-                    // 嵌进主程序时不画自己的底
-                    _frame.Background = Brushes.Transparent;
-                    _frame.BorderThickness = new Thickness(0);
-                    _frame.CornerRadius = new CornerRadius(0);
-                    _frame.Effect = null;
-                    _frame.Margin = new Thickness(0);
-                    return;
-                }
-
-                double bg = _plugin.Config.BackgroundOpacity;
-
-                // 用户要 0% 就给 0%，不加保底
-                double effective = Math.Clamp(bg, 0.0, 1.0);
-
-                _frame.Background = new SolidColorBrush(
-                    LiveHelper.PluginApi.PluginPalette.WithAlpha(_pal.Bg, effective));
-
-                // ⚠ 边框要「宽度和颜色一起清」，只改一个不生效。
-                //   BorderThickness=0 但 BorderBrush 还是深色时，
-                //   WPF 仍可能画出边框 —— 用户看到的就是那个大黑圆角框。
-                if (effective > 0.02)
-                {
-                    _frame.BorderThickness = new Thickness(1);
-                    _frame.BorderBrush = new SolidColorBrush(
-                        LiveHelper.PluginApi.PluginPalette.WithAlpha(_pal.Border, effective));
-                }
-                else
-                {
-                    _frame.BorderThickness = new Thickness(0);
-                    _frame.BorderBrush = Brushes.Transparent;   // 颜色也必须清
-                }
-
                 // ⚠ 输入框不在这里处理。
-                //   它的底色和描边是固定值（见 InputBoxBg / InputBoxBorder），
-                //   不跟随面板透明度 —— 面板全透明时输入框仍要看得见。
+                //   它的底色和描边是固定值，不跟随面板透明度 ——
+                //   面板全透明时输入框仍要看得见、点得到。
 
                 if (_list != null)
-                    _list.Background = Brushes.Transparent;   // 列表本来就不铺底
+                    _list.Background = Brushes.Transparent;
 
-                // 输入区容器（StackPanel）不设背景，用外框的底就够了
                 if (_bottomBar != null)
                     _bottomBar.Background = Brushes.Transparent;
             }
             catch { }
         }
+
+        /// <summary>旧实现的残留（保留以防其他地方引用）</summary>
         // ── 窗口外观（和在线观众保持一致）──────────
 
         public string WindowTitle => "直播互动";

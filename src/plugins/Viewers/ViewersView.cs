@@ -1510,30 +1510,20 @@ private sealed class DragState
     /// </summary>
     private void ApplyOpacity(Window w)
     {
-        if (_embedded)
-        {
-            return;
-        }
+        if (_embedded || w == null) return;
+
         try
         {
-            w.Opacity = 1.0;
-            if (_frame != null)
-            {
-                double offset = Math.Clamp(_plugin.Config.BackgroundOpacity, 0.0, 1.0);
-                _frame.Background = new SolidColorBrush(WithAlpha(_pal.Bg, offset));
-                if (offset > 0.02)
-                {
-                    _frame.BorderThickness = new Thickness(1.0);
-                    _frame.BorderBrush = new SolidColorBrush(WithAlpha(_pal.Border, offset));
-                }
-                else
-                {
-                    _frame.BorderThickness = new Thickness(0.0);
-                    _frame.BorderBrush = Brushes.Transparent;
-                }
-            }
-            ApplyTextBackdrop(_plugin.Config.BackgroundOpacity < 0.25);
-            _plugin.Context?.Log($"透明度: 设置={_plugin.Config.BackgroundOpacity:P0} 实际背景={Math.Max(_plugin.Config.BackgroundOpacity, 0.12):P0}（文字始终不透明）");
+            w.Opacity = 1.0;   // 只让背景淡，文字始终不透明
+
+            // 统一用公共实现：背景 + 边框一起按透明度处理
+            PanelAppearance.ApplyBackground(
+                _frame, _pal, _plugin.Config.BackgroundOpacity, false);
+
+            ApplyTextBackdrop(PanelAppearance.IsNearlyTransparent(_plugin.Config.BackgroundOpacity));
+
+            _plugin.Context?.Log(
+                $"透明度: 设置={_plugin.Config.BackgroundOpacity:P0}（文字始终不透明）");
         }
         catch (Exception ex)
         {
@@ -1611,22 +1601,10 @@ private sealed class DragState
 
         if (_frame != null && !_embedded)
         {
-            // ⚠ 必须带上当前的不透明度，不能直接 _pal.Bg。
-            //   _pal.Bg 是实色（alpha=255），直接设进去会把用户调的透明度覆盖掉 ——
-            //   表现就是「改了背景不透明度不生效，改主题后也变回不透明」。
-            double alpha = Math.Clamp(_plugin.Config.BackgroundOpacity, 0.0, 1.0);
-            _frame.Background = new SolidColorBrush(WithAlpha(_pal.Bg, alpha));
-
-            if (alpha > 0.02)
-            {
-                _frame.BorderThickness = new Thickness(1.0);
-                _frame.BorderBrush = new SolidColorBrush(WithAlpha(_pal.Border, alpha));
-            }
-            else
-            {
-                _frame.BorderThickness = new Thickness(0.0);
-                _frame.BorderBrush = Brushes.Transparent;
-            }
+            // 统一用公共实现：背景 + 边框一起按透明度处理
+            // （不能直接 _pal.Bg，那是实色，会把用户调的透明度覆盖掉）
+            PanelAppearance.ApplyBackground(
+                _frame, _pal, _plugin.Config.BackgroundOpacity, false);
 
             _frame.Effect = new DropShadowEffect
             {
@@ -1687,19 +1665,17 @@ private sealed class DragState
 
     private PluginPalette ChoosePalette()
     {
-        if (_embedded)
-        {
-            return PluginPalette.FromHost((FrameworkElement)this);
-        }
-        string text = "auto";
-        try
-        {
-            text = _plugin.Config.ColorScheme ?? "auto";
-        }
-        catch
-        {
-        }
-        return _chrome = ((text == "light") ? PluginPalette.LightTheme() : ((text == "dark") ? PluginPalette.DarkTheme() : PluginPalette.FromHost((FrameworkElement)this)));
+        string scheme = "auto";
+        try { scheme = _plugin.Config.ColorScheme ?? "auto"; }
+        catch { }
+
+        // 统一用公共实现：嵌入时跟随主程序，否则按用户选的方案
+        var pal = PanelAppearance.Choose(this, scheme, _embedded);
+
+        // 标题栏/按钮用同一份（它们下面垫着实色底）
+        _chrome = pal;
+
+        return pal;
     }
 
     private Color EffectiveBg(Color bg)
