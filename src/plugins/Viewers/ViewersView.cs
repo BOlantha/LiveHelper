@@ -71,19 +71,19 @@ private sealed class DragState
 
     private readonly ObservableCollection<ViewerRow> _rows = new ObservableCollection<ViewerRow>();
 
-    private readonly TextBlock _countLabel;
+    private TextBlock _countLabel;
 
-    private readonly ListBox _list;
+    private ListBox _list;
 
-    private readonly TextBlock _emptyHint;
+    private TextBlock _emptyHint;
 
-    private readonly Border _frame;
+    private Border _frame;
 
-    private readonly DispatcherTimer _timer;
+    private DispatcherTimer _timer;
 
-    private readonly DispatcherTimer _debounce;
+    private DispatcherTimer _debounce;
 
-    private readonly DispatcherTimer _watchTimer;
+    private DispatcherTimer _watchTimer;
 
     private readonly Dictionary<long, ViewerRow> _seen = new Dictionary<long, ViewerRow>();
 
@@ -258,6 +258,26 @@ private sealed class DragState
             $"文字=#{_pal.Text.R:X2}{_pal.Text.G:X2}{_pal.Text.B:X2}" +
             (IsBackgroundNearlyTransparent() ? "（背景透明→文字已反转）" : ""));
 
+        InitFrame();
+
+        var grid = BuildLayout();
+        _frame.Child = grid;
+
+        var shell = new Grid
+        {
+            Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)),
+            Margin = new Thickness(0.0)
+        };
+        shell.Children.Add(_frame);
+        _frame.Margin = new Thickness(3.0);
+        Content = shell;
+
+        InitTimers();
+    }
+
+    /// <summary>外框 + 阴影（窗口无边框，圆角自己画）</summary>
+    private void InitFrame()
+    {
         _frame = new Border
         {
             CornerRadius = new CornerRadius(10.0),
@@ -268,6 +288,7 @@ private sealed class DragState
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch
         };
+
         _frame.Effect = new DropShadowEffect
         {
             Color = Colors.Black,
@@ -276,48 +297,39 @@ private sealed class DragState
             Opacity = _configuredShadowOpacity,
             RenderingBias = RenderingBias.Performance
         };
-        Grid grid = new Grid
+    }
+
+    /// <summary>四行布局：标题栏 / 副栏 / 观众列表 / 空提示</summary>
+    private Grid BuildLayout()
+    {
+        var grid = new Grid
         {
             Background = Brushes.Transparent,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch
         };
-        grid.RowDefinitions.Add(new RowDefinition
-        {
-            Height = GridLength.Auto
-        });
-        grid.RowDefinitions.Add(new RowDefinition
-        {
-            Height = GridLength.Auto
-        });
-        grid.RowDefinitions.Add(new RowDefinition
-        {
-            Height = new GridLength(1.0, GridUnitType.Star)
-        });
-        grid.RowDefinitions.Add(new RowDefinition
-        {
-            Height = GridLength.Auto
-        });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // 标题栏
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // 副栏
+        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.0, GridUnitType.Star) }); // 列表
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // 底部
+
         _titleBar = BuildTitleBar();
         Grid.SetRow(_titleBar, 0);
         grid.Children.Add(_titleBar);
-        _subBar = new Grid
-        {
-            Margin = new Thickness(12.0, 2.0, 12.0, 8.0)
-        };
-        Grid subBar = _subBar;
-        subBar.ColumnDefinitions.Add(new ColumnDefinition
-        {
-            Width = new GridLength(1.0, GridUnitType.Star)
-        });
-        subBar.ColumnDefinitions.Add(new ColumnDefinition
-        {
-            Width = GridLength.Auto
-        });
-        StackPanel stackPanel = new StackPanel
-        {
-            Orientation = Orientation.Horizontal
-        };
+
+        BuildSubBar(grid);
+        BuildViewerList(grid);
+
+        return grid;
+    }
+
+    /// <summary>副栏：左边「在线榜」，右边「N 人在线」</summary>
+    private void BuildSubBar(Grid grid)
+    {
+        _subBar = new Grid { Margin = new Thickness(12.0, 2.0, 12.0, 8.0) };
+        _subBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
+        _subBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
         _onlineLabel = new TextBlock
         {
             Text = "在线榜",
@@ -325,8 +337,11 @@ private sealed class DragState
             Foreground = ChromeBrush("SubTextBrush"),
             VerticalAlignment = VerticalAlignment.Center
         };
-        stackPanel.Children.Add(_onlineLabel);
-        subBar.Children.Add(stackPanel);
+
+        var stack = new StackPanel { Orientation = Orientation.Horizontal };
+        stack.Children.Add(_onlineLabel);
+        _subBar.Children.Add(stack);
+
         _countLabel = new TextBlock
         {
             Text = "—",
@@ -335,9 +350,15 @@ private sealed class DragState
             VerticalAlignment = VerticalAlignment.Center
         };
         Grid.SetColumn(_countLabel, 1);
-        subBar.Children.Add(_countLabel);
-        Grid.SetRow(subBar, 1);
-        grid.Children.Add(subBar);
+        _subBar.Children.Add(_countLabel);
+
+        Grid.SetRow(_subBar, 1);
+        grid.Children.Add(_subBar);
+    }
+
+    /// <summary>观众列表 + 空提示（叠在同一行）</summary>
+    private void BuildViewerList(Grid grid)
+    {
         _list = new ListBox
         {
             Background = Brushes.Transparent,
@@ -355,9 +376,13 @@ private sealed class DragState
         _list.MouseRightButtonUp += ViewerList_RightClick;
         _list.ItemsSource = _rows;
         _list.ItemTemplate = BuildRowTemplate();
-        _lastScheme = (_plugin.Config.ColorScheme ?? "auto") + "|" + (_plugin.Config.ShowAvatar ? "1" : "0");
+
+        _lastScheme = (_plugin.Config.ColorScheme ?? "auto") + "|" +
+                      (_plugin.Config.ShowAvatar ? "1" : "0");
+
         Grid.SetRow(_list, 2);
         grid.Children.Add(_list);
+
         _emptyHint = new TextBlock
         {
             Text = "还没有观众\n有人进房或发言后会出现在这里",
@@ -371,15 +396,10 @@ private sealed class DragState
         };
         Grid.SetRow(_emptyHint, 2);
         grid.Children.Add(_emptyHint);
-        _frame.Child = grid;
-        Grid grid2 = new Grid
-        {
-            Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)),
-            Margin = new Thickness(0.0)
-        };
-        grid2.Children.Add(_frame);
-        _frame.Margin = new Thickness(3.0);
-        base.Content = grid2;
+    }
+    /// <summary>三个定时器：刷新榜单 / 防抖刷新 / 观看状态轮询</summary>
+    private void InitTimers()
+    {
         _timer = new DispatcherTimer
         {
             Interval = TimeSpan.FromSeconds(Math.Max(5, _plugin.Config.RefreshSeconds))
