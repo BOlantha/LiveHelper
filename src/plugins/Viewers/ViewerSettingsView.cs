@@ -32,22 +32,34 @@ namespace Viewers
                 $"背景=#{_pal.Bg.R:X2}{_pal.Bg.G:X2}{_pal.Bg.B:X2} " +
                 $"文字=#{_pal.Text.R:X2}{_pal.Text.G:X2}{_pal.Text.B:X2}");
 
-            // ⚠ 背景由外层窗口统一铺（见 ViewersView 里创建设置窗的地方），
-            //   这里不要再设自己的底色 —— 两层底色不一致就会出现
-            //   「白窗口里套一块深色板」的割裂感。
+            // ⚠ 背景由外层窗口统一铺，这里不要再设自己的底色 ——
+            //   两层底色不一致会出现「白窗口里套一块深色板」的割裂感。
             Background = System.Windows.Media.Brushes.Transparent;
-
-            // 内边距放在 ScrollViewer 上：之前放在外层 Border 里，
-            // 滚动条会把内容挤出去，文字贴边甚至被截断。
-            var scroll = new ScrollViewer
-            {
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                Padding = new Thickness(16, 14, 8, 16)
-            };
 
             var root = new StackPanel();
 
+            BuildTip(root);
+            BuildRefreshSection(root);
+            BuildDisplaySection(root);
+            BuildAppearanceSection(root);
+            BuildSaveButton(root);
+
+            // 内边距放在 ScrollViewer 上：之前放在外层 Border 里，
+            // 滚动条会把内容挤出去，文字贴边甚至被截断。
+            Content = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Padding = new Thickness(16, 14, 8, 16),
+                Content = root
+            };
+
+            Load();
+        }
+
+        /// <summary>顶部说明卡片：解释这是高能榜不是全部观众</summary>
+        private void BuildTip(StackPanel root)
+        {
             // 说明卡片：用 BgAlt（比窗口底略深/略浅一档），
             // 和背景同色的话边框看不出来，整块会糊在一起。
             var tip = new Border
@@ -69,6 +81,11 @@ namespace Viewers
                 Foreground = Comm("SubTextBrush")
             };
             root.Children.Add(tip);
+        }
+
+        /// <summary>刷新设置：间隔 + 每页条数</summary>
+        private void BuildRefreshSection(StackPanel root)
+        {
 
             // 刷新
             root.Children.Add(Header("刷新"));
@@ -92,7 +109,11 @@ namespace Viewers
                 Margin = new Thickness(0, 0, 0, 18),
                 TextWrapping = TextWrapping.Wrap
             });
+        }
 
+        /// <summary>显示选项：头像、全屏暂停</summary>
+        private void BuildDisplaySection(StackPanel root)
+        {
             // 显示
             root.Children.Add(Header("显示"));
 
@@ -112,7 +133,11 @@ namespace Viewers
                 Margin = new Thickness(0, 0, 0, 20),
                 TextWrapping = TextWrapping.Wrap
             });
+        }
 
+        /// <summary>外观：背景不透明度 + 配色方案</summary>
+        private void BuildAppearanceSection(StackPanel root)
+        {
             // 外观
             root.Children.Add(Header("外观"));
 
@@ -157,7 +182,11 @@ namespace Viewers
             _cmbScheme.SelectionChanged += (s, e) => ApplyPanelScheme();
 
             root.Children.Add(_cmbScheme);
+        }
 
+        /// <summary>保存按钮</summary>
+        private void BuildSaveButton(StackPanel root)
+        {
             // 保存
             var saveBtn = new Button
             {
@@ -174,9 +203,6 @@ namespace Viewers
             saveBtn.Click += (s, e) => Save();
             root.Children.Add(saveBtn);
 
-            scroll.Content = root;
-            Content = scroll;
-            Load();
         }
 
         private void Load()
