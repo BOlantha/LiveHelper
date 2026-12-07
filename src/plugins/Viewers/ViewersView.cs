@@ -202,11 +202,7 @@ private sealed class DragState
             }
             catch (Exception ex)
             {
-                IPluginContext context = _plugin.Context;
-                if (context != null)
-                {
-                    context.LogError("嵌入模式切换配色失败: " + ex.Message, (Exception)null);
-                }
+                _plugin.Context?.LogError("嵌入模式切换配色失败: " + ex.Message, (Exception)null);
             }
         }
         if (_titleBar != null)
@@ -240,11 +236,7 @@ private sealed class DragState
                 ApplyLockState(window, locked: false);
             }
         }
-        IPluginContext context2 = _plugin.Context;
-        if (context2 != null)
-        {
-            context2.Log(embedded ? "在线观众：进入嵌入模式（关闭置顶/位置记忆/拖动/标题栏/窗口外观）" : "在线观众：退出嵌入模式");
-        }
+        _plugin.Context?.Log(embedded ? "在线观众：进入嵌入模式（关闭置顶/位置记忆/拖动/标题栏/窗口外观）" : "在线观众：退出嵌入模式");
     }
 
     /// <summary>
@@ -427,11 +419,7 @@ private sealed class DragState
             Window w = Window.GetWindow((DependencyObject)(object)this);
             if (_embedded)
             {
-                IPluginContext context2 = _plugin.Context;
-                if (context2 != null)
-                {
-                    context2.Log("在线观众：嵌入模式，跳过窗口位置/锁定处理");
-                }
+                _plugin.Context?.Log("在线观众：嵌入模式，跳过窗口位置/锁定处理");
                 await RefreshAsync();
             }
             else
@@ -503,11 +491,7 @@ private sealed class DragState
         {
             if (IsForegroundBlockingLock())
             {
-                IPluginContext context2 = _plugin.Context;
-                if (context2 != null)
-                {
-                    context2.Log("前台有其他应用，忽略锁定操作");
-                }
+                _plugin.Context?.Log("前台有其他应用，忽略锁定操作");
             }
             else
             {
@@ -518,11 +502,7 @@ private sealed class DragState
                     ApplyLockState(window2, _pinned);
                 }
                 ApplyPinStyle(pinBtn, _pinned);
-                IPluginContext context3 = _plugin.Context;
-                if (context3 != null)
-                {
-                    context3.Log(_pinned ? "窗口已锁定：固定在最前，且不能拖动" : "窗口已解锁：可以拖动，会被其他窗口盖住");
-                }
+                _plugin.Context?.Log(_pinned ? "窗口已锁定：固定在最前，且不能拖动" : "窗口已解锁：可以拖动，会被其他窗口盖住");
             }
         }, "Segoe MDL2 Assets");
         ApplyPinStyle(pinBtn, _pinned);
@@ -570,11 +550,7 @@ private sealed class DragState
             }
             catch (Exception ex)
             {
-                IPluginContext context = _plugin.Context;
-                if (context != null)
-                {
-                    context.LogError("打开设置失败: " + ex.Message, (Exception)null);
-                }
+                _plugin.Context?.LogError("打开设置失败: " + ex.Message, (Exception)null);
             }
         }));
         stackPanel.Children.Add(_closeBtn = MakeIconButton("✕", "关闭", delegate
@@ -711,11 +687,7 @@ private sealed class DragState
         }
         catch (Exception ex)
         {
-            IPluginContext context = _plugin.Context;
-            if (context != null)
-            {
-                context.LogError("观众右键菜单失败", ex);
-            }
+            _plugin.Context?.LogError("观众右键菜单失败", ex);
         }
     }
 
@@ -739,11 +711,7 @@ private sealed class DragState
                 (bool, string) obj = await value.SilenceUserAsync(row.Uid, hours);
                 bool item = obj.Item1;
                 string item2 = obj.Item2;
-                IPluginContext context2 = _plugin.Context;
-                if (context2 != null)
-                {
-                    context2.Log($"{what} {row.Name}: {item2}");
-                }
+                _plugin.Context?.Log($"{what} {row.Name}: {item2}");
                 if (!item)
                 {
                     MessageBox.Show(item2, "操作失败", MessageBoxButton.OK, MessageBoxImage.Exclamation);
@@ -752,11 +720,7 @@ private sealed class DragState
         }
         catch (Exception ex)
         {
-            IPluginContext context3 = _plugin.Context;
-            if (context3 != null)
-            {
-                context3.LogError("禁言失败", ex);
-            }
+            _plugin.Context?.LogError("禁言失败", ex);
         }
     }
 
@@ -775,11 +739,7 @@ private sealed class DragState
                 (bool, string) obj = await value.UnsilenceUserAsync(row.Uid);
                 bool item = obj.Item1;
                 string item2 = obj.Item2;
-                IPluginContext context2 = _plugin.Context;
-                if (context2 != null)
-                {
-                    context2.Log("解除禁言 " + row.Name + ": " + item2);
-                }
+                _plugin.Context?.Log("解除禁言 " + row.Name + ": " + item2);
                 if (!item)
                 {
                     MessageBox.Show(item2, "操作失败", MessageBoxButton.OK, MessageBoxImage.Exclamation);
@@ -788,11 +748,7 @@ private sealed class DragState
         }
         catch (Exception ex)
         {
-            IPluginContext context3 = _plugin.Context;
-            if (context3 != null)
-            {
-                context3.LogError("解除禁言失败", ex);
-            }
+            _plugin.Context?.LogError("解除禁言失败", ex);
         }
     }
 
@@ -869,11 +825,7 @@ private sealed class DragState
             Rect currentRect = Rect.Intersect(value, virtualRect);
             if (currentRect.IsEmpty || !(currentRect.Width > 60.0) || !(currentRect.Height > 40.0))
             {
-                IPluginContext context = _plugin.Context;
-                if (context != null)
-                {
-                    context.Log("上次的窗口位置已不在屏幕内，改为居中显示");
-                }
+                _plugin.Context?.Log("上次的窗口位置已不在屏幕内，改为居中显示");
                 return;
             }
             if (config.WindowWidth > 0.0)
@@ -886,19 +838,11 @@ private sealed class DragState
             }
             w.Left = config.WindowLeft;
             w.Top = config.WindowTop;
-            IPluginContext context2 = _plugin.Context;
-            if (context2 != null)
-            {
-                context2.Log($"恢复窗口位置: {config.WindowLeft:F0},{config.WindowTop:F0} {config.WindowWidth:F0}x{config.WindowHeight:F0}");
-            }
+            _plugin.Context?.Log($"恢复窗口位置: {config.WindowLeft:F0},{config.WindowTop:F0} {config.WindowWidth:F0}x{config.WindowHeight:F0}");
         }
         catch (Exception ex)
         {
-            IPluginContext context3 = _plugin.Context;
-            if (context3 != null)
-            {
-                context3.Log("恢复窗口位置失败: " + ex.Message);
-            }
+            _plugin.Context?.Log("恢复窗口位置失败: " + ex.Message);
         }
     }
 
@@ -958,11 +902,7 @@ private sealed class DragState
         }
         if (_embedded && locked)
         {
-            IPluginContext context = _plugin.Context;
-            if (context != null)
-            {
-                context.Log("在线观众：嵌入模式，忽略置顶请求");
-            }
+            _plugin.Context?.Log("在线观众：嵌入模式，忽略置顶请求");
             return;
         }
         w.Topmost = locked;
@@ -1292,11 +1232,7 @@ private sealed class DragState
         bool full = IsFullscreenSafe();
         if (_wasFullscreen && !full)
         {
-            IPluginContext context = _plugin.Context;
-            if (context != null)
-            {
-                context.Log("退出全屏，补刷观众列表");
-            }
+            _plugin.Context?.Log("退出全屏，补刷观众列表");
             await RefreshAsync();
         }
         _wasFullscreen = full;
@@ -1351,11 +1287,7 @@ private sealed class DragState
         }
         catch (Exception ex)
         {
-            IPluginContext context3 = _plugin.Context;
-            if (context3 != null)
-            {
-                context3.LogError("刷新在线观众失败: " + ex.Message, (Exception)null);
-            }
+            _plugin.Context?.LogError("刷新在线观众失败: " + ex.Message, (Exception)null);
         }
         finally
         {
@@ -1580,19 +1512,11 @@ private sealed class DragState
                 }
             }
             ApplyTextBackdrop(_plugin.Config.BackgroundOpacity < 0.25);
-            IPluginContext context = _plugin.Context;
-            if (context != null)
-            {
-                context.Log($"透明度: 设置={_plugin.Config.BackgroundOpacity:P0} 实际背景={Math.Max(_plugin.Config.BackgroundOpacity, 0.12):P0}（文字始终不透明）");
-            }
+            _plugin.Context?.Log($"透明度: 设置={_plugin.Config.BackgroundOpacity:P0} 实际背景={Math.Max(_plugin.Config.BackgroundOpacity, 0.12):P0}（文字始终不透明）");
         }
         catch (Exception ex)
         {
-            IPluginContext context2 = _plugin.Context;
-            if (context2 != null)
-            {
-                context2.Log("应用透明度失败: " + ex.Message);
-            }
+            _plugin.Context?.Log("应用透明度失败: " + ex.Message);
         }
     }
 
@@ -1634,11 +1558,7 @@ private sealed class DragState
                         {
                             _timer.Start();
                         }
-                        IPluginContext context = _plugin.Context;
-                        if (context != null)
-                        {
-                            context.Log($"刷新间隔已更新为 {timeSpan.TotalSeconds:F0} 秒");
-                        }
+                        _plugin.Context?.Log($"刷新间隔已更新为 {timeSpan.TotalSeconds:F0} 秒");
                     }
                 }
             }
@@ -1650,19 +1570,11 @@ private sealed class DragState
             {
                 ApplyOpacity(window);
             }
-            IPluginContext context2 = _plugin.Context;
-            if (context2 != null)
-            {
-                context2.Log("面板已按新配置刷新");
-            }
+            _plugin.Context?.Log("面板已按新配置刷新");
         }
         catch (Exception ex)
         {
-            IPluginContext context3 = _plugin.Context;
-            if (context3 != null)
-            {
-                context3.LogError("刷新配置失败: " + ex.Message, (Exception)null);
-            }
+            _plugin.Context?.LogError("刷新配置失败: " + ex.Message, (Exception)null);
         }
     }
 
