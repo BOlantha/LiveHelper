@@ -1607,11 +1607,27 @@ private sealed class DragState
     /// </summary>
     private void RebuildColors()
     {
-        _configuredShadowOpacity = ((_pal.Text.R > 128) ? 0.45 : 0.22);
+        _configuredShadowOpacity = _pal.Text.R > 128 ? 0.45 : 0.22;
+
         if (_frame != null && !_embedded)
         {
-            _frame.Background = new SolidColorBrush(_pal.Bg);
-            _frame.BorderBrush = new SolidColorBrush(_pal.Border);
+            // ⚠ 必须带上当前的不透明度，不能直接 _pal.Bg。
+            //   _pal.Bg 是实色（alpha=255），直接设进去会把用户调的透明度覆盖掉 ——
+            //   表现就是「改了背景不透明度不生效，改主题后也变回不透明」。
+            double alpha = Math.Clamp(_plugin.Config.BackgroundOpacity, 0.0, 1.0);
+            _frame.Background = new SolidColorBrush(WithAlpha(_pal.Bg, alpha));
+
+            if (alpha > 0.02)
+            {
+                _frame.BorderThickness = new Thickness(1.0);
+                _frame.BorderBrush = new SolidColorBrush(WithAlpha(_pal.Border, alpha));
+            }
+            else
+            {
+                _frame.BorderThickness = new Thickness(0.0);
+                _frame.BorderBrush = Brushes.Transparent;
+            }
+
             _frame.Effect = new DropShadowEffect
             {
                 Color = Colors.Black,
