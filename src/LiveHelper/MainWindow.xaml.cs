@@ -87,7 +87,7 @@ namespace LiveHelper
                 // 插件加载完后，把「上次关闭时开着」的插件窗口自动打开
                 try
                 {
-                    Dispatcher.BeginInvoke(new Action(() =>
+                    _ = Dispatcher.BeginInvoke(new Action(() =>
                     {
                         try { ViewPlugins.RestoreAutoOpenPlugins(); }
                         catch (Exception ex) { Log.Warn("UI", "自动打开插件失败: " + ex.Message); }

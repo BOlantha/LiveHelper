@@ -778,7 +778,7 @@ namespace LivePanel
                 //
                 //   CompositionTarget.Rendering 每渲染帧触发一次，
                 //   正好在合成之前改位置，跟手程度明显更好。
-                _dragTimer?.Stop();
+                
                 _dragFrameHandler = (s2, e2) =>
                 {
                     if (!_dragging)
@@ -842,8 +842,6 @@ namespace LivePanel
 
         /// <summary>已打开的设置窗（非模态，只允许一个）</summary>
         private Window _settingsWindow;
-
-        private DispatcherTimer _dragTimer;
 
         /// <summary>拖动用的逐帧回调（CompositionTarget.Rendering）</summary>
         private EventHandler _dragFrameHandler;
@@ -1634,7 +1632,7 @@ namespace LivePanel
         {
             try { _cooldownTimer?.Stop(); } catch { }
             try { _scrollTimer?.Stop(); } catch { }
-            try { _dragTimer?.Stop(); } catch { }
+            
             DetachDragFrameHandler();
         }
 
