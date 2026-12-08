@@ -632,11 +632,13 @@ private sealed class DragState
             {
                 _closeBtn.IsHitTestVisible = !locked;
                 _closeBtn.Cursor = (locked ? Cursors.Arrow : Cursors.Hand);
+                _closeBtn.Opacity = locked ? 0.35 : 1.0;
             }
             if (_settingsBtn != null)
             {
                 _settingsBtn.IsHitTestVisible = !locked;
                 _settingsBtn.Cursor = (locked ? Cursors.Arrow : Cursors.Hand);
+                _settingsBtn.Opacity = locked ? 0.35 : 1.0;
             }
         }
         catch
@@ -944,7 +946,7 @@ private sealed class DragState
         catch
         {
         }
-        ApplyButtonLockState(locked: false);
+        ApplyButtonLockState(locked);
     }
 
     private void TryDragWindow(MouseButtonEventArgs e)
