@@ -24,7 +24,12 @@ namespace Stats
 
             Title = "本场直播总结";
             Width = 380;
-            Height = 460;
+            // ⚠ 用 SizeToContent 而不是固定高度。
+            //   原来写死 460，但如果这场直播只有弹幕没有礼物，
+            //   内容只占一半，下面空一大块（用户截图里的情况）。
+            //   现在高度跟着内容走，最多不超过 640（避免内容太多时超出屏幕）。
+            SizeToContent = SizeToContent.Height;
+            MaxHeight = 640;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ResizeMode = ResizeMode.NoResize;
             Background = pal.BgBrush;
@@ -78,6 +83,14 @@ namespace Stats
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            // ⚠ 必须有行定义！
+            //   原来只加了 ColumnDefinitions，没加 RowDefinitions，
+            //   结果 Grid.SetRow(stack, 1/2) 的元素全部挤在第 0 行，
+            //   标签和数值糊成一团（用户截图里「时长」和「00:02:20」重叠）。
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             AddCell(grid, 0, 0, "时长", _stat.DurationText);
             AddCell(grid, 1, 0, "在线峰值", $"{_stat.PeakOnline} 人");
@@ -138,13 +151,19 @@ namespace Stats
 
         private void AddCell(Grid grid, int col, int row, string label, string value)
         {
-            var stack = new StackPanel { Margin = new Thickness(0, 4, 0, 8) };
+            var stack = new StackPanel
+            {
+                Margin = new Thickness(0, 4, 0, 8),
+                // 让内容不会溢出到隔壁列
+                HorizontalAlignment = HorizontalAlignment.Left
+            };
 
             stack.Children.Add(new TextBlock
             {
                 Text = label,
                 FontSize = 11,
-                Foreground = _pal.SubTextBrush
+                Foreground = _pal.SubTextBrush,
+                TextTrimming = TextTrimming.CharacterEllipsis
             });
 
             stack.Children.Add(new TextBlock
@@ -153,7 +172,9 @@ namespace Stats
                 FontSize = 16,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = _pal.TextBrush,
-                Margin = new Thickness(0, 2, 0, 0)
+                Margin = new Thickness(0, 2, 0, 0),
+                // 数值太长时截断而不是压到隔壁列
+                TextTrimming = TextTrimming.CharacterEllipsis
             });
 
             Grid.SetColumn(stack, col);
