@@ -47,6 +47,11 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <!-- 轻提示：导出之类的操作反馈，3 秒后自动消失（不弹框） -->
+                    <TextBlock x:Name="HintLabel" Text="" Margin="0,0,16,0"
+                               FontSize="12" VerticalAlignment="Center"
+                               Foreground="{DynamicResource AccentBrush}"
+                               Visibility="Collapsed"/>
                     <TextBlock x:Name="OnlineLabel" Text="在线 —" Margin="0,0,16,0"
                                Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
                     <TextBlock x:Name="CountLabel" Text="0 条"

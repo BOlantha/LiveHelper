@@ -168,6 +168,13 @@ namespace LiveHelper
             ViewPlugins.Visibility = tag == "plugins" ? Visibility.Visible : Visibility.Collapsed;
             ViewSettings.Visibility = tag == "settings" ? Visibility.Visible : Visibility.Collapsed;
 
+            // 离开弹幕页时停掉它的每秒统计定时器 ——
+            // 页面不可见还在算，白费 CPU
+            if (tag != "danmaku")
+            {
+                try { ViewDanmaku.OnLeave(); } catch { }
+            }
+
             // 页面切换动画：淡入 + 从下方轻推上来（8px / 150ms）
             // 只作用于刚显示的那个页面，别的页已经 Collapsed 了
             try

@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -173,6 +174,21 @@ namespace LiveHelper.Views
             FilterEnter.Unchecked += (s, e) => RefreshVisible();
         }
 
+        /// <summary>
+        /// 离开弹幕页时调用（切到别的页签）。
+        ///
+        /// 停掉每秒统计定时器 —— 页面都看不见了，没必要还在算。
+        /// 数据不受影响，切回来 OnEnter 会重新启动并立刻刷一次。
+        /// </summary>
+        public void OnLeave()
+        {
+            try
+            {
+                if (_statsTimer?.IsEnabled == true) _statsTimer.Stop();
+            }
+            catch (Exception ex) { Log.Ignore("UI", "离开弹幕页时停止统计", ex); }
+        }
+
         public void OnEnter()
         {
             var mw = MainWindow.Instance;
@@ -207,7 +223,10 @@ namespace LiveHelper.Views
                 SyncCurrentStatus(mw);
             }
 
-            _statsTimer.Start();
+            // ⚠ 页面不存在时停掉，切回来再启动。
+            //   否则这个每秒定时器从程序启动到退出一直在跑，
+            //   哪怕从来没打开过弹幕页。
+            if (!_statsTimer.IsEnabled) _statsTimer.Start();
             UpdateStats();
 
             // 同步控制台模式开关（配置里存的值）
@@ -835,7 +854,7 @@ namespace LiveHelper.Views
             UpdateStats();
         }
 
-        private void Export_Click(object sender, RoutedEventArgs e)
+        private async void Export_Click(object sender, RoutedEventArgs e)
         {
             if (_lines.Count == 0) return;
 
@@ -846,16 +865,49 @@ namespace LiveHelper.Views
             };
             if (dlg.ShowDialog() != true) return;
 
+            // 先拷一份再写 —— 写文件期间弹幕还在进来，直接遍历会撞集合修改
+            var lines = _lines.Select(l => l.Display).ToList();
+            string path = dlg.FileName;
+
             try
             {
-                File.WriteAllLines(dlg.FileName, _lines.Select(l => l.Display), Encoding.UTF8);
-                MessageBox.Show($"已导出 {_lines.Count} 条到：\n{dlg.FileName}", "LiveHelper");
+                // 后台写：几千条同步写会卡住界面几百毫秒
+                await Task.Run(() => File.WriteAllLines(path, lines, Encoding.UTF8));
+
+                // 不弹框打扰：状态栏给个轻提示就够了
+                SetStatusHint($"已导出 {lines.Count} 条");
+                Log.Info("UI", $"弹幕已导出 {lines.Count} 条 → {path}");
             }
             catch (Exception ex)
             {
                 MessageBox.Show("导出失败：" + ex.Message, "LiveHelper");
             }
         }
+
+        /// <summary>在页面上显示一条几秒后自动消失的轻提示（不打扰用户）</summary>
+        private void SetStatusHint(string text)
+        {
+            try
+            {
+                HintLabel.Text = text;
+                HintLabel.Visibility = Visibility.Visible;
+
+                _hintTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                _hintTimer.Stop();
+                _hintTimer.Tick -= OnHintTick;
+                _hintTimer.Tick += OnHintTick;
+                _hintTimer.Start();
+            }
+            catch (Exception ex) { Log.Ignore("UI", "显示轻提示", ex); }
+        }
+
+        private void OnHintTick(object sender, EventArgs e)
+        {
+            _hintTimer?.Stop();
+            try { HintLabel.Visibility = Visibility.Collapsed; } catch { }
+        }
+
+        private DispatcherTimer _hintTimer;
 
         private void CopySelected_Click(object sender, RoutedEventArgs e)
         {
