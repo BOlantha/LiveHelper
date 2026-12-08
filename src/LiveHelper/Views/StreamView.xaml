@@ -2,34 +2,37 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="{DynamicResource BgBrush}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24">
-        <StackPanel MaxWidth="720">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  Padding="{StaticResource PagePaddingThickness}">
+        <StackPanel MaxWidth="{StaticResource ContentMaxWidth}">
 
             <!-- 房间号 -->
-            <TextBlock Text="直播间" FontSize="12" Foreground="{DynamicResource SubTextBrush}"
-                       Margin="0,0,0,8"/>
-            <Grid Margin="0,0,0,20">
+            <TextBlock Text="直播间" Style="{StaticResource FieldLabel}"/>
+            <Grid Margin="{StaticResource GapL}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBox x:Name="RoomIdBox" Grid.Column="0" MinHeight="36"
-                        
+                <TextBox x:Name="RoomIdBox" Grid.Column="0"
+                         Height="{StaticResource ControlHeight}"
+                         VerticalContentAlignment="Center"
                          ToolTip="支持短号，例如 5050"/>
                 <Button Grid.Column="1" Content="连接" Style="{StaticResource PrimaryButton}"
+                        Height="{StaticResource ControlHeight}"
                         Margin="10,0,0,0" Click="Connect_Click"/>
             </Grid>
 
             <!-- 开播信息 -->
-            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+            <Border Style="{StaticResource Card}" Margin="{StaticResource GapL}">
                 <StackPanel>
-                    <TextBlock Text="开播信息" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                    <TextBlock x:Name="InfoLockHint" Text="开播中不可修改" FontSize="12"
+                    <TextBlock Text="开播信息" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock x:Name="InfoLockHint" Text="开播中不可修改"
+                               FontSize="12"
                                Foreground="{DynamicResource WarnBrush}"
-                               Visibility="Collapsed" Margin="0,0,0,12"/>
+                               Visibility="Collapsed" Margin="{StaticResource GapM}"/>
 
-                    <TextBlock Text="分区" FontSize="12" Foreground="{DynamicResource SubTextBrush}"
-                               Margin="0,12,0,6"/>
+                    <TextBlock Text="分区" Style="{StaticResource GroupTitle}"/>
 
                     <!-- 可搜索的分区选择：点一下展开全部，输入关键词过滤 -->
                     <Grid>
@@ -103,14 +106,15 @@
                     <TextBlock x:Name="AreaSelectedLabel" Text="未选择" FontSize="12"
                                Foreground="{DynamicResource SubTextBrush}" Margin="0,6,0,0"/>
 
-                    <TextBlock Text="标题" FontSize="12" Foreground="{DynamicResource SubTextBrush}"
-                               Margin="0,14,0,6"/>
+                    <TextBlock Text="标题" Style="{StaticResource GroupTitle}" Margin="0,18,0,10"/>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="TitleBox" Grid.Column="0" MinHeight="36"
+                        <TextBox x:Name="TitleBox" Grid.Column="0"
+                                 Height="{StaticResource ControlHeight}"
+                                 VerticalContentAlignment="Center"
                                  MaxLength="40"
                                  TextChanged="TitleBox_TextChanged"/>
                         <TextBlock x:Name="TitleCount" Grid.Column="1" Text="0/40"
@@ -118,10 +122,10 @@
                                    FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
                     </Grid>
 
-                    <TextBlock Text="封面" FontSize="12" Foreground="{DynamicResource SubTextBrush}"
-                               Margin="0,14,0,6"/>
+                    <TextBlock Text="封面" Style="{StaticResource GroupTitle}"
+                               Margin="0,16,0,10"/>
                     <StackPanel Orientation="Horizontal">
-                        <Border Width="120" Height="68" CornerRadius="6"
+                        <Border Width="120" Height="68" CornerRadius="{StaticResource ControlCornerRadius}"
                                 Background="{DynamicResource BgBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                 ClipToBounds="True">
@@ -134,16 +138,18 @@
                         </Border>
                         <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                             <Button x:Name="PickCoverBtn" Content="选择图片"
+                                    Height="{StaticResource ControlHeight}"
                                     Style="{StaticResource GhostButton}" Click="PickCover_Click"/>
                             <TextBlock Text="JPEG/PNG，≤5MB，建议 1146×717"
-                                       FontSize="11" Foreground="{DynamicResource SubTextBrush}"
-                                       Margin="0,6,0,0"/>
+                                       Style="{StaticResource HintText}"
+                                       Margin="0,8,0,0"/>
                         </StackPanel>
                     </StackPanel>
 
                     <Button x:Name="SaveInfoBtn" Content="保存开播信息"
                             Style="{StaticResource PrimaryButton}"
-                            HorizontalAlignment="Left" Margin="0,16,0,0"
+                            Height="{StaticResource ControlHeight}"
+                            HorizontalAlignment="Left" Margin="0,18,0,0"
                             Click="SaveInfo_Click"/>
                 </StackPanel>
             </Border>
@@ -278,3 +284,4 @@
         </StackPanel>
     </ScrollViewer>
 </UserControl>
+

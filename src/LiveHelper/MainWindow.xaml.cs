@@ -190,6 +190,23 @@ namespace LiveHelper
             ViewPlugins.Visibility = tag == "plugins" ? Visibility.Visible : Visibility.Collapsed;
             ViewSettings.Visibility = tag == "settings" ? Visibility.Visible : Visibility.Collapsed;
 
+            // 页面切换动画：淡入 + 从下方轻推上来（8px / 150ms）
+            // 只作用于刚显示的那个页面，别的页已经 Collapsed 了
+            try
+            {
+                var shown = tag switch
+                {
+                    "login" => (UIElement)ViewLogin,
+                    "stream" => ViewStream,
+                    "danmaku" => ViewDanmaku,
+                    "plugins" => ViewPlugins,
+                    "settings" => ViewSettings,
+                    _ => null
+                };
+                if (shown != null) Services.UiMotion.FadeInUp(shown);
+            }
+            catch { }
+
             Log.Info("UI", $"ShowView({tag}) 开始");
             try
             {

@@ -2,21 +2,22 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="{DynamicResource BgBrush}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24">
-        <StackPanel MaxWidth="720">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  Padding="{StaticResource PagePaddingThickness}">
+        <StackPanel MaxWidth="{StaticResource ContentMaxWidth}">
 
             <!-- 顶部说明 -->
-            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+            <Border Style="{StaticResource Card}" Margin="{StaticResource GapL}">
                 <StackPanel>
-                    <TextBlock Text="插件" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                    <TextBlock FontSize="12"
-                               Foreground="{DynamicResource SubTextBrush}"
-                               TextWrapping="Wrap"
+                    <TextBlock Text="插件" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Style="{StaticResource HintText}"
                                Text="插件放在数据目录的 plugins 文件夹里，每个插件一个子目录。放好后点「重新扫描」即可加载。"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
                         <Button Content="重新扫描" Style="{StaticResource GhostButton}"
-                                Click="Rescan_Click"/>
+                                Height="{StaticResource ControlHeight}" Click="Rescan_Click"/>
                         <Button Content="打开插件目录" Style="{StaticResource GhostButton}"
+                                Height="{StaticResource ControlHeight}"
                                 Margin="10,0,0,0" Click="OpenPluginsDir_Click"/>
                     </StackPanel>
                 </StackPanel>
@@ -25,14 +26,14 @@
             <!-- 插件列表 -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="已安装" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                    <TextBlock Text="已安装" Style="{StaticResource SectionTitle}"/>
 
                     <ItemsControl x:Name="PluginList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="0,0,0,1"
-                                        Padding="0,12,0,12">
+                                        Padding="0,14,0,14">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
@@ -66,10 +67,9 @@
                                                                VerticalAlignment="Center"
                                                                Foreground="{DynamicResource SubTextBrush}"/>
                                                 </StackPanel>
-                                                <TextBlock Text="{Binding Detail}" FontSize="11"
-                                                           Margin="0,4,0,0"
-                                                           TextWrapping="Wrap"
-                                                           Foreground="{DynamicResource SubTextBrush}"/>
+                                                <TextBlock Text="{Binding Detail}"
+                                                           Style="{StaticResource HintText}"
+                                                           Margin="0,5,0,0"/>
                                             </StackPanel>
                                         </Grid>
 
@@ -78,11 +78,13 @@
                                                     VerticalAlignment="Center">
                                             <!-- 打开：停用时不可点（插件没工作，开窗口也没内容） -->
                                             <Button Content="打开" Style="{StaticResource GhostButton}"
+                                                    Height="{StaticResource ControlHeight}"
                                                     Tag="{Binding}" Click="PluginOpen_Click"
                                                     IsEnabled="{Binding IsEnabled}"
                                                     ToolTipService.ShowOnDisabled="True"
                                                     ToolTip="插件已停用，先勾选左侧启用"/>
                                             <Button Content="设置" Style="{StaticResource GhostButton}"
+                                                    Height="{StaticResource ControlHeight}"
                                                     Margin="8,0,0,0"
                                                     Tag="{Binding}" Click="PluginSettings_Click"
                                                     IsEnabled="{Binding IsEnabled}"/>
@@ -102,3 +104,4 @@
         </StackPanel>
     </ScrollViewer>
 </UserControl>
+
