@@ -4,10 +4,11 @@
              Background="{DynamicResource BgBrush}">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>   <!-- 顶栏：连接状态 / 房间号 / 在线数 -->
+            <RowDefinition Height="Auto"/>   <!-- 推流状态条（正在推流时才显示） -->
+            <RowDefinition Height="Auto"/>   <!-- 过滤 + 搜索 -->
+            <RowDefinition Height="*"/>      <!-- 弹幕列表 -->
+            <RowDefinition Height="Auto"/>   <!-- 底部操作 -->
         </Grid.RowDefinitions>
 
         <!-- 状态栏 -->
@@ -60,8 +61,53 @@
             </Grid>
         </Border>
 
+        <!-- 推流状态：从推流码页移过来，放这里能一直看到 -->
+        <Border x:Name="StreamStatusCard" Grid.Row="1" Visibility="Collapsed"
+                Margin="20,6,20,0" Padding="12,8"
+                Background="{DynamicResource PanelBgBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                CornerRadius="6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Ellipse x:Name="StreamDot" Grid.Row="0" Grid.Column="0"
+                         Width="8" Height="8" VerticalAlignment="Center"
+                         Fill="{DynamicResource SuccessBrush}"/>
+
+                <TextBlock x:Name="StreamStateText" Grid.Row="0" Grid.Column="1"
+                           Text="推流中" FontSize="12" FontWeight="SemiBold"
+                           Margin="8,0,0,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextBrush}"/>
+
+                <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"
+                            HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock x:Name="StreamDurationText" Text="00:00:00"
+                               FontSize="12" FontFamily="Consolas"
+                               Foreground="{DynamicResource TextBrush}"/>
+                    <TextBlock x:Name="StreamDetailText" Text=""
+                               FontSize="11" Margin="14,0,0,0"
+                               Foreground="{DynamicResource SubTextBrush}"/>
+                </StackPanel>
+
+                <ProgressBar x:Name="StreamQualityBar" Grid.Row="1" Grid.ColumnSpan="3"
+                             Height="2" Margin="0,7,0,0"
+                             Minimum="0" Maximum="100" Value="100"
+                             Foreground="{DynamicResource SuccessBrush}"
+                             Background="{DynamicResource BorderBrush}"
+                             BorderThickness="0"/>
+            </Grid>
+        </Border>
+
         <!-- 过滤 -->
-        <Border Grid.Row="1" Padding="20,8">
+        <Border Grid.Row="2" Padding="20,8">
             <Grid>
                 <StackPanel Orientation="Horizontal">
                     <CheckBox x:Name="FilterDanmaku" Content="弹幕" IsChecked="True" Margin="0,0,14,0"/>
@@ -94,7 +140,7 @@
         </Border>
 
         <!-- 弹幕列表 + 右侧嵌入式插件 -->
-        <Grid Grid.Row="2" Margin="20,0,20,0">
+        <Grid Grid.Row="3" Margin="20,0,20,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <!-- 嵌入插件区：默认隐藏，选了插件才显示 -->
@@ -196,7 +242,7 @@
         </Grid>
 
         <!-- 底部工具栏 -->
-        <Border Grid.Row="3" Padding="20,12">
+        <Border Grid.Row="4" Padding="20,12">
             <Grid>
                 <StackPanel Orientation="Horizontal">
                     <Button Content="清空" Style="{StaticResource GhostButton}" Click="Clear_Click"/>

@@ -175,6 +175,73 @@ namespace LiveHelper.Views
         }
 
         /// <summary>
+        /// 更新推流状态条。
+        ///
+        /// 由 StreamView 在推流监控更新时调用 —— 状态条现在放在弹幕页，
+        /// 因为推流时看弹幕的时间远多于看推流码页。
+        /// </summary>
+        /// <summary>把推流健康度画到界面上</summary>
+        public void ApplyStreamHealth(StreamHealth h)
+        {
+            if (StreamStatusCard == null) return;
+
+            // 没在推流就不显示（由 StreamView 判断真实状态后决定要不要调）
+            if (h == null)
+            {
+                StreamStatusCard.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            StreamStatusCard.Visibility = Visibility.Visible;
+
+            // 时长
+            var ts = TimeSpan.FromMilliseconds(h.DurationMs);
+            StreamDurationText.Text = $"{(int)ts.TotalHours:00}:{ts.Minutes:00}:{ts.Seconds:00}";
+
+            // 状态文字 + 颜色
+            var success = (System.Windows.Media.Brush)FindResource("SuccessBrush");
+            var warn = (System.Windows.Media.Brush)FindResource("WarnBrush");
+            var danger = (System.Windows.Media.Brush)FindResource("DangerBrush");
+            var sub = (System.Windows.Media.Brush)FindResource("SubTextBrush");
+
+            if (!h.Active)
+            {
+                StreamStateText.Text = "推流中断";
+                StreamDot.Fill = danger;
+                StreamQualityBar.Foreground = danger;
+                StreamQualityBar.Value = 0;
+                StreamDetailText.Text = "正在尝试自动恢复…";
+                StreamDetailText.Foreground = danger;
+                return;
+            }
+
+            if (h.Reconnecting)
+            {
+                StreamStateText.Text = "重连中";
+                StreamDot.Fill = warn;
+                StreamQualityBar.Foreground = warn;
+                StreamQualityBar.Value = Math.Max(5, h.QualityScore);
+                StreamDetailText.Text = "网络不稳定，OBS 正在重试";
+                StreamDetailText.Foreground = warn;
+                return;
+            }
+
+            // 正常推流
+            StreamStateText.Text = "推流中";
+            StreamDot.Fill = h.QualityScore >= 60 ? success : (h.QualityScore >= 30 ? warn : danger);
+            StreamQualityBar.Foreground = StreamDot.Fill;
+            StreamQualityBar.Value = h.QualityScore;
+
+            string rate = h.Kbps > 0 ? $"{h.Kbps} kbps" : "—";
+            string drop = h.TotalFrames > 0
+                ? $"{h.SkippedFrames * 100.0 / Math.Max(1, h.TotalFrames):F1}% 丢帧"
+                : "0% 丢帧";
+
+            StreamDetailText.Text = $"{rate} · {drop}";
+            StreamDetailText.Foreground = (h.QualityScore >= 60) ? sub : warn;
+        }
+
+        /// <summary>
         /// 离开弹幕页时调用（切到别的页签）。
         ///
         /// 停掉每秒统计定时器 —— 页面都看不见了，没必要还在算。

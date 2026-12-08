@@ -121,16 +121,11 @@ namespace LiveHelper.Views
 
                 _isLive = true;
 
-                if (StreamStatusCard != null)
-                    StreamStatusCard.Visibility = Visibility.Visible;
-
                 SetLiveButtonState(true);
             }
             else if (wd0 != null && !wd0.Running)
             {
                 // 确实没在播，且监控没在跑 —— 保持收起
-                if (StreamStatusCard != null)
-                    StreamStatusCard.Visibility = Visibility.Collapsed;
 
                 SetLiveButtonState(false);
             }
@@ -140,6 +135,11 @@ namespace LiveHelper.Views
             {
                 _autoLoaded = true;
                 _ = AutoInitAsync();
+
+                // 首次进入也要校准一次：程序重启后如果直播间还在播
+                //（比如另一台设备在推、或者本程序刚重启），
+                // 不能等到用户点开播才启动监控 —— 那样状态条永远不出现。
+                _ = SyncLiveStateAsync();
             }
             else
             {
@@ -165,9 +165,20 @@ namespace LiveHelper.Views
             {
                 var mw = MainWindow.Instance;
                 if (mw?.Session == null) return;
-                if (_roomId <= 0) return;
 
-                await mw.Session.RefreshLiveStatusAsync(_roomId);
+                // _roomId 可能是 0（首次进入还没初始化完），用配置里的房间号兜底
+                long room = _roomId;
+                if (room <= 0)
+                {
+                    var cfg = mw.Session.Config?.RoomId;
+                    if (!string.IsNullOrWhiteSpace(cfg) &&
+                        long.TryParse(cfg.Trim(), out long parsed) && parsed > 0)
+                        room = parsed;
+                }
+                if (room <= 0) return;
+
+                // 用 room（已含兜底值），不能传 _roomId —— 首次进入时它还是 0
+                await mw.Session.RefreshLiveStatusAsync(room);
 
                 bool realLive = mw.Session.IsLive;
 
@@ -175,9 +186,6 @@ namespace LiveHelper.Views
                 {
                     // 校准后确实在播：保持「关闭直播」+ 监控跑着
                     _isLive = true;
-
-                    if (StreamStatusCard != null)
-                        StreamStatusCard.Visibility = Visibility.Visible;
 
                     var wd = mw.Session.Watchdog;
                     if (wd != null)
@@ -191,8 +199,6 @@ namespace LiveHelper.Views
                 else if (!_isLive)
                 {
                     // 确实没播，而且用户也没在本机点过开播
-                    if (StreamStatusCard != null)
-                        StreamStatusCard.Visibility = Visibility.Collapsed;
 
                     SetLiveButtonState(false);
                 }
@@ -1123,7 +1129,6 @@ namespace LiveHelper.Views
                 var wd = mw.Session.Watchdog;
                 wd.ExpectLive = true;
                 if (!wd.Running) wd.Start();
-                StreamStatusCard.Visibility = Visibility.Visible;
 
                 if (res.ObsStarted)
                 {
@@ -1193,7 +1198,6 @@ namespace LiveHelper.Views
                     var wd = mw.Session.Watchdog;
                     wd.ExpectLive = false;
                     wd.Stop();
-                    StreamStatusCard.Visibility = Visibility.Collapsed;
 
                     SetLiveButtonState(false);
                     ApplyLiveMode(false);
@@ -1229,8 +1233,6 @@ namespace LiveHelper.Views
 
                 ApplyLiveMode(false);
                 SetLiveButtonState(false);
-
-                StreamStatusCard.Visibility = Visibility.Collapsed;
 
                 SetStatus("直播已结束：" + reason, true);
 
@@ -1482,7 +1484,6 @@ namespace LiveHelper.Views
                     var wd = mw.Session.Watchdog;
                     wd.ExpectLive = true;
                     if (!wd.Running) wd.Start();
-                    StreamStatusCard.Visibility = Visibility.Visible;
 
                     SetStatus(res.ObsStarted ? "认证完成，已开播并开始推流" : "认证完成，已开播", false);
                     Log.Info("UI", $"人脸认证后开播: ObsStarted={res.ObsStarted}");
@@ -1596,8 +1597,6 @@ namespace LiveHelper.Views
                 var wd = mw.Session.Watchdog;
                 wd.ExpectLive = false;
                 wd.Stop();
-                if (StreamStatusCard != null)
-                    StreamStatusCard.Visibility = Visibility.Collapsed;
 
                 SetLiveButtonState(false);
                 ApplyLiveMode(false);
@@ -1619,7 +1618,25 @@ namespace LiveHelper.Views
 
             var wd = mw.Session.Watchdog;
 
-            wd.Updated += h => Dispatcher.Invoke(() => ApplyHealth(h));
+            wd.Updated += h => Dispatcher.Invoke(() =>
+            {
+                // 推流状态条显示在弹幕页，转过去
+                try
+                {
+                    MainWindow.Instance?.ViewDanmaku?.ApplyStreamHealth(h);
+                }
+                catch (Exception ex) { Log.Ignore("UI", "转发推流状态", ex); }
+            });
+
+            // 停止推流时把弹幕页的状态条收起来
+            wd.Stopped += () => Dispatcher.Invoke(() =>
+            {
+                try
+                {
+                    MainWindow.Instance?.ViewDanmaku?.ApplyStreamHealth(null);
+                }
+                catch (Exception ex) { Log.Ignore("UI", "隐藏推流状态条", ex); }
+            });
 
             wd.AutoReconnected += msg => Dispatcher.Invoke(() =>
             {
@@ -1628,67 +1645,6 @@ namespace LiveHelper.Views
             });
 
             _subscribedWatchdog = true;
-        }
-
-        /// <summary>把推流健康度画到界面上</summary>
-        private void ApplyHealth(StreamHealth h)
-        {
-            if (StreamStatusCard == null) return;
-
-            // 没在直播就不显示状态卡片
-            if (!_isLive)
-            {
-                StreamStatusCard.Visibility = Visibility.Collapsed;
-                return;
-            }
-
-            StreamStatusCard.Visibility = Visibility.Visible;
-
-            // 时长
-            var ts = TimeSpan.FromMilliseconds(h.DurationMs);
-            StreamDurationText.Text = $"{(int)ts.TotalHours:00}:{ts.Minutes:00}:{ts.Seconds:00}";
-
-            // 状态文字 + 颜色
-            var success = (System.Windows.Media.Brush)FindResource("SuccessBrush");
-            var warn = (System.Windows.Media.Brush)FindResource("WarnBrush");
-            var danger = (System.Windows.Media.Brush)FindResource("DangerBrush");
-            var sub = (System.Windows.Media.Brush)FindResource("SubTextBrush");
-
-            if (!h.Active)
-            {
-                StreamStateText.Text = "推流中断";
-                StreamDot.Fill = danger;
-                StreamQualityBar.Foreground = danger;
-                StreamQualityBar.Value = 0;
-                StreamDetailText.Text = "正在尝试自动恢复…";
-                StreamDetailText.Foreground = danger;
-                return;
-            }
-
-            if (h.Reconnecting)
-            {
-                StreamStateText.Text = "重连中";
-                StreamDot.Fill = warn;
-                StreamQualityBar.Foreground = warn;
-                StreamQualityBar.Value = Math.Max(5, h.QualityScore);
-                StreamDetailText.Text = "网络不稳定，OBS 正在重试";
-                StreamDetailText.Foreground = warn;
-                return;
-            }
-
-            // 正常推流
-            StreamStateText.Text = "推流中";
-            StreamDot.Fill = h.QualityScore >= 60 ? success : (h.QualityScore >= 30 ? warn : danger);
-            StreamQualityBar.Foreground = StreamDot.Fill;
-            StreamQualityBar.Value = h.QualityScore;
-
-            string rate = h.Kbps > 0 ? $"{h.Kbps} kbps" : "—";
-            string drop = h.TotalFrames > 0
-                ? $"{h.SkippedFrames * 100.0 / Math.Max(1, h.TotalFrames):F1}% 丢帧"
-                : "0% 丢帧";
-
-            StreamDetailText.Text = $"{rate} · {drop}";
-            StreamDetailText.Foreground = (h.QualityScore >= 60) ? sub : warn;
         }
 
         /// <summary>补拉一次房间信息（获取准确开播时间等）</summary>
