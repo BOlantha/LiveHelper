@@ -408,7 +408,7 @@ namespace LiveHelper.Core
                         return LoadFromAssemblyPath(Path.GetFullPath(inCore));
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
 
             // 5) 回退到默认上下文（框架自带程序集走这里）
             return null;

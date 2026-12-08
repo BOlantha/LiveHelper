@@ -257,7 +257,7 @@ namespace LiveHelper.Core
                     _ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "", CancellationToken.None)
                        .Wait(1000);
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
             finally
             {
                 try { _ws?.Dispose(); } catch { }

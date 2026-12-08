@@ -173,7 +173,7 @@ namespace LiveHelper
                     if (ico != null) return ico;
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("App.xaml", "忽略的异常", ex); }
 
             // 兜底：系统信息图标
             return SystemIcons.Application;
@@ -287,7 +287,7 @@ namespace LiveHelper
             {
                 if (attached)
                 {
-                    try { NativeMethods.AttachThreadInput(myThread, fgThread, false); } catch { }
+                    try { NativeMethods.AttachThreadInput(myThread, fgThread, false); } catch (Exception ex) { Log.Ignore("App.xaml", "忽略的异常", ex); }
                 }
             }
         }
@@ -304,7 +304,7 @@ namespace LiveHelper
                     _tray = null;
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("App.xaml", "忽略的异常", ex); }
 
             try { Log.Info("App", "用户从托盘退出程序"); Log.Flush(); } catch { }
 
@@ -322,7 +322,7 @@ namespace LiveHelper
                 win.Left = area.Left + (area.Width - w) / 2;
                 win.Top = area.Top + (area.Height - h) / 2;
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("App.xaml", "忽略的异常", ex); }
         }
 
         /// <summary>
@@ -358,7 +358,7 @@ namespace LiveHelper
                     if (fg == mine)
                         ForceForeground(prev);
                 }
-                catch { }
+                catch (Exception ex) { Log.Ignore("App.xaml", "忽略的异常", ex); }
             };
 
             guard.Start();
@@ -443,9 +443,9 @@ namespace LiveHelper
                     var h = new System.Windows.Interop.WindowInteropHelper(box).Handle;
                     NativeMethods.SetForegroundWindow(h);
                 }
-                catch { }
+                catch (Exception ex) { Log.Ignore("App.xaml", "忽略的异常", ex); }
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("App.xaml", "忽略的异常", ex); }
         }
 
         private void OnDomainException(object sender, UnhandledExceptionEventArgs e)
@@ -465,7 +465,7 @@ namespace LiveHelper
 
         private void OnTaskException(object sender, UnobservedTaskExceptionEventArgs e)
         {
-            try { Log.Error("Task", "未观察的任务异常", e.Exception); } catch { }
+            try { Log.Error("Task", "未观察的任务异常", e.Exception); } catch (Exception ex) { Log.Ignore("App.xaml", "忽略的异常", ex); }
             e.SetObserved();
         }
 

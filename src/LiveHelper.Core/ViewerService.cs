@@ -302,7 +302,7 @@ namespace LiveHelper.Core
                         return true;
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
 
             // 方式 2+3：看前台窗口的尺寸
             try

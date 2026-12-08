@@ -57,7 +57,7 @@ namespace LiveHelper.Core
         /// <summary>
         /// 记录「被忽略的异常」。
         ///
-        /// 很多地方用 catch { } 兜底：UI 细节出错不该让整个程序崩。
+        /// 很多地方用 catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); } 兜底：UI 细节出错不该让整个程序崩。
         /// 但完全不留痕迹的话，功能坏了根本查不出来。
         ///
         /// 这里统一走 Debug 级别：
@@ -155,7 +155,7 @@ namespace LiveHelper.Core
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
         }
 
         /// <summary>确保缓冲写盘（崩溃前调用）</summary>

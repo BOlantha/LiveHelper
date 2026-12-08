@@ -55,7 +55,7 @@ namespace LiveHelper.Views
             {
                 LoggedInUid.Text = uid > 0 ? $"UID {uid}" : "";
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
 
             // 直播间号
             try
@@ -65,7 +65,7 @@ namespace LiveHelper.Views
                     ? "直播间 —"
                     : $"直播间 {room}";
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
 
             // 异步加载头像（不阻塞界面）
             if (uid > 0) _ = LoadAvatarAsync(uid);

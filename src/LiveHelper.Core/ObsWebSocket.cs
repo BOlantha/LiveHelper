@@ -454,7 +454,7 @@ namespace LiveHelper.Core
                     await _ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", cts.Token);
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
             finally
             {
                 _ws?.Dispose();

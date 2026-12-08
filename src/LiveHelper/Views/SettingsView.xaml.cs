@@ -24,7 +24,7 @@ namespace LiveHelper.Views
 
             // 版本号（唯一来源是 csproj 的 <Version>）
             try { VersionLabel.Text = $"LiveHelper {AppVersion.Number}"; }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         public void OnEnter()

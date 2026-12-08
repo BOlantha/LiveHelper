@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 
+using System;
+using LiveHelper.Core;
 namespace LiveHelper.Views
 {
     /// <summary>OBS 有多个配置档时，让用户选写到哪一个</summary>
@@ -34,7 +36,7 @@ namespace LiveHelper.Views
 
         private void TitleBar_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-            try { DragMove(); } catch { }
+            try { DragMove(); } catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
     }
 }

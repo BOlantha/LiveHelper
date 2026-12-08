@@ -903,7 +903,7 @@ namespace LiveHelper.Views
                     LiveStateText.Text = "开播";
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         /// <summary>
@@ -931,7 +931,7 @@ namespace LiveHelper.Views
                     ? "点击开播（OBS 已连接，会自动推流）"
                     : "点击开播（OBS 未连接，需要手动在 OBS 里推流）";
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         /// <summary>
@@ -1521,7 +1521,7 @@ namespace LiveHelper.Views
                 var info = await mw.Session.Api.GetRoomInfoAsync(_roomId);
                 if (info != null) _liveStartTime = info.LiveTime;
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
                 /// <summary>开始轮询直播状态（每 15 秒）</summary>
@@ -1544,7 +1544,7 @@ namespace LiveHelper.Views
                     var info = await mw.Session.Api.GetRoomInfoAsync(_roomId);
                     UpdateLiveStatus(info);
                 }
-                catch { }
+                catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
             };
             _statusTimer.Start();
         }
@@ -1618,7 +1618,7 @@ namespace LiveHelper.Views
                 if (console)
                     Log.Info("UI", "控制台模式：开播前会提示确认（功能不受限）");
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         /// <summary>控制台模式下开播前的确认</summary>

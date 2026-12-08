@@ -183,7 +183,7 @@ namespace LiveHelper
                 };
                 if (shown != null) Services.UiMotion.FadeInUp(shown);
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("MainWindow.xaml", "忽略的异常", ex); }
 
             Log.Info("UI", $"ShowView({tag}) 开始");
             try
@@ -284,7 +284,7 @@ namespace LiveHelper
                 Session.StopViewerPolling();
                 Session.Disconnect();
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("MainWindow.xaml", "忽略的异常", ex); }
         }
 
         private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)

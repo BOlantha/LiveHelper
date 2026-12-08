@@ -84,7 +84,7 @@ namespace LiveHelper.Core
             // 连接断了就丢掉旧的，重新建
             if (_obs != null)
             {
-                try { await _obs.DisposeAsync(); } catch { }
+                try { await _obs.DisposeAsync(); } catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
                 _obs = null;
             }
 
@@ -140,7 +140,7 @@ namespace LiveHelper.Core
 
             if (_obs != null)
             {
-                try { await _obs.DisposeAsync(); } catch { }
+                try { await _obs.DisposeAsync(); } catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
                 _obs = null;
             }
 
@@ -179,7 +179,7 @@ namespace LiveHelper.Core
                         Log.Info("GoLive", "OBS 自动重连成功");
                     }
                 }
-                catch { }
+                catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
             };
             _reconnectTimer.Start();
         }
