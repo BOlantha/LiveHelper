@@ -20,7 +20,8 @@ namespace LiveHelper.Core
             _pluginId = pluginId;
             _session = session;
             _dataDir = Path.Combine(AppPaths.PluginsDir, pluginId);
-            try { Directory.CreateDirectory(_dataDir); } catch { }
+            try { Directory.CreateDirectory(_dataDir); }
+            catch (Exception ex) { LiveHelper.Core.Log.Ignore("Core", "创建插件数据目录", ex); }
 
             // 宿主事件 → 插件事件
             _session.DanmakuReceived += m => Safe(DanmakuReceived, m);

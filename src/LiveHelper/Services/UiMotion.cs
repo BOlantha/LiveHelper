@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using LiveHelper.Core;
 
 namespace LiveHelper.Services
 {
@@ -54,7 +55,7 @@ namespace LiveHelper.Services
                 el.BeginAnimation(UIElement.OpacityProperty, fade);
                 translate.BeginAnimation(TranslateTransform.YProperty, slide);
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         /// <summary>只淡入，不位移（适合整块内容刷新）</summary>
@@ -72,7 +73,7 @@ namespace LiveHelper.Services
                 };
                 el.BeginAnimation(UIElement.OpacityProperty, anim);
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         /// <summary>列表新行插入：从右侧轻轻滑入</summary>
@@ -97,7 +98,7 @@ namespace LiveHelper.Services
                     From = offset, To = 0, Duration = Ms(ms), EasingFunction = ease
                 });
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         /// <summary>缩放一点（按钮点击反馈用）</summary>
@@ -124,7 +125,7 @@ namespace LiveHelper.Services
                 st.BeginAnimation(ScaleTransform.ScaleXProperty, anim);
                 st.BeginAnimation(ScaleTransform.ScaleYProperty, anim);
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         private static Duration Ms(int ms) => new Duration(TimeSpan.FromMilliseconds(ms));

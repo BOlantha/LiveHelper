@@ -190,7 +190,7 @@ namespace LiveHelper.Views
                 if (RoomBox != null && string.IsNullOrEmpty(RoomBox.Text))
                     RoomBox.Text = mw.Session.Config.RoomId ?? "";
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
 
             // 未连接时自动连（并给出可见反馈，否则用户不知道在连）
             if (!mw.Session.IsConnected && !string.IsNullOrEmpty(mw.Session.Config.RoomId))
@@ -216,7 +216,7 @@ namespace LiveHelper.Views
                 if (ConsoleMode != null)
                     ConsoleMode.IsChecked = mw.Session?.Config?.ConsoleMode == true;
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
 
             // 进入弹幕页 = 这些消息我看到了，全部自动置为已读。
             //
@@ -339,7 +339,7 @@ namespace LiveHelper.Views
             // 已连着就先断开（换房间）
             if (mw.Session.IsConnected)
             {
-                try { mw.Session.Disconnect(); } catch { }
+                try { mw.Session.Disconnect(); } catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
             }
 
             ConnectBtn.IsEnabled = false;
@@ -361,7 +361,7 @@ namespace LiveHelper.Views
                         var (realRoom, _) = await mw.Session.Api.GetRealRoomAsync(room);
                         mw.Session.StartViewerPolling(realRoom);
                     }
-                    catch { }
+                    catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
 
                     Log.Info("UI", $"已手动连接直播间 {room}");
                 }
@@ -692,7 +692,7 @@ namespace LiveHelper.Views
                     $"行画刷={(line.Brush is SolidColorBrush lb ? $"#{lb.Color.A:X2}{lb.Color.R:X2}{lb.Color.G:X2}{lb.Color.B:X2}" : "?")} " +
                     $"不透明度={line.DisplayOpacity:F2} span: {sb2}");
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
 
             // 数据永远进 _lines（不管页签在不在、过滤开不开）
             _lines.Add(line);
@@ -866,7 +866,7 @@ namespace LiveHelper.Views
             {
                 Clipboard.SetText(string.Join(Environment.NewLine, sel.Select(x => x.Display)));
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         private void SelectAll_Click(object sender, RoutedEventArgs e)
@@ -898,7 +898,7 @@ namespace LiveHelper.Views
                 // 刚进页面就让列表变空很奇怪 —— 用户会以为丢了消息。
                 // 已读只是把文字变淡；要清掉等下次「隐藏已读」开关变动时再刷。
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         // ── 已读标记 ──────────────────────────
@@ -1058,7 +1058,7 @@ namespace LiveHelper.Views
                 var copy = new MenuItem { Header = "复制这条" };
                 copy.Click += (s2, e2) =>
                 {
-                    try { Clipboard.SetText(line.Display ?? ""); } catch { }
+                    try { Clipboard.SetText(line.Display ?? ""); } catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
                 };
                 menu.Items.Add(copy);
 
@@ -1191,7 +1191,7 @@ namespace LiveHelper.Views
                 if (long.TryParse(mw?.Session?.Config?.RoomId, out long rid) && rid > 0)
                     return rid;
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
             return 0;
         }
 
@@ -1492,7 +1492,7 @@ namespace LiveHelper.Views
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         private static void Collect(DependencyObject root,
@@ -1518,7 +1518,7 @@ namespace LiveHelper.Views
                     case Panel pa: pa.Children.Remove(fe); break;
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         private void CloseEmbed_Click(object sender, RoutedEventArgs e)
@@ -1539,7 +1539,7 @@ namespace LiveHelper.Views
 
                     if (v is IPluginPanel panel) panel.OnWindowClosed();
                 }
-                catch { }
+                catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
             }
 
             _embedded.Clear();

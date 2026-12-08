@@ -1,4 +1,6 @@
+using System;
 using System.Reflection;
+using LiveHelper.Core;
 
 namespace LiveHelper
 {
@@ -40,7 +42,7 @@ namespace LiveHelper
                 if (ver != null)
                     return $"{ver.Major}.{ver.Minor}.{ver.Build}";
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("AppVersion", "忽略的异常", ex); }
 
             return "0.0.0";
         }

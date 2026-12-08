@@ -104,7 +104,7 @@ namespace LiveHelper.Core
                     else
                         Log.Warn("Danmaku", "认证可能失败: " + (body.Length > 120 ? body.Substring(0, 120) : body));
                 }
-                catch { }
+                catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
                 return;
             }
 

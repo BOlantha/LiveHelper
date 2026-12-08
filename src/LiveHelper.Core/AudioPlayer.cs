@@ -36,7 +36,7 @@ namespace LiveHelper.Core
             set
             {
                 _volume = Math.Clamp(value, 0, 100);
-                try { if (_reader != null) _reader.Volume = _volume / 100f; } catch { }
+                try { if (_reader != null) _reader.Volume = _volume / 100f; } catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
             }
         }
 

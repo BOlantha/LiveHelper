@@ -72,7 +72,7 @@ namespace LiveHelper.Core
                 foreach (var p in System.Diagnostics.Process.GetProcessesByName("obs32"))
                     return true;
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
             return false;
         }
 
@@ -147,7 +147,7 @@ namespace LiveHelper.Core
                 // 先备份，出错能还原
                 if (File.Exists(file))
                 {
-                    try { File.Copy(file, file + ".livehelper.bak", true); } catch { }
+                    try { File.Copy(file, file + ".livehelper.bak", true); } catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
                 }
 
                 File.WriteAllText(file, json);

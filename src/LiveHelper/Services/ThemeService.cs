@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using Microsoft.Win32;
 
+using LiveHelper.Core;
 namespace LiveHelper.Services
 {
     /// <summary>
@@ -98,7 +99,7 @@ namespace LiveHelper.Services
                 var v = key?.GetValue("AppsUseLightTheme");
                 if (v is int i) return i == 0;
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
             return false;
         }
     }

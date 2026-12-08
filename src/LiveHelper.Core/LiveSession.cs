@@ -421,7 +421,7 @@ namespace LiveHelper.Core
                         }
                     }
                 }
-                catch { }
+                catch (Exception ex) { Log.Ignore("Session", "忽略的异常", ex); }
 
                 if (isDuplicate)
                 {
@@ -495,7 +495,7 @@ namespace LiveHelper.Core
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("Session", "忽略的异常", ex); }
         }
         public void LoadPlugins()
         {

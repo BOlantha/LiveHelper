@@ -238,7 +238,7 @@ namespace LiveHelper.Views
                     System.Reflection.BindingFlags.Instance);
                 save?.Invoke(inst, null);
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         /// <summary>
@@ -392,7 +392,7 @@ namespace LiveHelper.Views
                             });
                     }
                 }
-                catch { }
+                catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
 
                 if (compact) AttachClickThrough(win);
 
@@ -498,7 +498,7 @@ namespace LiveHelper.Views
                     Log.Info("UI", $"插件窗口样式: style=0x{st:X8} ex=0x{exSt:X8} " +
                         $"ResizeMode={dbg.ResizeMode} Transparency={dbg.AllowsTransparency}");
                 }
-                catch { }
+                catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
 
                 // ⚠ 插件窗口不要出现在 Alt+Tab 里
                 try { MakeToolWindow(dbg); }
@@ -528,7 +528,7 @@ namespace LiveHelper.Views
                     Log.Warn("UI", "插件窗口清理失败: " + ex.Message);
                 }
 
-                try { host.Child = null; } catch { }
+                try { host.Child = null; } catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
             };
         }
 
@@ -663,7 +663,7 @@ namespace LiveHelper.Views
 
                     passThrough = wantPassThrough;
                 }
-                catch { }
+                catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
             };
 
             timer.Start();
@@ -773,7 +773,7 @@ namespace LiveHelper.Views
                 SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0,
                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
             }
-            catch { }
+            catch (Exception ignore) { Log.Ignore("UI", "刷新窗口框架样式", ignore); }
 
             Log.Info("UI", $"已设为工具窗口（Alt+Tab 隐藏）: 0x{ex:X8} → 0x{newEx:X8}");
         }
@@ -835,7 +835,7 @@ namespace LiveHelper.Views
 
                 if (!resizable) win.Cursor = null;
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         /// <summary>给窗口挂上 WPF 层的边缘缩放</summary>
@@ -934,7 +934,7 @@ namespace LiveHelper.Views
                 {
                     ApplyResize(st, dx, dy);
                 }
-                catch { }
+                catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
 
                 e.Handled = true;
                 return;
@@ -983,7 +983,7 @@ namespace LiveHelper.Views
             st.MinH = Math.Max(60, (win.MinHeight > 0 ? win.MinHeight : 150) * mx.M22);
 
             // 抓住鼠标，避免移出窗口后丢失事件
-            try { win.CaptureMouse(); } catch { }
+            try { win.CaptureMouse(); } catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
 
             e.Handled = true;
         }
@@ -1004,8 +1004,8 @@ namespace LiveHelper.Views
             if (!st.Active) return;
 
             st.Active = false;
-            try { st.Win.ReleaseMouseCapture(); } catch { }
-            try { st.Win.Cursor = null; } catch { }
+            try { st.Win.ReleaseMouseCapture(); } catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
+            try { st.Win.Cursor = null; } catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
 
             // 通知插件：位置变了，该存了。
             // 缩放走 SetWindowPos，不触发 WPF 的 SizeChanged。
@@ -1017,7 +1017,7 @@ namespace LiveHelper.Views
                     rc.OnGeometryChanged();
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
         /// <summary>
