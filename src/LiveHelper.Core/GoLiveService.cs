@@ -238,13 +238,29 @@ namespace LiveHelper.Core
 
                 if (!obsReady)
                 {
-                    result.Success = false;
-                    result.Message =
-                        "OBS 没有连接，先开 OBS 并允许 WebSocket（工具 → WebSocket 服务器设置），" +
-                        "否则申请到的推流码会白白浪费。\n\n" +
-                        "如果只想拿码、自己手动填进 OBS，请关掉「自动推流」再试。";
-                    Log.Warn("GoLive", "OBS 未连接，拒绝申请推流码（避免浪费）");
-                    return result;
+                    // ⚠ 连不上不等于什么都不做。
+                    //
+                    //   WebSocket 没启用时上面已经自动把配置改好了，
+                    //   只是 OBS 正在运行、没法热生效而已。
+                    //   这种情况照样申请推流码，然后写进 OBS 配置文件 ——
+                    //   用户重启 OBS 点「开始推流」就能用，码没有浪费。
+                    var ws = ObsConfigWriter.EnsureWebSocketEnabled();
+
+                    if (ws.Enabled)
+                    {
+                        Log.Info("GoLive", "OBS WebSocket 配置就绪但暂时连不上（可能需要重启 OBS），" +
+                            "继续申请推流码并写入配置");
+                    }
+                    else
+                    {
+                        // 连配置都改不了（没装 OBS / 版本太老）—— 这时才真的拦下来
+                        result.Success = false;
+                        result.Message =
+                            "OBS 没有连接，也没法自动配置 WebSocket。" + ws.Message + "\n\n" +
+                            "如果只想拿码、自己手动填进 OBS，请关掉「自动推流」再试。";
+                        Log.Warn("GoLive", "OBS 完全不可用，拒绝申请推流码（避免浪费）");
+                        return result;
+                    }
                 }
             }
 
