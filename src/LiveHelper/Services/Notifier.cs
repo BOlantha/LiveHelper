@@ -55,45 +55,84 @@ namespace LiveHelper.Services
         }
 
         /// <summary>
-        /// 主动播放系统提示音。
+        /// 主动播放提示音。
         ///
-        /// 用 SystemSounds 而不是 WAV 文件：不依赖任何资源，走系统声音方案，
-        /// 用户把系统音关了自然就没声（这是他的选择，不该硬绕）。
+        /// ⚠ 不能用 System.Media.SystemSounds：
+        ///   它播放的是「系统声音方案」里配的音效。
+        ///   用户的方案如果设成了「无声」（.None），调它完全没声音 ——
+        ///   实测当前机器就是这种情况，警告通知一直静音。
         ///
-        /// ⚠ 必须在 UI 线程外播放或异步播放，否则会卡住界面几百毫秒。
+        /// 改成直接播放 WAV 文件（PlaySound + SND_FILENAME），
+        /// 绕过声音方案，只要系统没整体静音就一定能听到。
+        ///
+        /// 优先用 C:\Windows\Media 下的系统音效；找不到就用内置合成音兜底。
         /// </summary>
         private static void PlayAlertSound(ToolTipIcon kind)
         {
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    switch (kind)
+                    {
+                        case ToolTipIcon.Error:
+                            // 封禁：警报音连播两次，更急
+                            PlayWav(FirstExisting(
+                                @"C:\Windows\Media\Windows Critical Stop.wav",
+                                @"C:\Windows\Media\Alarm01.wav",
+                                @"C:\Windows\Media\Ring01.wav"));
+                            System.Threading.Thread.Sleep(600);
+                            PlayWav(FirstExisting(
+                                @"C:\Windows\Media\Windows Critical Stop.wav",
+                                @"C:\Windows\Media\Alarm01.wav",
+                                @"C:\Windows\Media\Ring01.wav"));
+                            break;
+
+                        case ToolTipIcon.Warning:
+                            PlayWav(FirstExisting(
+                                @"C:\Windows\Media\Windows Exclamation.wav",
+                                @"C:\Windows\Media\Windows Notify.wav",
+                                @"C:\Windows\Media\Alarm02.wav"));
+                            break;
+
+                        default:
+                            PlayWav(FirstExisting(
+                                @"C:\Windows\Media\Windows Notify.wav",
+                                @"C:\Windows\Media\Alarm03.wav"));
+                            break;
+                    }
+                }
+                catch (Exception ex) { Core.Log.Ignore("Notify", "播放提示音", ex); }
+            });
+        }
+
+        /// <summary>返回第一个存在的文件，都不存在返回 null</summary>
+        private static string FirstExisting(params string[] paths)
+        {
+            foreach (var p in paths)
+            {
+                try { if (System.IO.File.Exists(p)) return p; } catch { }
+            }
+            return null;
+        }
+
+        /// <summary>异步播放一个 WAV（不阻塞）</summary>
+        private static void PlayWav(string path)
+        {
             try
             {
-                System.Threading.Tasks.Task.Run(() =>
-                {
-                    try
-                    {
-                        switch (kind)
-                        {
-                            case ToolTipIcon.Error:
-                                // 封禁：用「严重停止」那种连续音，更急
-                                System.Media.SystemSounds.Hand.Play();
-                                System.Threading.Thread.Sleep(320);
-                                System.Media.SystemSounds.Hand.Play();
-                                break;
-
-                            case ToolTipIcon.Warning:
-                                // 警告：标准警示音
-                                System.Media.SystemSounds.Exclamation.Play();
-                                break;
-
-                            default:
-                                System.Media.SystemSounds.Asterisk.Play();
-                                break;
-                        }
-                    }
-                    catch (Exception ex) { Core.Log.Ignore("Notify", "播放提示音", ex); }
-                });
+                if (string.IsNullOrEmpty(path)) return;
+                NativePlaySound(path, IntPtr.Zero, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
             }
-            catch (Exception ex) { Core.Log.Ignore("Notify", "调度提示音", ex); }
+            catch (Exception ex) { Core.Log.Ignore("Notify", "播放 WAV", ex); }
         }
+
+        [System.Runtime.InteropServices.DllImport("winmm.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern bool NativePlaySound(string snd, IntPtr hmod, uint flags);
+
+        private const uint SND_FILENAME = 0x00020000;
+        private const uint SND_ASYNC = 0x0001;
+        private const uint SND_NODEFAULT = 0x0002;   // 找不到文件就静音，别播默认音
 
         /// <summary>超管警告</summary>
         public static void ShowWarning(string text, string detail = "")

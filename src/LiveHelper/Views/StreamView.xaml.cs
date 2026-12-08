@@ -94,18 +94,44 @@ namespace LiveHelper.Views
 
             // 进页面时按真实直播状态刷新一次按钮文字
             UpdateLiveLabelText();
-            // 进来一律按「未开播」显示，不继承任何残留状态。
-            // 只有在用户真的点了开播（_isLive=true）之后才会启动监控。
-            if (!_isLive)
+
+            // ⚠ 不要无条件把推流监控停掉。
+            //
+            //   原来这里是「if (!_isLive) 就 Stop()」——
+            //   _isLive 只是内存标记，切页签再回来就丢了，
+            //   结果正在推流时切一下页面，监控就被停、按钮变回「开播」，
+            //   用户会以为推流断了，反复点开播反而真的打断推流。
+            //
+            //   现在按「真实状态」判断：
+            //     · 监控本来就在跑 → 不动它
+            //     · 直播间确实在播 → 恢复监控
+            //     · 确实没在播 → 才收起状态卡片
+            bool realLive = mw.Session?.IsLive == true;
+            var wd0 = mw.Session?.Watchdog;
+
+            if (realLive)
             {
-                var wd0 = mw.Session.Watchdog;
-                if (wd0.Running)
+                // 直播间在播：确保监控是活的（哪怕用户从没在本机点过开播，
+                // 比如另一台电脑在推、或者本程序重启过）
+                if (wd0 != null)
                 {
-                    wd0.ExpectLive = false;
-                    wd0.Stop();
+                    wd0.ExpectLive = true;
+                    if (!wd0.Running) wd0.Start();
                 }
+
+                _isLive = true;
+
+                if (StreamStatusCard != null)
+                    StreamStatusCard.Visibility = Visibility.Visible;
+
+                SetLiveButtonState(true);
+            }
+            else if (wd0 != null && !wd0.Running)
+            {
+                // 确实没在播，且监控没在跑 —— 保持收起
                 if (StreamStatusCard != null)
                     StreamStatusCard.Visibility = Visibility.Collapsed;
+
                 SetLiveButtonState(false);
             }
 
@@ -119,6 +145,63 @@ namespace LiveHelper.Views
             {
                 // 不是第一次进来 → 只确保弹幕连着，断了自动重连
                 _ = EnsureConnectedAsync();
+
+                // 顺带主动校准一次直播状态：
+                // 弹幕 WS 只在「状态变化」时推送，切页签期间的变化可能漏掉，
+                // 不校准的话按钮文字可能和实际不符。
+                _ = SyncLiveStateAsync();
+            }
+        }
+
+        /// <summary>
+        /// 主动查一次直播间的真实开播状态，并同步界面。
+        ///
+        /// 用途：切回推流页时校准按钮 —— 不能只靠内存里的 _isLive，
+        /// 那玩意儿切页签就丢了，也不反映「别的设备在播」这种情况。
+        /// </summary>
+        private async Task SyncLiveStateAsync()
+        {
+            try
+            {
+                var mw = MainWindow.Instance;
+                if (mw?.Session == null) return;
+                if (_roomId <= 0) return;
+
+                await mw.Session.RefreshLiveStatusAsync(_roomId);
+
+                bool realLive = mw.Session.IsLive;
+
+                if (realLive)
+                {
+                    // 校准后确实在播：保持「关闭直播」+ 监控跑着
+                    _isLive = true;
+
+                    if (StreamStatusCard != null)
+                        StreamStatusCard.Visibility = Visibility.Visible;
+
+                    var wd = mw.Session.Watchdog;
+                    if (wd != null)
+                    {
+                        wd.ExpectLive = true;
+                        if (!wd.Running) wd.Start();
+                    }
+
+                    SetLiveButtonState(true);
+                }
+                else if (!_isLive)
+                {
+                    // 确实没播，而且用户也没在本机点过开播
+                    if (StreamStatusCard != null)
+                        StreamStatusCard.Visibility = Visibility.Collapsed;
+
+                    SetLiveButtonState(false);
+                }
+
+                UpdateLiveLabelText();
+            }
+            catch (Exception ex)
+            {
+                Log.Ignore("UI", "校准直播状态", ex);
             }
         }
 
