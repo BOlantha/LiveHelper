@@ -57,7 +57,7 @@ namespace LiveHelper
                         }
                         Log.Info("UI", sb.ToString());
                     }
-                    catch { }
+                    catch (Exception ex) { Log.Ignore("MainWindow.xaml", "忽略的异常", ex); }
                 };
 
                 Deactivated += (s, e) => Log.Info("UI", "[焦点] 主窗口失去焦点");
@@ -244,7 +244,8 @@ namespace LiveHelper
             // 页面不可见还在算，白费 CPU
             if (tag != "danmaku")
             {
-                try { ViewDanmaku.OnLeave(); } catch { }
+                try { ViewDanmaku.OnLeave(); }
+                catch (Exception ex) { Log.Ignore("UI", "离开弹幕页", ex); }
             }
 
             // 页面切换动画：淡入 + 从下方轻推上来（8px / 150ms）

@@ -189,7 +189,7 @@ namespace DanmakuTts.Tts
                     });
                 }
             }
-            catch { }
+            catch (Exception ex) { LiveHelper.PluginApi.ApiDiag.Ignore("DanmakuTts", "忽略的异常", ex); }
 
             // 中文的排前面
             return list.OrderByDescending(v => v.Display.StartsWith("★")).ToArray();
@@ -246,14 +246,17 @@ namespace DanmakuTts.Tts
 
                 if (chosen != null)
                 {
-                    try { voice.Voice = chosen; } catch { }
+                    try { voice.Voice = chosen; }
+                    catch (Exception ex) { LiveHelper.PluginApi.ApiDiag.Ignore("Tts", "设置语音音色", ex); }
                 }
 
                 // 语速：SAPI 是 -10 ~ 10，我们传入 -50~50
-                try { voice.Rate = Math.Clamp(options.Speed / 5, -10, 10); } catch { }
+                try { voice.Rate = Math.Clamp(options.Speed / 5, -10, 10); }
+                catch (Exception ex) { LiveHelper.PluginApi.ApiDiag.Ignore("Tts", "设置语速", ex); }
 
                 // 音量：SAPI 是 0~100
-                try { voice.Volume = Math.Clamp(options.Volume, 0, 100); } catch { }
+                try { voice.Volume = Math.Clamp(options.Volume, 0, 100); }
+                catch (Exception ex) { LiveHelper.PluginApi.ApiDiag.Ignore("Tts", "设置音量", ex); }
 
                 // 输出到文件而不是声卡
                 dynamic stream = Activator.CreateInstance(

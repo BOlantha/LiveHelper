@@ -76,6 +76,8 @@ namespace LiveHelper.Core
                     "[已忽略] " + doing + (ex == null ? "" : " | " + ex.Message));
             }
             catch { }
+            // ↑ 这里必须是空 catch：
+            //   日志自身失败时不能再调 Log，否则递归。
         }
 
         private static void Write(LogLevel level, string module, string msg)

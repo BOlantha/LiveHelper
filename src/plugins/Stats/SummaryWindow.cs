@@ -45,7 +45,7 @@ namespace Stats
                         DwmSetWindowAttribute(h, 33, ref pref, sizeof(int));
                     }
                 }
-                catch { }
+                catch (Exception ex) { LiveHelper.PluginApi.ApiDiag.Ignore("Stats", "忽略的异常", ex); }
             };
         }
 

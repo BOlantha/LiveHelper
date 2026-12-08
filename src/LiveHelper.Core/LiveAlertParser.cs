@@ -144,7 +144,7 @@ namespace LiveHelper.Core
                         if (!string.IsNullOrWhiteSpace(s)) return s;
                     }
                 }
-                catch { }
+                catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
             }
             return "";
         }
