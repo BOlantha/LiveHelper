@@ -49,6 +49,18 @@ namespace LiveHelper.Core
         public bool DiagnoseFocus { get; set; }
 
         /// <summary>
+        /// 用户是否已阅读并同意免责声明（DISCLAIMER.md）。
+        ///
+        /// 首次启动时弹窗确认，点了「同意并继续」才置 true。
+        /// 为 false 时不允许使用程序 —— 这不是形式主义，
+        /// 而是让用户真的知道自己在用什么、承担什么风险。
+        /// </summary>
+        public bool DisclaimerAccepted { get; set; }
+
+        /// <summary>同意时的程序版本（换了大版本可以要求重新确认）</summary>
+        public string DisclaimerVersion { get; set; } = "";
+
+        /// <summary>
         /// 启动时是否「不抢前台焦点」。
         ///
         /// ⚠ 默认必须为 false（正常激活）。
