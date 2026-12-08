@@ -1,21 +1,119 @@
 # LiveHelper
 
-自己可控的 B 站直播助手。
+自己可控的 B 站直播助手 —— 拿推流码、看弹幕、管观众，插件可扩展。
 
-**定位**：一个「获取推流码」的软件，附带回读弹幕能力。念弹幕是插件。
+> ⚠️ **免责声明**
+>
+> 本项目通过 B 站（bilibili.com）的**私有接口**获取数据，这些接口**未公开、未授权**，
+> 随时可能变化或被限制。仅供个人学习和自用，请勿用于商业用途。
+>
+> 使用本项目的风险由使用者自行承担。作者不对账号异常、数据丢失等承担责任。
 
 ---
 
-## 当前状态
+## 它能做什么
 
-**Core 层已完成并验证通过。**
+### 核心
 
-| 模块 | 状态 | 说明 |
-|---|---|---|
-| `LiveHelper.PluginApi` | ✅ | 插件契约 |
-| `LiveHelper.Core` | ✅ | 服务层 |
-| WPF 主程序 | ⬜ 未开始 | |
-| 三个插件 | ⬜ 未开始 | |
+- **扫码登录** —— 手机客户端扫一下就登录，凭据本地加密保存
+- **推流码** —— 获取 RTMP 地址和推流码，可直接交给 OBS
+- **弹幕** —— 实时接收弹幕、礼物、舰长、醒目留言、进房消息
+- **在线观众** —— 高能榜排名，含粉丝牌、等级、贡献值
+- **房管** —— 右键弹幕即可删除、禁言、解除禁言
+
+### 插件
+
+| 插件 | 作用 |
+|---|---|
+| 在线观众 | 悬浮面板显示观众列表 |
+| 直播互动 | 悬浮弹幕流 + 发送弹幕 |
+| 弹幕朗读 | 语音朗读弹幕（可过滤、可调语速） |
+| 关键词提醒 | 命中关键词时提示/自动回复 |
+| 开播统计 | 记录弹幕量、礼物收入、在线人数曲线 |
+
+插件支持**启用/停用**（状态会保存），面板支持**锁定**防误触。
+
+---
+
+## 运行环境
+
+- Windows 10 / 11
+- [.NET 8 桌面运行时](https://dotnet.microsoft.com/download/dotnet/8.0)（Runtime，不是 SDK）
+
+---
+
+## 从源码构建
+
+需要 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)。
+
+```bash
+git clone https://github.com/<你的用户名>/LiveHelper.git
+cd LiveHelper
+
+# 方式一：命令行
+dotnet build LiveHelper.sln -c Release
+
+# 方式二：双击（Windows）
+tools/build.bat
+```
+
+产物在 `src/LiveHelper/bin/Release/net8.0-windows/`。
+
+---
+
+## 数据存放位置
+
+```
+%LOCALAPPDATA%\LiveHelper\
+├── config.json          主配置
+├── logs\                日志（按天分文件，默认保留 7 天）
+└── plugins\<插件名>\     各插件自己的配置
+```
+
+登录凭据保存在 `config.json` 里，**不会上传、不会同步**。
+
+---
+
+## 插件开发
+
+插件只需引用 `LiveHelper.PluginApi`，不依赖主程序。
+
+```csharp
+public sealed class MyPlugin : IPlugin
+{
+    public string Id => "my-plugin";
+    public string Name => "我的插件";
+    public string Version => "0.1.0";
+
+    private IPluginContext _ctx;
+
+    public void Initialize(IPluginContext ctx)
+    {
+        _ctx = ctx;
+        ctx.DanmakuReceived += m =>
+            _ctx.Log($"{m.UserName}: {m.Text}");
+    }
+
+    public void OnUnload() { }
+
+    public FrameworkElement CreateMainView() => new TextBlock { Text = "Hello" };
+    public FrameworkElement CreateSettingsView() => null;
+}
+```
+
+编译成 DLL，放进 `%LOCALAPPDATA%\LiveHelper\plugins\你的插件\`，
+再放一份 `plugin.json`：
+
+```json
+{
+  "id": "my-plugin",
+  "name": "我的插件",
+  "version": "0.1.0",
+  "entry": "MyNamespace.MyPlugin"
+}
+```
+
+详细契约见 [`src/LiveHelper.PluginApi/IPlugin.cs`](src/LiveHelper.PluginApi/IPlugin.cs)。
 
 ---
 
@@ -23,145 +121,40 @@
 
 ```
 LiveHelper/
-├── LiveHelper.sln
-├── tools/
-│   ├── build.bat          构建
-│   └── run-test.bat       跑测试
-└── src/
-    ├── LiveHelper.PluginApi/     插件契约（插件只引用这个）
-    │   ├── IPlugin.cs            IPlugin / IPluginContext / IPlayerService / ILiveWriter
-    │   └── Messages.cs           消息类型
-    ├── LiveHelper.Core/          服务层
-    │   ├── AppPaths.cs           数据目录管理
-    │   ├── Log.cs                日志（按天分文件）
-    │   ├── ConfigService.cs      配置读写
-    │   ├── LoginService.cs       扫码登录 + 凭据持久化
-    │   ├── BiliApi.cs            HTTP 封装
-    │   ├── DanmakuProtocol.cs    二进制包编解码
-    │   ├── ProtoReader.cs        通用 protobuf 解析
-    │   ├── MessageParser.cs      JSON → 强类型
-    │   ├── DanmakuClient.cs      WebSocket + 重连
-    │   ├── StreamService.cs      推流码 / 分区 / 标题 / 封面
-    │   ├── ViewerService.cs      在线观众 + 全屏检测
-    │   ├── LiveWriter.cs         发弹幕（限速）
-    │   ├── AudioPlayer.cs        音频队列播放
-    │   ├── PluginHost.cs         插件加载
-    │   ├── PluginContext.cs      插件上下文
-    │   └── LiveSession.cs        ⭐ 编排层（UI 只跟这个打交道）
-    ├── CoreTest/                 集成测试
-    └── plugins/
-        └── TestPlugin/           测试插件
+├── src/
+│   ├── LiveHelper.PluginApi/    插件契约（插件只引用这个）
+│   ├── LiveHelper.Core/         服务层（API、协议、配置、日志）
+│   ├── LiveHelper/              WPF 主程序
+│   └── plugins/                 内置插件
+│       ├── Viewers/             在线观众
+│       ├── LivePanel/           直播互动
+│       ├── DanmakuTts/          弹幕朗读
+│       ├── AutoReply/           关键词提醒
+│       └── Stats/               开播统计
+└── tools/
+    ├── build.bat                构建 + 部署
+    └── run-test.bat             冒烟测试
 ```
 
 ---
 
-## 数据目录
+## 技术要点（给想改代码的人）
 
-```
-%LOCALAPPDATA%\LiveHelper\
-├── config.json      主程序配置
-├── cookie.dat       登录态（混淆存储）
-├── areas.json       分区缓存
-├── logs\            日志（保留 7 天）
-├── cache\           TTS 音频缓存
-└── plugins\         插件
-    └── <插件名>\
-        ├── xxx.dll
-        ├── plugin.json
-        └── config.json
-```
+- **弹幕协议**：16 字节大端头 + body，protover 2 走 zlib、3 走 brotli
+- **WBI 签名**：`getDanmuInfo` 等接口需要，密钥从 `nav` 接口的 `wbi_img` 临时换取
+- **分层窗口**：面板用 `AllowsTransparency=true`，因此 `WindowChrome` 缩放失效，
+  改为自己处理边缘命中（`WM_NCHITTEST` 等价逻辑）
+- **鼠标穿透**：空白区用 `WS_EX_TRANSPARENT`，靠轮询光标位置决定何时开关，
+  但窗口四周 8px 缩放带必须保持可交互
+- **插件隔离**：每个插件一个 `AssemblyLoadContext`，`PluginApi` 解析到宿主版本
+
+更多踩坑记录见 [`RULES.md`](RULES.md)。
 
 ---
 
-## 构建
+## 许可证
 
-```bat
-tools\build.bat
-```
+MIT —— 见 [LICENSE](LICENSE)。
 
-**必须用 SDK 8.0.100**（8.0.404 的 Workload 解析器有缺陷，会静默失败）。
-
-SDK 在 `..\_setup\dotnet100\`，脚本会自动配好环境变量。
-
----
-
-## 测试
-
-```bat
-tools\run-test.bat area              # 分区列表
-tools\run-test.bat viewers 5050      # 在线观众
-tools\run-test.bat session 5050      # 完整会话 + 插件
-tools\run-test.bat all 5050          # 全测
-```
-
----
-
-## 插件开发
-
-插件只引用 `LiveHelper.PluginApi`，**不要**把 `PluginApi.dll` 一起发布。
-
-```csharp
-public sealed class MyPlugin : IPlugin
-{
-    private IPluginContext _ctx;
-
-    public string Name => "我的插件";
-    public string Version => "1.0.0";
-
-    public void OnLoad(IPluginContext context)
-    {
-        _ctx = context;
-        _ctx.DanmakuReceived += (s, m) => _ctx.Log($"{m.UserName}: {m.Text}");
-    }
-
-    public void OnUnload() { }
-    public object CreateSettingsView() => null;
-}
-```
-
-`plugin.json`：
-
-```json
-{
-  "id": "my-plugin",
-  "name": "我的插件",
-  "version": "1.0.0",
-  "entry": "MyPlugin.MyPlugin",
-  "apiVersion": "1.0"
-}
-```
-
-项目文件里引用要加 `<Private>false</Private>`：
-
-```xml
-<ProjectReference Include="..\..\LiveHelper.PluginApi\LiveHelper.PluginApi.csproj">
-  <Private>false</Private>
-</ProjectReference>
-```
-
----
-
-## 关键实现要点（踩过的坑）
-
-| 问题 | 说明 |
-|---|---|
-| **弹幕认证 `uid`** | 必须是**登录用户自己的 UID**，不是主播 UID，传错会直接断开 |
-| **`getDanmuInfo` 已失效** | 返回 `-352`（风控）。改用老的 `room/v1/Danmu/getConf` |
-| **`INTERACT_WORD_V2`** | 进房消息已是 V2 格式，用户名在 `data.pb`（base64 protobuf）里。已实现通用解析，无需 `.proto` |
-| **分区列表 `id` 是字符串** | `"id": "236"` 不是数字，按数字取会抛异常 |
-| **发弹幕 `rnd` 参数** | 必须带秒级时间戳，否则冷却 90 秒（带了是 5 秒） |
-| **在线榜分页重叠** | B 站分页会重复返回，必须按 uid 去重 |
-| **推流码接口** | 只能查自己的直播间，查别人返回 `-400` |
-| **SDK 版本** | 8.0.404 有 Workload 缺陷，用 **8.0.100** |
-| **中文路径** | MSBuild 处理含中文的 ProjectReference 会出错，项目放纯英文路径 |
-
----
-
-## 下一步
-
-1. WPF 主程序（4 个 Tab：登录 / 推流码 / 弹幕 / 设置）
-2. 插件① 弹幕朗读（DanmakuTts）
-3. 插件② 直播互动（LivePanel）
-4. 插件③ 在线观众（Viewers）
-
-详见 `../新项目/架构设计.md`。
+注意：许可证只覆盖**本仓库的代码**，
+不构成对 B 站接口、服务条款的任何授权。
