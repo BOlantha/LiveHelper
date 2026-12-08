@@ -28,6 +28,35 @@ namespace LiveHelper
             ConfigService.Load();
 
             Log.MinLevel = ParseLogLevel(ConfigService.Current.LogLevel);
+
+            // ── 焦点诊断（默认关闭）──
+            // 查「主窗口莫名抢焦点」用。在 config.json 里设 "DiagnoseFocus": true 开启。
+            if (ConfigService.Current.DiagnoseFocus)
+            {
+                Log.Info("UI", "焦点诊断已开启");
+
+                Activated += (s, e) =>
+                {
+                    try
+                    {
+                        var st = new System.Diagnostics.StackTrace(true);
+                        var sb = new System.Text.StringBuilder("[焦点] 主窗口被激活");
+                        int n = 0;
+                        foreach (var f in st.GetFrames())
+                        {
+                            if (n++ > 12) break;
+                            var m = f.GetMethod();
+                            if (m == null) continue;
+                            sb.Append("\n    ").Append(m.DeclaringType?.Name).Append('.').Append(m.Name);
+                        }
+                        Log.Info("UI", sb.ToString());
+                    }
+                    catch { }
+                };
+
+                Deactivated += (s, e) => Log.Info("UI", "[焦点] 主窗口失去焦点");
+            }
+
             Log.Info("UI", $"===== LiveHelper 启动 (v{AppVersion.Number}) =====");
             Log.Info("UI", $"数据目录: {AppPaths.Root}");
 

@@ -338,7 +338,17 @@ namespace LiveHelper
         /// <summary>
         /// 启动后短暂守护前台焦点。
         /// WPF 初始化期间可能又激活窗口，这里发现被抢就还回去。
-        /// 用户一旦主动操作窗口，守卫自动解除。
+        ///
+        /// ⚠ 这里有个致命缺陷（已修）：
+        ///   原来是「只要主窗口在前台就 ForceForeground(prev)」，
+        ///   prev 是启动那一刻的前台窗口。
+        ///   结果用户在 5 秒内自己切到主窗口，守卫看到「主窗口在前台」
+        ///   就把焦点抢回启动前的窗口 —— 表现为「莫名抢焦点、切不回来」。
+        ///
+        ///   现在加了两个约束：
+        ///   1. 只在「用户还没主动操作窗口」时生效（原有）
+        ///   2. 只在前 1.5 秒生效（原 5 秒太长，把用户操作也当成抢焦点了）
+        ///   3. prev 窗口必须还存在且可见（否则抢到个已关闭的窗口）
         /// </summary>
         private static void StartFocusGuard(Window win, IntPtr prev)
         {
@@ -348,13 +358,26 @@ namespace LiveHelper
             bool userTookOver = false;
 
             win.PreviewMouseDown += (s, e) => userTookOver = true;
+            win.PreviewKeyDown += (s, e) => userTookOver = true;
+
+            // 用户点任务栏/切窗口时也算接管 —— 否则会被守卫抢走
+            win.Activated += (s, e) =>
+            {
+                // 窗口被用户激活（不是我们程序主动激活的）就算接管
+                // 这里不能直接判断「是谁触发的」，用时间兜底：
+                // 1.5 秒之后一律不再守护
+                if (elapsed > 1500) userTookOver = true;
+            };
 
             var guard = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
             guard.Tick += (s, e) =>
             {
                 elapsed += 100;
 
-                if (userTookOver || elapsed >= 5000)
+                // ⚠ 1.5 秒就够了：WPF 初始化期间抢焦点基本都发生在最初几百毫秒，
+                //   拉长到 5 秒反而会把用户自己的操作当成「抢焦点」处理掉，
+                //   表现就是「莫名被抢走焦点」。
+                if (userTookOver || elapsed >= 1500)
                 {
                     guard.Stop();
                     return;
@@ -365,8 +388,16 @@ namespace LiveHelper
                     IntPtr fg = NativeMethods.GetForegroundWindow();
                     IntPtr mine = new System.Windows.Interop.WindowInteropHelper(win).Handle;
 
-                    if (fg == mine)
-                        ForceForeground(prev);
+                    if (fg != mine) return;
+
+                    // prev 窗口必须还在，否则别抢回去（抢到一个已关闭的窗口没意义）
+                    if (!NativeMethods.IsWindow(prev) || !NativeMethods.IsWindowVisible(prev))
+                    {
+                        guard.Stop();
+                        return;
+                    }
+
+                    ForceForeground(prev);
                 }
                 catch (Exception ex) { Log.Ignore("App.xaml", "忽略的异常", ex); }
             };
@@ -489,6 +520,9 @@ namespace LiveHelper
 
             [System.Runtime.InteropServices.DllImport("user32.dll")]
             public static extern bool IsWindow(IntPtr hWnd);
+
+            [System.Runtime.InteropServices.DllImport("user32.dll")]
+            public static extern bool IsWindowVisible(IntPtr hWnd);
 
             [System.Runtime.InteropServices.DllImport("user32.dll")]
             public static extern bool BringWindowToTop(IntPtr hWnd);
