@@ -200,7 +200,7 @@ OBS 没开，或者 WebSocket 没启用。程序会自动尝试启用，但**需
 需要 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)。
 
 ```bash
-git clone https://github.com/<你的用户名>/LiveHelper.git
+git clone https://github.com/BOlantha/LiveHelper.git
 cd LiveHelper
 tools/build.bat          # 编译 + 部署到桌面
 tools/publish.bat        # 生成安装包（需要 Inno Setup）

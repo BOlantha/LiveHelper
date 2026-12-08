@@ -22,7 +22,7 @@
 #define MyAppName "LiveHelper"
 #define MyAppPublisher "LiveHelper"
 #define MyAppExeName "LiveHelper.exe"
-#define MyAppUrl "https://github.com/"
+#define MyAppUrl "https://github.com/BOlantha/LiveHelper"
 
 [Setup]
 AppId={{8F3A2B14-7C5D-4E9A-B6F1-2D8C4A9E7B35}
