@@ -17,7 +17,8 @@
         <!-- 顶部 Tab 栏 -->
         <Border Grid.Row="0" Background="{DynamicResource PanelBgBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-            <StackPanel Orientation="Horizontal" Margin="12,0">
+            <!-- 左边距和内容区对齐（PagePadding = 24），页签文字才不会比正文缩进 -->
+            <StackPanel Orientation="Horizontal" Margin="24,0,0,0">
                 <RadioButton x:Name="TabLogin" Content="登录" Style="{StaticResource TabButton}"
                              Checked="Tab_Checked" Tag="login" GroupName="MainTabs"/>
                 <RadioButton x:Name="TabStream" Content="推流码" Style="{StaticResource TabButton}"
