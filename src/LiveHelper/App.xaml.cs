@@ -19,9 +19,6 @@ namespace LiveHelper
         /// <summary>配置（启动时读，决定窗口怎么开）</summary>
         private static LiveHelper.Core.AppConfig _cfg;
 
-        /// <summary>静默模式下不弹框（会打断游戏）</summary>
-        private static bool _silent;
-
         public App()
         {
             DispatcherUnhandledException += OnDispatcherException;
