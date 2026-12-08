@@ -41,6 +41,18 @@ namespace LiveHelper.Views
             ShowInTaskbar = true;
             Background = ThemeBrush("BgBrush");
 
+            // ⚠ 关键：在窗口级别覆盖掉隐式 TextBlock 样式。
+            //
+            //   Styles.xaml 里有：
+            //       <Style TargetType="TextBlock">
+            //           <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            //   这个 DynamicResource 在本窗口创建时会求值失败（资源还没注册），
+            //   导致所有 TextBlock 变成黑色/透明 —— 卡片里什么文字都看不见。
+            //
+            //   在窗口资源里放一个显式的空样式，优先级更高，
+            //   直接屏蔽掉全局那个引用失效动态度资源的样式。
+            Resources.Add(typeof(TextBlock), new Style(typeof(TextBlock)));
+
             _root = new Border
             {
                 Padding = new Thickness(24, 20, 24, 20)
@@ -336,8 +348,25 @@ namespace LiveHelper.Views
         ///
         /// 现在兜底改成「深色主题的合理默认值」，保证任何情况下文字都读得出来。
         /// </summary>
+        /// <summary>
+        /// 取画刷。
+        ///
+        /// ⚠ 这个窗口是「第一个弹出来的」—— 在 App.OnStartup 里创建，
+        ///   那时还没走到主题应用那一步，Application.Current.Resources
+        ///   里根本没有 BgBrush / TextBrush 这些键。
+        ///
+        ///   更麻烦的是 Styles.xaml 里有个隐式样式：
+        ///       <Style TargetType="TextBlock">
+        ///           <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        ///   资源没注册时这个 DynamicResource 求值失败，
+        ///   文字就变成透明/黑色 —— 用户看到的就是「卡片里一片黑，什么都没有」。
+        ///
+        /// 所以这里不依赖主题，直接用一组固定的深色配色。
+        /// 免责声明窗口生命周期很短，没必要跟着主题变。
+        /// </summary>
         private static Brush ThemeBrush(string key)
         {
+            // 注：先试着取主题（万一已加载），取不到就用固定值
             try
             {
                 var b = Application.Current?.TryFindResource(key) as Brush;
@@ -345,17 +374,24 @@ namespace LiveHelper.Views
             }
             catch { }
 
-            // 兜底：按深色主题给一套能看的值
             switch (key)
             {
-                case "BgBrush": return new SolidColorBrush(Color.FromRgb(0x18, 0x19, 0x1C));
-                case "PanelBgBrush": return new SolidColorBrush(Color.FromRgb(0x21, 0x23, 0x27));
-                case "BorderBrush": return new SolidColorBrush(Color.FromRgb(0x2E, 0x31, 0x36));
-                case "TextBrush": return new SolidColorBrush(Color.FromRgb(0xE8, 0xEA, 0xED));
-                case "SubTextBrush": return new SolidColorBrush(Color.FromRgb(0x9A, 0x9F, 0xA8));
-                case "AccentBrush": return new SolidColorBrush(Color.FromRgb(0x00, 0xBB, 0xF5));
-                default: return Brushes.Gray;
+                case "BgBrush": return Fixed(0x18, 0x19, 0x1C);
+                case "PanelBgBrush": return Fixed(0x21, 0x23, 0x27);
+                case "BorderBrush": return Fixed(0x2E, 0x31, 0x36);
+                case "TextBrush": return Fixed(0xE8, 0xEA, 0xED);
+                case "SubTextBrush": return Fixed(0x9A, 0x9F, 0xA8);
+                case "AccentBrush": return Fixed(0x00, 0xBB, 0xF5);
+                default: return Fixed(0xCC, 0xCC, 0xCC);
             }
+        }
+
+        /// <summary>冻结的实色画刷（避免隐式样式干扰）</summary>
+        private static Brush Fixed(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
         }
     }
 }
