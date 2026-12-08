@@ -97,42 +97,45 @@ namespace LiveHelper.Views
             _scroll = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                Padding = new Thickness(0, 0, 8, 0)
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
             };
 
-            var body = new StackPanel();
+            var body = new StackPanel
+            {
+                // ⚠ 右边距加在这里，不是加在 ScrollViewer.Padding 上。
+                //   ScrollViewer 的 Padding 不作用于滚动内容区 ——
+                //   加在那里等于没加，卡片照样铺到窗口边缘、右侧文字被切。
+                Margin = new Thickness(0, 0, 12, 0)
+            };
             AddPoint(body, "1", "使用的是未授权的私有接口",
                 "本程序通过逆向分析的 B 站网页接口获取数据。这些接口未公开、未授权，" +
                 "B 站随时可能修改，修改后程序可能直接失效。");
 
-            AddPoint(body, "2", "官方路径对个人关闭",
-                "B 站开放平台暂不对个人开发者开放，需企业营业执照方可入驻。" +
-                "且官方文档明确写明「一键开播不能用于开发类似直播姬的公开商业软件」——" +
-                "即本程序的核心功能在官方路径下无法被授权。");
-
-            AddPoint(body, "3", "可能违反 B 站用户协议",
+            AddPoint(body, "2", "可能违反 B 站用户协议",
                 "使用非官方客户端访问服务，在多数平台的用户协议中属于违反约定。" +
                 "这属于民事违约，平台理论上可限制或封禁账号。");
 
-            AddPoint(body, "4", "账号与直播风险",
+            AddPoint(body, "3", "账号与直播风险",
                 "可能出现：账号被风控、直播中断、推流失败、" +
                 "本地弹幕记录或统计数据丢失。程序内做了限速保护，但无法保证完全安全。");
 
-            AddPoint(body, "5", "登录凭据以明文保存",
+            AddPoint(body, "4", "登录凭据以明文保存",
                 "扫码登录后凭据保存在本机 %LOCALAPPDATA%\\LiveHelper\\config.json，" +
                 "不会上传任何服务器，但没有加密。" +
                 "任何能访问该文件的程序都能读取它。");
 
-            AddPoint(body, "6", "作者不承担任何责任",
+            AddPoint(body, "5", "作者不承担任何责任",
                 "本程序按「现状」提供，不附带任何担保。" +
                 "因使用本程序导致的账号封禁、直播事故、数据丢失、" +
                 "收益损失等，作者均不承担责任。");
 
-            AddPoint(body, "7", "你承诺不用于商业用途",
-                "不收费、不捆绑广告、不二次售卖、不声称官方出品。" +
-                "代码虽为 MIT 许可，但许可只覆盖代码本身，" +
-                "不构成对 B 站接口的授权。");
+            AddPoint(body, "6", "本项目永久免费开源",
+                "作者从未也无意将其商业化 —— 不收费、不放广告、不接受任何形式的付费合作。" +
+                "代码采用 MIT 许可，你可以自由使用和修改。");
+
+            AddPoint(body, "7", "请遵守以下约定",
+                "只用自己账号登录、只用它管理你有权限的直播间、" +
+                "不要声称这是 B 站官方出品、不要用它伤害别人。");
 
             // 底部：完整文档链接
             var more = new TextBlock
@@ -255,12 +258,15 @@ namespace LiveHelper.Views
         {
             var box = new Border
             {
+                // ⚠ 左右也要留边距，否则卡片会一直铺到窗口边缘，
+                //   右边的文字被切掉、滚动条也会压在卡片上
                 Margin = new Thickness(0, 0, 0, 14),
-                Padding = new Thickness(12, 10, 12, 10),
+                Padding = new Thickness(14, 12, 14, 12),
                 Background = ThemeBrush("PanelBgBrush"),
                 BorderBrush = ThemeBrush("BorderBrush"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6)
+                CornerRadius = new CornerRadius(6),
+                HorizontalAlignment = HorizontalAlignment.Stretch
             };
 
             var sp = new StackPanel();
