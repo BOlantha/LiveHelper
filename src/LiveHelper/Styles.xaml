@@ -8,6 +8,66 @@
     <views:InverseBoolToVisConverter x:Key="InverseBoolToVis"/>
     <views:SpanFontSizeConverter x:Key="SpanFontSize"/>
 
+    <!--
+        ── 排版尺寸（唯一来源）──
+
+        以前每个页面各写各的：内边距 16/20/24 混用、圆角 8/10 混用、
+        标签和输入框的间距 4/6/8/12 混用 —— 看起来就不是一套东西。
+
+        现在统一从这里取。要调整整体疏密只改这一处。
+    -->
+    <sys:Double x:Key="PagePadding">24</sys:Double>
+    <Thickness x:Key="PagePaddingThickness">24</Thickness>
+    <sys:Double x:Key="CardPadding">18</sys:Double>
+    <sys:Double x:Key="CardRadius">10</sys:Double>
+    <sys:Double x:Key="ControlRadius">6</sys:Double>
+    <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+    <CornerRadius x:Key="CardCornerRadius">10</CornerRadius>
+    <sys:Double x:Key="ControlHeight">36</sys:Double>
+
+    <!-- 间距梯度：XS 4 / S 8 / M 12 / L 16 / XL 24 -->
+    <Thickness x:Key="GapXs">0,0,0,4</Thickness>
+    <Thickness x:Key="GapS">0,0,0,8</Thickness>
+    <Thickness x:Key="GapM">0,0,0,12</Thickness>
+    <Thickness x:Key="GapL">0,0,0,16</Thickness>
+    <Thickness x:Key="GapXl">0,0,0,24</Thickness>
+
+    <!-- 表单：标签在输入框上方，两者间距统一 6 -->
+    <Thickness x:Key="FieldLabelMargin">0,0,0,6</Thickness>
+
+    <!-- 内容最大宽度：超出就不再拉宽，避免一行字拖太长 -->
+    <sys:Double x:Key="ContentMaxWidth">760</sys:Double>
+
+    <!-- 表单标签（输入框上方的小字） -->
+    <Style x:Key="FieldLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
+        <Setter Property="Margin" Value="{StaticResource FieldLabelMargin}"/>
+    </Style>
+
+    <!-- 区块标题（卡片内的一级标题） -->
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Margin" Value="{StaticResource GapM}"/>
+    </Style>
+
+    <!-- 卡片内的小节标题（「分区」「标题」这种） -->
+    <Style x:Key="GroupTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
+    </Style>
+
+    <!-- 说明文字（辅助提示，比正文小一号、淡一档） -->
+    <Style x:Key="HintText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+
     <!-- 默认前景色跟随主题 -->
     <Style TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
