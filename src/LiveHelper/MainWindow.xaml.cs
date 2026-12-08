@@ -68,11 +68,27 @@ namespace LiveHelper
                 catch (Exception ex) { Log.Ignore("UI", "显示超管警告通知", ex); }
             }));
 
-            Session.LiveBlocked += block => Dispatcher.BeginInvoke(new Action(() =>
+            Session.LiveBlocked += block => Dispatcher.BeginInvoke(new Action(async () =>
             {
                 try
                 {
-                    Services.Notifier.ShowBlocked(block.Reason, block.Kind);
+                    // ⚠ 第一件事：停推流。
+                    //   直播间都没了还继续推 = 白费带宽和电，
+                    //   而且在 B 站那边可能被记为「违规后仍在推」。
+                    var (stopped, msg) = await Session.GoLive.EmergencyStopStreamAsync();
+
+                    Log.Warn("UI", $"直播间被封禁，应急停推流: {stopped} / {msg}");
+
+                    // 通知里带上「推流已停」或「需要手动停」
+                    Services.Notifier.ShowBlocked(
+                        block.Reason + "\n" + msg, block.Kind);
+
+                    // 界面状态也跟着变：置为未开播，按钮恢复
+                    try
+                    {
+                        ViewStream?.ResetLiveState(block.Reason);
+                    }
+                    catch (Exception ex2) { Log.Ignore("UI", "封禁后重置界面状态", ex2); }
                 }
                 catch (Exception ex) { Log.Ignore("UI", "显示封禁通知", ex); }
             }));

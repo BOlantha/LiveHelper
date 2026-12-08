@@ -353,7 +353,56 @@ namespace LiveHelper.Core
 
             var (ok, msg) = await _stream.StopLiveAsync(roomId);
             return (ok, msg);
-        }        /// <summary>
+        }
+
+        /// <summary>
+        /// 直播间被封禁/切断时的应急处理：立刻停掉 OBS 推流。
+        ///
+        /// 为什么不直接用 StopAllAsync：
+        ///   1. 这时候 B 站那边已经不会正常响应 stopLive 了（房间都没了），
+        ///      调它多半失败，但**本地 OBS 必须停** —— 继续推是白费带宽和电。
+        ///   2. OBS 可能没连 WebSocket（用户没重启 OBS），连不上就停不了，
+        ///      这时候要如实告诉用户手动处理，别让他以为已经停了。
+        ///
+        /// 返回 (是否真的停了, 给用户看的说明)。
+        /// </summary>
+        public async Task<(bool Stopped, string Message)> EmergencyStopStreamAsync()
+        {
+            // ① 优先：通过 WebSocket 让 OBS 停
+            if (ObsConnected)
+            {
+                try
+                {
+                    await _obs.StopStreamAsync();
+                    await Task.Delay(500);
+
+                    var (still, _) = await _obs.GetStreamStatusAsync();
+                    if (!still)
+                    {
+                        Log.Info("GoLive", "直播间被切断，已自动停止 OBS 推流");
+                        return (true, "已自动停止 OBS 推流");
+                    }
+
+                    Log.Warn("GoLive", "应急停止推流后 OBS 仍在推流");
+                    return (false, "OBS 仍在推流，请手动点「停止推流」");
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn("GoLive", "应急停止推流失败: " + ex.Message);
+                    return (false, "停止 OBS 推流失败，请手动点「停止推流」");
+                }
+            }
+
+            // ② WebSocket 没连上：没法远程停，只能提示
+            //    （不尝试改配置文件 —— OBS 运行时改配置不会立即生效）
+            Log.Warn("GoLive", "直播间被切断，但 OBS 未连接，无法自动停止推流");
+
+            bool obsRunning = ObsConfigWriter.IsObsRunning();
+            return (false, obsRunning
+                ? "OBS 未连接 WebSocket，无法自动停止 —— 请手动点 OBS 的「停止推流」"
+                : "OBS 未运行，无需处理");
+        }
+        /// <summary>
         /// 查询推流健康度（给看门狗用）。
         /// 返回 (是否在推, 时长ms, 字节数, 拥塞度, 丢帧, 总帧, 是否重连中)
         /// </summary>

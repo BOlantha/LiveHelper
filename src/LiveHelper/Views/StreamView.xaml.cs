@@ -1131,6 +1131,46 @@ namespace LiveHelper.Views
         /// <summary>
         /// 直播中：标题和封面锁住（改不了），但分区仍可调整。
         /// </summary>
+        /// <summary>
+        /// 直播间被封禁/切断后，从外部重置「开播中」状态。
+        ///
+        /// 由 MainWindow 在收到封禁事件时调用 ——
+        /// 这时候直播已经结束，界面不能还停在「已开播」。
+        /// </summary>
+        public void ResetLiveState(string reason)
+        {
+            try
+            {
+                _isLive = false;
+                _liveStartTime = null;
+
+                ApplyLiveMode(false);
+                SetLiveButtonState(false);
+
+                StreamStatusCard.Visibility = Visibility.Collapsed;
+
+                SetStatus("直播已结束：" + reason, true);
+
+                // 推流监控也停掉，不然它会一直尝试重推
+                try
+                {
+                    var wd = MainWindow.Instance?.Session?.Watchdog;
+                    if (wd != null)
+                    {
+                        wd.ExpectLive = false;
+                        wd.Stop();
+                    }
+                }
+                catch (Exception ex) { Log.Ignore("UI", "停止推流监控", ex); }
+
+                Log.Warn("UI", $"界面已重置为未开播：{reason}");
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("UI", "重置开播状态失败: " + ex.Message);
+            }
+        }
+
         private void ApplyLiveMode(bool live)
         {
             bool wasLive = _isLive;
