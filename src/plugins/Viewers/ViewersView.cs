@@ -1667,7 +1667,7 @@ private sealed class DragState
     {
         string scheme = "auto";
         try { scheme = _plugin.Config.ColorScheme ?? "auto"; }
-        catch { }
+        catch (Exception ex) { _plugin.Context?.LogIgnore("读取配色方案", ex); }
 
         // 统一用公共实现：嵌入时跟随主程序，否则按用户选的方案
         var pal = PanelAppearance.Choose(this, scheme, _embedded);

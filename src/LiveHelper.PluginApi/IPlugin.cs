@@ -162,6 +162,20 @@ namespace LiveHelper.PluginApi
         void Log(string message);
         void LogError(string message, Exception ex = null);
 
+        /// <summary>
+        /// 记录「被忽略的异常」。
+        ///
+        /// 插件里很多 catch 是兜底：UI 细节出错不该让插件崩掉。
+        /// 但完全不留痕迹的话，功能坏了查不出来。
+        ///
+        /// 走 Debug 级别：
+        ///   · 正常用（Info）→ 不写日志
+        ///   · 排查问题（切 Debug）→ 全部浮现
+        ///
+        /// 用法：catch (Exception ex) { ctx.LogIgnore("做什么", ex); }
+        /// </summary>
+        void LogIgnore(string doing, Exception ex = null);
+
         /// <summary>读插件自己的配置（按插件 id 隔离）</summary>
         T GetConfig<T>() where T : class, new();
 

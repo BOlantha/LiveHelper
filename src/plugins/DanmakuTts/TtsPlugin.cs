@@ -102,7 +102,7 @@ namespace DanmakuTts
                 var player = _ctx?.Player;
                 if (player != null) player.Volume = _config.Volume;
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
         }
 
         /// <summary>测试发音</summary>

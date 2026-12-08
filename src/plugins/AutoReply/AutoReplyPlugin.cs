@@ -57,7 +57,7 @@ namespace AutoReply
                     Reply = "开播时间看动态通知哦～",
                     CooldownSeconds = 120
                 });
-                try { _ctx.SaveConfig(_config); } catch { }
+                try { _ctx.SaveConfig(_config); } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
             }
 
             _ctx.DanmakuReceived += OnDanmaku;
@@ -68,7 +68,7 @@ namespace AutoReply
 
         public void OnUnload()
         {
-            try { _ctx.DanmakuReceived -= OnDanmaku; } catch { }
+            try { _ctx.DanmakuReceived -= OnDanmaku; } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
         }
 
         /// <summary>命中记录（面板读它）</summary>
@@ -123,7 +123,7 @@ namespace AutoReply
                         if (_hits.Count > 200) _hits.RemoveAt(0);
                     }
 
-                    try { Hit?.Invoke(hit); } catch { }
+                    try { Hit?.Invoke(hit); } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
 
                     _ctx.Log($"关键词命中: [{matched}] {m.UserName}: {text}");
 

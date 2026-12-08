@@ -281,7 +281,7 @@ namespace Viewers
 
                 _plugin.RefreshOpenPanel();
             }
-            catch { }
+            catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
         }
 
         /// <summary>
@@ -310,7 +310,7 @@ namespace Viewers
                 // 立刻按新配色重建面板
                 _plugin.RefreshOpenPanel();
             }
-            catch { }
+            catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
         }
 
         /// <summary>递归把所有已知控件的颜色刷新一遍</summary>

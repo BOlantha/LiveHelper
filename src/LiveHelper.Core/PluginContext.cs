@@ -189,6 +189,10 @@ namespace LiveHelper.Core
         public void LogError(string message, Exception ex = null)
             => Core.Log.Error("Plugin:" + _pluginId, message, ex);
 
+        /// <summary>插件里被忽略的异常（Debug 级别才写）</summary>
+        public void LogIgnore(string doing, Exception ex = null)
+            => Core.Log.Ignore("Plugin:" + _pluginId, doing, ex);
+
         /// <summary>房管适配器：把 LiveSession 的 API 转成插件接口</summary>
         private sealed class ModeratorAdapter : ILiveModerator
         {

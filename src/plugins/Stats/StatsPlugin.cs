@@ -115,7 +115,7 @@ namespace Stats
                 _ctx.EnterReceived -= OnEnter;
                 _ctx.RoomConnected -= OnRoomConnected;
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
 
             // 退出前把没结束的场次存一下
             EndSession();
@@ -294,7 +294,7 @@ namespace Stats
                         : LiveHelper.PluginApi.PluginPalette.LightTheme();
                 }
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
 
             return LiveHelper.PluginApi.PluginPalette.DarkTheme();
         }
@@ -405,7 +405,7 @@ namespace Stats
 
         private void Raise()
         {
-            try { Changed?.Invoke(); } catch { }
+            try { Changed?.Invoke(); } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
         }
 
         public object CreateSettingsView() => new StatsSettingsView(this);

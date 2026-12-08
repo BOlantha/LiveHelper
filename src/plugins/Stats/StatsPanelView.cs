@@ -70,7 +70,7 @@ namespace Stats
                     if (_embedded) return;
                     Window.GetWindow(this)?.DragMove();
                 }
-                catch { }
+                catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
             };
 
             _titleText = new TextBlock
@@ -241,7 +241,7 @@ namespace Stats
                     ? $"{best.TimeText}（{best.Danmaku}）"
                     : "—";
             }
-            catch { }
+            catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
         }
 
         private static string FormatDuration(TimeSpan d)
@@ -270,7 +270,7 @@ namespace Stats
                     _frame.Margin = new Thickness(0);
                 }
             }
-            catch { }
+            catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
         }
     }
 }
