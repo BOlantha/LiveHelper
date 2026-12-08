@@ -49,7 +49,7 @@ namespace DanmakuTts
             Content = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Padding = new Thickness(20),
+                Padding = LiveHelper.PluginApi.PanelAppearance.PagePadding,
                 Content = root
             };
 

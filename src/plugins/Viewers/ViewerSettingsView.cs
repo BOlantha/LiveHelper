@@ -50,7 +50,7 @@ namespace Viewers
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                Padding = new Thickness(16, 14, 8, 16),
+                Padding = LiveHelper.PluginApi.PanelAppearance.PagePadding,
                 Content = root
             };
 
