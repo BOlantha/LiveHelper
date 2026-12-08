@@ -66,6 +66,9 @@ namespace LiveHelper.Core
         /// <summary>发生时自动重连了一次</summary>
         public event Action<string> AutoReconnected;
 
+        /// <summary>监控停止（推流结束）—— 界面据此收起状态条</summary>
+        public event Action Stopped;
+
         /// <summary>目标码率，用于计算健康度</summary>
         public int TargetKbps { get; set; } = 6000;
 
@@ -126,6 +129,9 @@ namespace LiveHelper.Core
             _cts = null;
             _loop = null;
             Log.Info("Watchdog", "推流监控已停止");
+
+            // 通知界面收起状态条（弹幕页那条）
+            try { Stopped?.Invoke(); } catch (Exception ex) { Log.Ignore("Watchdog", "触发 Stopped", ex); }
         }
 
         private async Task TickAsync(CancellationToken ct)
