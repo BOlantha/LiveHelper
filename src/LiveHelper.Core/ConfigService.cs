@@ -40,6 +40,15 @@ namespace LiveHelper.Core
         public bool StartInTray { get; set; }
 
         /// <summary>
+        /// 焦点诊断：记录主窗口每次被激活的时间和调用栈。
+        ///
+        /// 用来查「主窗口莫名抢焦点」。默认关闭 ——
+        /// 只记录激活事件，平时不产生任何开销和日志。
+        /// 在 config.json 里设 true 后重启生效，问题复现后看日志里的 [焦点] 行。
+        /// </summary>
+        public bool DiagnoseFocus { get; set; }
+
+        /// <summary>
         /// 启动时是否「不抢前台焦点」。
         ///
         /// ⚠ 默认必须为 false（正常激活）。
