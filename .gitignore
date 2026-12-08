@@ -26,3 +26,10 @@ Thumbs.db
 
 # 备份
 sdk_backup_*/
+
+# 发布产物
+dist/
+
+# 运行时安装包（56MB，不该进 git）
+# 需要打包时用 installer\fetch-prereq.ps1 重新下载
+installer/prereq/*.exe
