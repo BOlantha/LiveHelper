@@ -62,6 +62,8 @@ namespace LiveHelper.Core
         ///
         /// 停用 = 暂停事件分发（插件不再收到弹幕/礼物），不卸载程序集 ——
         /// 卸载容易留引用导致泄漏，暂停已经够用。
+        ///
+        /// 状态会写进 config.json，重启后保持。
         /// </summary>
         public void SetEnabled(LoadedPlugin plugin, bool enabled)
         {
@@ -69,7 +71,7 @@ namespace LiveHelper.Core
 
             try
             {
-                string id = plugin.Manifest?.Id ?? Path.GetFileName(plugin.Directory);
+                string id = PluginKeyOf(plugin);
                 plugin.Enabled = enabled;
 
                 if (_ctxById.TryGetValue(id, out var ctx) && ctx is PluginContext pc)
@@ -77,11 +79,88 @@ namespace LiveHelper.Core
                     pc.IsPaused = !enabled;
                 }
 
+                SaveEnabledState(id, enabled);
+
                 Log.Info("Plugin", $"{plugin.DisplayName} 已{(enabled ? "启用" : "停用")}");
             }
             catch (Exception ex)
             {
                 Log.Warn("Plugin", "切换插件启用状态失败: " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// 插件的稳定标识（停用状态就是按它存的）。
+        ///
+        /// ⚠ 优先用 manifest 的 id，退化才用目录名，并且统一转小写。
+        ///   之前直接取 Manifest.Id ?? 目录名，结果 Stats 插件拿到的是目录名 "Stats"，
+        ///   和 config.json 里存的 "stats" 大小写不匹配 → 恢复状态永远失败。
+        /// </summary>
+        private static string PluginKeyOf(LoadedPlugin plugin)
+        {
+            string id = plugin?.Manifest?.Id;
+            if (string.IsNullOrWhiteSpace(id))
+                id = Path.GetFileName(plugin?.Directory ?? "");
+            return (id ?? "").Trim().ToLowerInvariant();
+        }
+
+        /// <summary>把启用状态写进配置并落盘</summary>
+        private void SaveEnabledState(string id, bool enabled)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(id)) return;
+
+                var cfg = ConfigService?.Current;
+                if (cfg == null) return;
+
+                cfg.DisabledPlugins ??= new System.Collections.Generic.List<string>();
+                bool listed = cfg.DisabledPlugins.Contains(id);
+
+                if (enabled)
+                {
+                    if (listed) cfg.DisabledPlugins.Remove(id);
+                }
+                else
+                {
+                    if (!listed) cfg.DisabledPlugins.Add(id);
+                }
+
+                ConfigService.Save();
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Plugin", "保存插件启用状态失败: " + ex.Message);
+            }
+        }
+
+        /// <summary>按上次保存的状态恢复（加载完插件后调用）</summary>
+        public void RestoreEnabledStates()
+        {
+            try
+            {
+                var cfg = ConfigService?.Current;
+                if (cfg?.DisabledPlugins == null || cfg.DisabledPlugins.Count == 0) return;
+
+                foreach (var p in Plugins)
+                {
+                    if (p?.Instance == null) continue;
+
+                    string id = PluginKeyOf(p);
+                    if (string.IsNullOrEmpty(id)) continue;
+
+                    if (!cfg.DisabledPlugins.Contains(id)) continue;
+
+                    p.Enabled = false;
+                    if (_ctxById.TryGetValue(id, out var ctx) && ctx is PluginContext pc)
+                        pc.IsPaused = true;
+
+                    Log.Info("Plugin", $"{p.DisplayName} 按上次保存的状态保持停用");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Plugin", "恢复插件启用状态失败: " + ex.Message);
             }
         }
 
@@ -92,6 +171,12 @@ namespace LiveHelper.Core
         {
             _contextFactory = contextFactory;
         }
+
+        /// <summary>
+        /// 配置服务（用来持久化插件启用状态）。
+        /// 由 LiveSession 在构造后注入 —— 没有它也能跑，只是状态不落盘。
+        /// </summary>
+        public ConfigService ConfigService { get; set; }
 
         /// <summary>扫描并加载所有插件</summary>
         public void LoadAll(string pluginsRoot = null)

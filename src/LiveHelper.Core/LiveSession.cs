@@ -499,9 +499,17 @@ namespace LiveHelper.Core
         }
         public void LoadPlugins()
         {
-            _plugins = new PluginHost(id => new PluginContext(id, this));
+            _plugins = new PluginHost(id => new PluginContext(id, this))
+            {
+                ConfigService = _config      // 让启用状态能落盘
+            };
             _plugins.LoadAll();
             _plugins.InitializeAll();
+
+            // 按上次保存的状态恢复「停用」的插件。
+            // 必须在 InitializeAll 之后：初始化时插件还没被暂停，
+            // 该拿到的配置都已经拿到了；之后再暂停才不影响它内部逻辑。
+            _plugins.RestoreEnabledStates();
         }
 
         // ── 观众列表轮询 ────────────────────────
