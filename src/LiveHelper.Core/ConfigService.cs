@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -65,6 +66,15 @@ namespace LiveHelper.Core
 
         /// <summary>全屏时暂停在线观众刷新</summary>
         public bool PauseViewersOnFullscreen { get; set; } = true;
+
+        /// <summary>
+        /// 被停用的插件 id 列表。
+        ///
+        /// 只存「停用的」而不是「启用的」：
+        /// 新装的插件默认就是启用，存启用列表的话每次都得往里加，
+        /// 忘了加就会被误当成停用。
+        /// </summary>
+        public List<string> DisabledPlugins { get; set; } = new List<string>();
 
         /// <summary>缓存的登录用户名（仅显示用）</summary>
         public string LastUserName { get; set; } = "";
