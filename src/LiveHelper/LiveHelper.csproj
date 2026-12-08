@@ -34,4 +34,14 @@
     <PackageReference Include="System.Speech" Version="8.0.0" />
   </ItemGroup>
 
+  <!-- 免责声明随程序一起发布，用户可以点「查看完整文档」打开 -->
+  <ItemGroup>
+    <None Include="..\..\DISCLAIMER.md" Link="DISCLAIMER.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="..\..\LICENSE" Link="LICENSE">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

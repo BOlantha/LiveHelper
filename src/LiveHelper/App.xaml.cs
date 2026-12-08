@@ -48,6 +48,16 @@ namespace LiveHelper
             // 关窗口不等于退出程序（托盘模式要一直活着）
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
+            // ── 免责声明确认 ──
+            // 首次使用必须先同意。不同意就直接退出，连托盘都不创建。
+            // 放在创建托盘之前，避免「不同意却还有托盘图标挂着」的尴尬状态。
+            if (!EnsureDisclaimerAccepted())
+            {
+                Log.Info("App", "用户未同意免责声明，退出程序");
+                Shutdown();
+                return;
+            }
+
             CreateTray();
 
             // 启动模式由设置决定，命令行可以覆盖
@@ -125,6 +135,49 @@ namespace LiveHelper
         }
 
         // ── 托盘 ──────────────────────────────────
+
+        /// <summary>
+        /// 确保用户已同意免责声明。
+        ///
+        /// 已同意过 → 直接返回 true。
+        /// 第一次用 → 弹确认窗口，点「同意并继续」才写配置并返回 true。
+        ///
+        /// ⚠ 出异常时宁可不让用，也不能假装用户同意了：
+        ///   那种「兜底为 true」的写法会把免责声明变成摆设。
+        /// </summary>
+        private static bool EnsureDisclaimerAccepted()
+        {
+            try
+            {
+                if (_cfg?.DisclaimerAccepted == true)
+                    return true;
+
+                var win = new Views.DisclaimerWindow();
+                win.ShowDialog();          // 阻塞，确保用户真做了选择
+
+                if (!win.Accepted)
+                    return false;
+
+                if (_cfg != null)
+                {
+                    _cfg.DisclaimerAccepted = true;
+                    _cfg.DisclaimerVersion = AppVersion.Number;
+
+                    try { new ConfigService().Save(); }
+                    catch (Exception ex) { Log.Ignore("App", "保存免责声明同意状态", ex); }
+                }
+
+                Log.Info("App", $"用户已同意免责声明（v{AppVersion.Number}）");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("App", "显示免责声明窗口失败", ex);
+                MessageBox.Show("无法显示使用条款窗口，程序将退出。\n\n" + ex.Message,
+                    "LiveHelper", MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
+        }
 
         private static void CreateTray()
         {
