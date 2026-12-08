@@ -17,8 +17,12 @@
         <!-- 顶部 Tab 栏 -->
         <Border Grid.Row="0" Background="{DynamicResource PanelBgBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-            <!-- 左边距和内容区对齐（PagePadding = 24），页签文字才不会比正文缩进 -->
-            <StackPanel Orientation="Horizontal" Margin="24,0,0,0">
+            <!--
+                左边距 24 对齐内容区，视觉上和正文同一条竖线。
+                但页签文字自带 20px 内边距，加起来看着像空了 44px，
+                所以这里只留 4：4 + 20 = 24，文字正好压在内容区的对齐线上。
+            -->
+            <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
                 <RadioButton x:Name="TabLogin" Content="登录" Style="{StaticResource TabButton}"
                              Checked="Tab_Checked" Tag="login" GroupName="MainTabs"/>
                 <RadioButton x:Name="TabStream" Content="推流码" Style="{StaticResource TabButton}"
