@@ -76,29 +76,18 @@ namespace LiveHelper.Services
                     switch (kind)
                     {
                         case ToolTipIcon.Error:
-                            // 封禁：警报音连播两次，更急
-                            PlayWav(FirstExisting(
-                                @"C:\Windows\Media\Windows Critical Stop.wav",
-                                @"C:\Windows\Media\Alarm01.wav",
-                                @"C:\Windows\Media\Ring01.wav"));
+                            // 封禁：严重错误音连播两次，更急
+                            PlayWav(CriticalStopWav);
                             System.Threading.Thread.Sleep(600);
-                            PlayWav(FirstExisting(
-                                @"C:\Windows\Media\Windows Critical Stop.wav",
-                                @"C:\Windows\Media\Alarm01.wav",
-                                @"C:\Windows\Media\Ring01.wav"));
+                            PlayWav(CriticalStopWav);
                             break;
 
                         case ToolTipIcon.Warning:
-                            PlayWav(FirstExisting(
-                                @"C:\Windows\Media\Windows Exclamation.wav",
-                                @"C:\Windows\Media\Windows Notify.wav",
-                                @"C:\Windows\Media\Alarm02.wav"));
+                            PlayWav(ExclamationWav);
                             break;
 
                         default:
-                            PlayWav(FirstExisting(
-                                @"C:\Windows\Media\Windows Notify.wav",
-                                @"C:\Windows\Media\Alarm03.wav"));
+                            PlayWav(NotifyWav);
                             break;
                     }
                 }
@@ -106,15 +95,22 @@ namespace LiveHelper.Services
             });
         }
 
-        /// <summary>返回第一个存在的文件，都不存在返回 null</summary>
-        private static string FirstExisting(params string[] paths)
-        {
-            foreach (var p in paths)
-            {
-                try { if (System.IO.File.Exists(p)) return p; } catch { }
-            }
-            return null;
-        }
+        // ⚠ 这里原来写成 @"C:\\Windows\\Media\\xxx.wav" ——
+        //   在逐字字符串里 \\ 就是两个反斜杠，路径根本不存在，
+        //   FirstExisting 一路回退到 Alarm01/Ring01，
+        //   播放出来的是滑稽的警报音（用户反馈「太搞笑了」）。
+        //   改用 Path.Combine 拼接，不受转义影响。
+        private static readonly string MediaDir = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media");
+
+        private static readonly string ExclamationWav =
+            System.IO.Path.Combine(MediaDir, "Windows Exclamation.wav");
+
+        private static readonly string CriticalStopWav =
+            System.IO.Path.Combine(MediaDir, "Windows Critical Stop.wav");
+
+        private static readonly string NotifyWav =
+            System.IO.Path.Combine(MediaDir, "Windows Notify.wav");
 
         /// <summary>异步播放一个 WAV（不阻塞）</summary>
         private static void PlayWav(string path)
