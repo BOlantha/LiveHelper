@@ -1079,7 +1079,40 @@ namespace LivePanel
                 if (_titleBar != null)
                     _titleBar.Tag = locked ? null : "interactive";
 
-                _ctx?.Log(locked ? "面板已锁定（置顶）" : "面板已解锁");
+                // 锁定后关掉 X 和设置按钮 ——
+                //   否则鼠标划过面板时很容易误点，一关就没了。
+                //   锁定键自己保留（不然锁死了解不开）。
+                ApplyButtonLockState(locked);
+
+                _ctx?.Log(locked ? "面板已锁定（置顶，X/设置已禁用）" : "面板已解锁");
+            }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
+        }
+
+        /// <summary>
+        /// 锁定时禁用「关闭」和「设置」按钮。
+        ///
+        /// ⚠ 用 IsHitTestVisible 而不是 IsEnabled：
+        ///   IsEnabled=false 会让按钮变灰，视觉上和「坏了」一样；
+        ///   IsHitTestVisible=false 只是点不到，外观不变。
+        /// </summary>
+        private void ApplyButtonLockState(bool locked)
+        {
+            try
+            {
+                if (_closeBtn != null)
+                {
+                    _closeBtn.IsHitTestVisible = !locked;
+                    _closeBtn.Cursor = locked ? Cursors.Arrow : Cursors.Hand;
+                    _closeBtn.Opacity = locked ? 0.35 : 1.0;
+                }
+
+                if (_settingsBtn != null)
+                {
+                    _settingsBtn.IsHitTestVisible = !locked;
+                    _settingsBtn.Cursor = locked ? Cursors.Arrow : Cursors.Hand;
+                    _settingsBtn.Opacity = locked ? 0.35 : 1.0;
+                }
             }
             catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
         }
@@ -1755,98 +1788,5 @@ namespace LivePanel
             // 这样禁用态可以直接改 Button.Background，不需要 TargetName。
             return new ControlTemplate(typeof(Button)) { VisualTree = border };
         }
-    }
-
-    public enum LineKind { Danmaku, Gift, Guard, SuperChat, Enter }
-
-    /// <summary>面板里的一行</summary>
-    public sealed class PanelLine : System.ComponentModel.INotifyPropertyChanged
-    {
-        public DateTime Time { get; set; }
-        public LineKind Kind { get; set; }
-        public string User { get; set; } = "";
-        public string Text { get; set; } = "";
-        public string Medal { get; set; } = "";
-
-        private double _opacity = 1.0;
-
-        /// <summary>行透明度，用于新消息淡入。</summary>
-        public double Opacity
-        {
-            get => _opacity;
-            set
-            {
-                if (Math.Abs(_opacity - value) < 0.001) return;
-                _opacity = value;
-                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Opacity)));
-            }
-        }
-
-        public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
-
-        public string TimeText => Time.ToString("HH:mm:ss");
-
-        /// <summary>
-        /// 显示文字：**不带头部时间戳**。
-        ///
-        /// 时间在小窗里很占地方，而且看直播时几乎不需要知道精确到秒的发送时间。
-        /// 需要看时间可以看主程序的弹幕页。
-        /// </summary>
-        public string Display
-        {
-            get
-            {
-                return Kind switch
-                {
-                    LineKind.Gift => $"{User} {Text}",
-                    LineKind.Guard => $"{User} {Text}",
-                    LineKind.SuperChat => $"{User} {Text}",
-                    LineKind.Enter => $"{User} {Text}",
-                    _ => $"{User} 说: {Text}"
-                };
-            }
-        }
-
-        /// <summary>
-        /// 昵称颜色（按 uid 稳定取色）。
-        ///
-        /// 白色昵称在深色底上不够显眼，分不出谁是谁。
-        /// 按 uid 哈希固定取色 —— 同一个人永远同一个颜色。
-        /// </summary>
-        public Brush UserBrush
-        {
-            get
-            {
-                // 取色盘：偏亮的冷色系，深色底上看着舒服
-                string[] palette =
-                {
-                    "#7EC8FF",  // 天蓝
-                    "#5EE0B0",  // 青绿
-                    "#FFC24D",  // 琥珀
-                    "#FF8FAB",  // 粉
-                    "#C39BFF",  // 淡紫
-                    "#4DD8E8",  // 青
-                    "#FFAE7A",  // 橙
-                    "#B8E06A"   // 黄绿
-                };
-
-                try
-                {
-                    // ⚠ 不能用 string.GetHashCode()：
-                    //   它的结果在不同进程/框架版本间不保证一致，
-                    //   而且 Math.Abs(int.MinValue) 会溢出抛异常。
-                    //   这里自己算一个稳定的哈希，同一个人永远同一个颜色。
-                    int hash = 17;
-                    foreach (char c in User ?? "")
-                        hash = hash * 31 + c;
-
-                    int idx = Math.Abs(hash % palette.Length);
-                    return (Brush)new BrushConverter().ConvertFromString(palette[idx]);
-                }
-                catch { return Brushes.White; }
-            }
-        }
-
-        public override string ToString() => Display;
     }
 }
