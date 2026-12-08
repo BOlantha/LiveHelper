@@ -29,6 +29,12 @@ namespace LiveHelper
 
             Log.MinLevel = ParseLogLevel(ConfigService.Current.LogLevel);
 
+            // 把 PluginApi 的诊断回调接上宿主日志。
+            // PluginApi 故意不依赖 Core，所以由这里注入。
+            LiveHelper.PluginApi.ApiDiag.Sink = (module, doing, ex) =>
+                Log.Ignore(module, doing, ex);
+
+
             // ── 焦点诊断（默认关闭）──
             // 查「主窗口莫名抢焦点」用。在 config.json 里设 "DiagnoseFocus": true 开启。
             if (ConfigService.Current.DiagnoseFocus)
