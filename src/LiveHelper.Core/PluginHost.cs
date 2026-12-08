@@ -60,8 +60,9 @@ namespace LiveHelper.Core
         /// <summary>
         /// 启用或停用插件。
         ///
-        /// 停用 = 暂停事件分发（插件不再收到弹幕/礼物），不卸载程序集 ——
-        /// 卸载容易留引用导致泄漏，暂停已经够用。
+        /// 停用 = 让插件不再接收弹幕/礼物等事件，它的窗口会被关掉，
+        /// 「打开」「设置」按钮变灰。但插件本体、配置、数据全部保留，
+        /// 重新勾上就立刻恢复工作 —— 不是删除，也不是隔离。
         ///
         /// 状态会写进 config.json，重启后保持。
         /// </summary>
@@ -336,7 +337,7 @@ namespace LiveHelper.Core
             {
                 if (p.Instance == null) continue;
                 try { p.Instance.OnUnload(); }
-                catch (Exception ex) { Log.Error("Plugin", $"{p.DisplayName} 卸载异常", ex); }
+                catch (Exception ex) { Log.Error("Plugin", $"{p.DisplayName} 清理失败", ex); }
             }
             _plugins.Clear();
             _contexts.Clear();
