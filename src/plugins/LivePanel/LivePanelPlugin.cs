@@ -38,7 +38,7 @@ namespace LivePanel
 
         public void OnUnload()
         {
-            try { _view?.Cleanup(); } catch { }
+            try { _view?.Cleanup(); } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
             _ctx?.Log("直播互动插件已卸载");
         }
 
@@ -63,7 +63,7 @@ namespace LivePanel
             //   用户选的方案完全失效（用户反馈「改配色没反应」）。
             //
             //   新建实例、旧的自己 Detach，状态互不污染。
-            try { _view?.Cleanup(); } catch { }
+            try { _view?.Cleanup(); } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
 
             _view = new LivePanelView(this);
             return _view;

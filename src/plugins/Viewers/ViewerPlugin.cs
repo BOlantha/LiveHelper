@@ -56,7 +56,7 @@ namespace Viewers
         {
             if (_view != null)
             {
-                try { _view.Detach(); } catch { }
+                try { _view.Detach(); } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
                 _view = null;
             }
 
@@ -95,7 +95,8 @@ namespace Viewers
         {
             if ((DateTime.Now - _lastThrottledLog).TotalSeconds < 30) return;
             _lastThrottledLog = DateTime.Now;
-            try { _instance?._ctx?.LogError(message); } catch { }
+            try { _instance?._ctx?.LogError(message); }
+            catch (Exception ex) { _instance?._ctx?.LogIgnore("记录限流日志", ex); }
         }
 
         private static ViewerPlugin _instance;
@@ -106,7 +107,8 @@ namespace Viewers
         internal static void NotifyAvatarLoaded(string name)
         {
             if (System.Threading.Interlocked.Increment(ref _avatarOk) != 1) return;
-            try { _instance?._ctx?.Log("头像加载成功，示例: " + name); } catch { }
+            try { _instance?._ctx?.Log("头像加载成功，示例: " + name); }
+            catch (Exception ex) { _instance?._ctx?.LogIgnore("记录头像加载日志", ex); }
         }
     }
 

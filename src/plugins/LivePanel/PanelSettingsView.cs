@@ -209,7 +209,7 @@ namespace LivePanel
                         Math.Clamp(e.NewValue / 100.0, 0.0, 1.0);
                     _plugin.RefreshOpenPanel();
                 }
-                catch { }
+                catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
             };
             root.Children.Add(_slBgOpacity);
 
@@ -398,7 +398,7 @@ namespace LivePanel
 
         private Brush Brush(string key)
         {
-            try { if (TryFindResource(key) is Brush b) return b; } catch { }
+            try { if (TryFindResource(key) is Brush b) return b; } catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
             return Brushes.Transparent;
         }
 

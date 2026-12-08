@@ -71,7 +71,7 @@ namespace AutoReply
                     var w = Window.GetWindow(this);
                     if (w != null) w.DragMove();
                 }
-                catch { }
+                catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
             };
 
             _titleText = new TextBlock
@@ -148,7 +148,7 @@ namespace AutoReply
                 var w = Window.GetWindow(this);
                 if (w != null && !_embedded)
                 {
-                    try { w.Topmost = false; } catch { }
+                    try { w.Topmost = false; } catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
                 }
             };
         }
@@ -164,7 +164,7 @@ namespace AutoReply
                 if (_list != null && _rows.Count > 0)
                     _list.ScrollIntoView(_rows[_rows.Count - 1]);
             }
-            catch { }
+            catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
         }
 
         private void OnHit(HitRecord hit)
@@ -177,7 +177,7 @@ namespace AutoReply
                     if (_rows.Count > 200) _rows.RemoveAt(0);
                     _list?.ScrollIntoView(hit);
                 }
-                catch { }
+                catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
             }));
         }
 
@@ -212,7 +212,7 @@ namespace AutoReply
                         Foreground = _pal.TextBrush
                     });
                 }
-                catch { }
+                catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
             }));
 
             return new DataTemplate(typeof(HitRecord)) { VisualTree = tb };
@@ -257,7 +257,7 @@ namespace AutoReply
 
         public void OnWindowClosed()
         {
-            try { _plugin.Hit -= OnHit; } catch { }
+            try { _plugin.Hit -= OnHit; } catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
         }
 
         public void SetEmbeddedMode(bool embedded)
@@ -276,7 +276,7 @@ namespace AutoReply
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
         }
     }
 }

@@ -240,7 +240,7 @@ namespace LivePanel
         {
             string scheme = "auto";
             try { scheme = _plugin.Config.ColorScheme ?? "auto"; }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
 
             // 统一用公共实现：嵌入时跟随主程序，否则按用户选的方案
             return LiveHelper.PluginApi.PanelAppearance.Choose(this, scheme, _embedded);
@@ -268,7 +268,7 @@ namespace LivePanel
                 if (_bottomBar != null)
                     _bottomBar.Background = Brushes.Transparent;
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
         }
 
         /// <summary>旧实现的残留（保留以防其他地方引用）</summary>
@@ -711,7 +711,7 @@ namespace LivePanel
                                 DwmSetWindowAttribute(h, 33, ref pref, sizeof(int));
                             }
                         }
-                        catch { }
+                        catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
                     };
 
                     host.Show();
@@ -768,7 +768,7 @@ namespace LivePanel
                 //   分层窗口 + 12px 模糊，每帧重做一次高斯合成，
                 //   会把 UI 线程打满 → 掉帧。
                 //   松手后装回去。
-                try { if (_frame != null) _frame.Effect = null; } catch { }
+                try { if (_frame != null) _frame.Effect = null; } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
 
                 // ⚠ 用 CompositionTarget.Rendering 替代 DispatcherTimer。
                 //
@@ -814,7 +814,7 @@ namespace LivePanel
 
                 System.Windows.Media.CompositionTarget.Rendering += _dragFrameHandler;
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
         }
 
         [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
@@ -837,7 +837,7 @@ namespace LivePanel
                     RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance
                 };
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
         }
 
         /// <summary>已打开的设置窗（非模态，只允许一个）</summary>
@@ -857,7 +857,7 @@ namespace LivePanel
                     _dragFrameHandler = null;
                 }
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
         }
 
         private bool _dragging;
@@ -975,7 +975,7 @@ namespace LivePanel
 
                 _plugin.SaveConfig();
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
         }
 
         /// <summary>
@@ -1010,7 +1010,7 @@ namespace LivePanel
                         });
                 }
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
 
             tb.AddHandler(FrameworkElement.LoadedEvent,
                 new RoutedEventHandler((s, e) =>
@@ -1033,7 +1033,7 @@ namespace LivePanel
                             Foreground = _pal.TextBrush
                         });
                     }
-                    catch { }
+                    catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
                 }));
 
             return new DataTemplate(typeof(PanelLine)) { VisualTree = tb };
@@ -1081,7 +1081,7 @@ namespace LivePanel
 
                 _ctx?.Log(locked ? "面板已锁定（置顶）" : "面板已解锁");
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
         }
 
         /// <summary>锁定按钮的视觉状态</summary>
@@ -1120,7 +1120,7 @@ namespace LivePanel
                     btn.ToolTip = "锁定面板 — 点击开启";
                 }
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
         }
 
         /// <summary>
@@ -1146,7 +1146,7 @@ namespace LivePanel
                     }
                 }
             }
-            catch { }
+            catch { }   // static 方法里没有 _ctx，字体探测失败就按「没有」处理
 
             return false;
         }
@@ -1317,7 +1317,7 @@ namespace LivePanel
                         // 配合列表整体上滑，观感是「消息从底部冒出来往上推」。
                         AnimateRowSlideIn(line);
                     }
-                    catch { }
+                    catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
                 }), System.Windows.Threading.DispatcherPriority.Background);
             }
             catch { line.Opacity = 1.0; }
@@ -1355,7 +1355,7 @@ namespace LivePanel
 
                 tt.BeginAnimation(TranslateTransform.YProperty, slide);
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
         }
 
         /// <summary>
@@ -1436,7 +1436,7 @@ namespace LivePanel
             }
             catch
             {
-                try { _list.ScrollIntoView(_lines[^1]); } catch { }
+                try { _list.ScrollIntoView(_lines[^1]); } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
             }
         }
 
@@ -1569,14 +1569,14 @@ namespace LivePanel
                             _hintLabel.Text = "";
                             _hintLabel.Visibility = Visibility.Collapsed;
                         }
-                        catch { }
+                        catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
                     };
                 }
 
                 _hintTimer.Interval = TimeSpan.FromMilliseconds(ms);
                 _hintTimer.Start();
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
         }
 
         private async System.Threading.Tasks.Task SendAsync()
@@ -1645,7 +1645,7 @@ namespace LivePanel
                 _lastGeometrySave = DateTime.MinValue;
                 SaveWindowGeometry(Window.GetWindow(this));
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
 
             // ⚠ 记录「下次启动要不要自动打开」：
             //   用户手动关 → 下次不自动开；主程序退出连带关 → 保持开着。
@@ -1668,7 +1668,7 @@ namespace LivePanel
                         }
                     }
                 }
-                catch { }
+                catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
 
                 if (mainStillOpen)
                 {
@@ -1676,7 +1676,7 @@ namespace LivePanel
                     _plugin.SaveConfig();
                 }
             }
-            catch { }
+            catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
 
             Cleanup();
         }
