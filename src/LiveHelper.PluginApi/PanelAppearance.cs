@@ -83,7 +83,7 @@ namespace LiveHelper.PluginApi
                     frame.BorderBrush = Brushes.Transparent;
                 }
             }
-            catch { }
+            catch (Exception ex) { ApiDiag.Ignore("PanelAppearance", "忽略的异常", ex); }
         }
 
         /// <summary>

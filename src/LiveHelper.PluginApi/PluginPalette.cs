@@ -40,7 +40,7 @@ namespace LiveHelper.PluginApi
                     if (Application.Current?.TryFindResource(key) is SolidColorBrush ab)
                         return ab.Color;
                 }
-                catch { }
+                catch (Exception ex) { ApiDiag.Ignore("PluginPalette", "忽略的异常", ex); }
                 return fallback;
             }
 
@@ -100,7 +100,7 @@ namespace LiveHelper.PluginApi
                 var v = k?.GetValue("AppsUseLightTheme");
                 if (v is int i) return i == 0;
             }
-            catch { }
+            catch (Exception ex) { ApiDiag.Ignore("PluginPalette", "忽略的异常", ex); }
 
             return true;
         }

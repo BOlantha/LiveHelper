@@ -45,7 +45,7 @@ namespace Viewers
                         return true;
                 }
             }
-            catch { }
+            catch (Exception ex) { LiveHelper.PluginApi.ApiDiag.Ignore("Viewers", "忽略的异常", ex); }
             return false;
         }
 
