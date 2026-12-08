@@ -30,7 +30,7 @@ namespace AutoReply
         {
             Background = Brushes.Transparent;
 
-            var root = new StackPanel { Margin = new Thickness(4) };
+            var root = new StackPanel { Margin = LiveHelper.PluginApi.PanelAppearance.PagePadding };
 
             root.Children.Add(Head("关键词提醒"));
             root.Children.Add(Note(

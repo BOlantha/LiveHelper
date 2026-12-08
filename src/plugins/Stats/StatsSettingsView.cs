@@ -30,7 +30,11 @@ namespace Stats
         {
             Background = Brushes.Transparent;
 
-            var root = new StackPanel { Margin = new Thickness(4) };
+            // 内边距统一走公共常量（和在线观众/直播互动设置页一致）
+            var root = new StackPanel
+            {
+                Margin = LiveHelper.PluginApi.PanelAppearance.PagePadding
+            };
 
             root.Children.Add(Head("开播统计"));
             root.Children.Add(Note(
