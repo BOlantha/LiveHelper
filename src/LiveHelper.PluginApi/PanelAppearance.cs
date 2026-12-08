@@ -124,5 +124,28 @@ namespace LiveHelper.PluginApi
             if (embedded) return false;      // 嵌入时底由主程序提供
             return opacity < 0.6;
         }
+
+        // ── 排版尺寸（和主程序 Styles.xaml 保持一致）──
+        //
+        // 以前每个插件各写各的：内边距 16/20 混用、控件高 34/36 混用。
+        // 统一到这里，改一处全部生效。
+
+        /// <summary>设置页四周留白</summary>
+        public static readonly Thickness PagePadding = new Thickness(20, 18, 12, 20);
+
+        /// <summary>卡片/区块之间的间距</summary>
+        public static readonly Thickness SectionGap = new Thickness(0, 0, 0, 16);
+
+        /// <summary>表单标签到输入框的间距</summary>
+        public static readonly Thickness LabelGap = new Thickness(0, 0, 0, 6);
+
+        /// <summary>控件统一高度</summary>
+        public const double ControlHeight = 34;
+
+        /// <summary>控件圆角</summary>
+        public const double ControlRadius = 6;
+
+        /// <summary>设置页内容最大宽度（避免拉太宽）</summary>
+        public const double ContentMaxWidth = 620;
     }
 }

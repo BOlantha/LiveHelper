@@ -37,7 +37,7 @@ namespace LivePanel
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 // 和在线观众设置页一致的内边距：
                 // 左边留够、底部留够，滚动条那一侧留窄一点
-                Padding = new Thickness(16, 14, 8, 16),
+                Padding = LiveHelper.PluginApi.PanelAppearance.PagePadding,
                 Content = root
             };
 

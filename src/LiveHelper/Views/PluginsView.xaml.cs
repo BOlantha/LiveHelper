@@ -370,6 +370,30 @@ namespace LiveHelper.Views
                 WireWindowLifetime(win, host, view, key);
                 win.Show();
 
+                // 面板淡入（150ms）。
+                // ⚠ 只动 Opacity，不碰 Window.Opacity、不改布局尺寸 ——
+                //   这两个都会干扰拖动用的 SetWindowPos 和穿透轮询。
+                try
+                {
+                    var content = win.Content as System.Windows.FrameworkElement;
+                    if (content != null)
+                    {
+                        content.Opacity = 0;
+                        content.BeginAnimation(System.Windows.UIElement.OpacityProperty,
+                            new System.Windows.Media.Animation.DoubleAnimation
+                            {
+                                From = 0,
+                                To = 1,
+                                Duration = TimeSpan.FromMilliseconds(150),
+                                EasingFunction = new System.Windows.Media.Animation.CubicEase
+                                {
+                                    EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut
+                                }
+                            });
+                    }
+                }
+                catch { }
+
                 if (compact) AttachClickThrough(win);
 
                 // 标记「下次启动要自动开」—— 用户关掉时会清掉这个标记
