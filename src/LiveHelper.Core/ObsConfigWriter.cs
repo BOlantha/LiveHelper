@@ -76,6 +76,72 @@ namespace LiveHelper.Core
             return false;
         }
 
+        /// <summary>obs-websocket 的配置目录</summary>
+        public static string GetWebSocketConfigPath()
+        {
+            try
+            {
+                string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                if (string.IsNullOrEmpty(roaming)) return null;
+
+                string dir = Path.Combine(roaming, "obs-studio", "plugin_config", "obs-websocket");
+                return Directory.Exists(dir) ? Path.Combine(dir, "config.json") : null;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>
+        /// 检查 obs-websocket 是否已启用，没启用就打开它。
+        ///
+        /// 为什么要自动做：OBS 默认不开启 WebSocket 服务端，
+        /// 用户得去「工具 → WebSocket 服务器设置」手动勾，
+        /// 大部分人到这一步就卡住了。
+        ///
+        /// 返回 (是否已启用, 给用户看的说明)。
+        /// </summary>
+        public static (bool Enabled, string Message) EnsureWebSocketEnabled()
+        {
+            string path = GetWebSocketConfigPath();
+            if (path == null || !File.Exists(path))
+                return (false, "没找到 obs-websocket 配置（OBS 版本太旧？请手动在「工具 → WebSocket 服务器设置」里启用）");
+
+            try
+            {
+                string json = File.ReadAllText(path);
+                var node = JsonNode.Parse(json) as JsonObject;
+                if (node == null)
+                    return (false, "obs-websocket 配置格式异常，请手动启用");
+
+                bool enabled = node["server_enabled"]?.GetValue<bool>() ?? false;
+                if (enabled)
+                    return (true, "obs-websocket 已启用");
+
+                // 顺手记下端口和密码（后面连 OBS 要用）
+                node["server_enabled"] = true;
+
+                // 如果配置里没有端口，补一个默认值
+                if (node["server_port"] == null)
+                    node["server_port"] = 4455;
+
+                File.WriteAllText(path, node.ToJsonString(new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                }));
+
+                Log.Info("Obs", "已自动启用 obs-websocket（server_enabled = true）");
+
+                bool running = IsObsRunning();
+                return (true, running
+                    ? "已自动启用 OBS 的 WebSocket，但 OBS 正在运行 —— 需要重启 OBS 才生效"
+                    : "已自动启用 OBS 的 WebSocket，下次启动 OBS 即可连上");
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Obs", "启用 obs-websocket 失败: " + ex.Message);
+                return (false, "自动启用 WebSocket 失败，请手动在「工具 → WebSocket 服务器设置」里勾选启用");
+            }
+        }
+
         /// <summary>
         /// 写入推流地址 + 推流码。
         /// profile 为空时自动选第一个。
