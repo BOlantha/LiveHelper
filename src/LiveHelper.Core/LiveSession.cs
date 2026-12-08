@@ -59,6 +59,12 @@ namespace LiveHelper.Core
         /// B 站 不推退房事件，这是推断「有人走了」的唯一信号。
         /// </summary>
         public event Action WatchedChanged;
+
+        /// <summary>收到超管警告（内容有违规，还有救）</summary>
+        public event Action<LiveAlertParser.WarningInfo> LiveWarning;
+
+        /// <summary>直播间被封禁或切断（推流已失去意义）</summary>
+        public event Action<LiveAlertParser.BlockInfo> LiveBlocked;
         public event Action<bool, string> ConnectionChanged;
 
         /// <summary>成功连上直播间（参数为真实房间号），断开重连也会触发</summary>
@@ -364,6 +370,11 @@ namespace LiveHelper.Core
             // 统计收到的 cmd 类型，排查「某种消息收不到」用
             TrackCmd(json);
 
+            // ⚠ 最先检查「警告 / 封禁」—— 这是直播事故，优先级高于一切。
+            //   放在最前面是因为这两类消息一旦出现就该立刻通知，
+            //   哪怕下面的普通解析失败也不能漏掉。
+            CheckLiveAlert(json);
+
             var parsed = MessageParser.Parse(json);
             if (parsed == null)
             {
@@ -454,6 +465,71 @@ namespace LiveHelper.Core
                 IsLive = parsed.LiveStatusChanged.Value;
 
                 LiveStatusChanged?.Invoke(parsed.LiveStatusChanged.Value);
+            }
+        }
+
+        // ── 直播事故告警 ────────────────────────
+
+        /// <summary>警告去重：同一条内容 30 秒内只通知一次，避免刷屏</summary>
+        private readonly System.Collections.Generic.Dictionary<string, DateTime> _recentAlerts = new();
+
+        /// <summary>已经报过封禁就不再重复报</summary>
+        private bool _blockNotified;
+
+        /// <summary>
+        /// 检查这条消息是不是「超管警告」或「直播间封禁」，是就发系统通知。
+        ///
+        /// 这两件事的意义：
+        ///   · 警告：还有救，赶紧改内容
+        ///   · 封禁/切断：推流已经没意义了，继续推是白费电
+        ///
+        /// 通知走托盘气泡，不弹窗、不抢焦点 —— 用户可能在玩游戏。
+        /// </summary>
+        private void CheckLiveAlert(string json)
+        {
+            try
+            {
+                var (warn, block) = LiveAlertParser.Detect(json);
+
+                if (warn != null)
+                {
+                    string key = "w:" + warn.Text;
+                    var now = DateTime.Now;
+
+                    // 30 秒内同样内容不重复报
+                    if (_recentAlerts.TryGetValue(key, out var last) &&
+                        (now - last).TotalSeconds < 30)
+                        return;
+
+                    _recentAlerts[key] = now;
+
+                    // 清理过期记录，别让字典无限长
+                    if (_recentAlerts.Count > 50)
+                    {
+                        var dead = new System.Collections.Generic.List<string>();
+                        foreach (var kv in _recentAlerts)
+                            if ((now - kv.Value).TotalSeconds > 300) dead.Add(kv.Key);
+                        foreach (var k in dead) _recentAlerts.Remove(k);
+                    }
+
+                    Log.Warn("Alert", $"收到超管警告: {warn.Text}" +
+                        (string.IsNullOrEmpty(warn.Detail) ? "" : " / " + warn.Detail));
+
+                    LiveWarning?.Invoke(warn);
+                }
+
+                if (block != null && !_blockNotified)
+                {
+                    _blockNotified = true;
+
+                    Log.Error("Alert", $"直播间{(block.Kind == "cut" ? "被切断" : "被封禁")}: {block.Reason}");
+
+                    LiveBlocked?.Invoke(block);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Ignore("Alert", "检查直播事故消息", ex);
             }
         }
 

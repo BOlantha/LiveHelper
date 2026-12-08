@@ -57,6 +57,27 @@ namespace LiveHelper
             Session = new LiveSession(ConfigService);
             Log.Info("UI", "LiveSession 已创建");
 
+            // 直播事故通知：超管警告 / 直播间封禁
+            // 走托盘气泡，不弹窗 —— 用户可能在玩游戏，弹窗会打断
+            Session.LiveWarning += warn => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    Services.Notifier.ShowWarning(warn.Text, warn.Detail);
+                }
+                catch (Exception ex) { Log.Ignore("UI", "显示超管警告通知", ex); }
+            }));
+
+            Session.LiveBlocked += block => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    Services.Notifier.ShowBlocked(block.Reason, block.Kind);
+                }
+                catch (Exception ex) { Log.Ignore("UI", "显示封禁通知", ex); }
+            }));
+
+
             _connectionHandler = (ok, msg) => Dispatcher.Invoke(() => OnConnectionChanged(ok, msg));
             Session.ConnectionChanged += _connectionHandler;
 
