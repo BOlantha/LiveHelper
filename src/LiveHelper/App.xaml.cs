@@ -152,6 +152,9 @@ namespace LiveHelper
                 _tray.ContextMenuStrip = menu;
                 _tray.DoubleClick += (s, e) => ShowMainWindow();
 
+                // 让 Notifier 能用托盘发气泡通知（超管警告 / 直播间封禁）
+                LiveHelper.Services.Notifier.Tray = _tray;
+
                 Log.Info("App", "托盘图标已创建（程序在后台，不占用前台）");
             }
             catch (Exception ex)
