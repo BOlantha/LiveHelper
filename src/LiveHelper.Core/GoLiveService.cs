@@ -101,10 +101,28 @@ namespace LiveHelper.Core
                 {
                     // 本机：先确认 OBS 有没有开 WebSocket
                     var (_, _, enabled) = ObsWebSocket.ReadConfig();
+
                     if (!enabled)
                     {
-                        Log.Warn("GoLive", "OBS WebSocket 未启用，无法自动推流");
-                        return false;
+                        // 没开就自动打开 —— 用户不用去 OBS 里翻「工具 → WebSocket 服务器设置」。
+                        // 改完配置 OBS 若正在运行需要重启才生效，这里如实告诉用户。
+                        var ws = ObsConfigWriter.EnsureWebSocketEnabled();
+
+                        if (!ws.Enabled)
+                        {
+                            Log.Warn("GoLive", "自动启用 OBS WebSocket 失败: " + ws.Message);
+                            return false;
+                        }
+
+                        Log.Info("GoLive", "已启用 OBS WebSocket: " + ws.Message);
+
+                        // 尝试再读一次（如果 OBS 没在运行，配置已经改好，下次启动就生效）
+                        var (_, _, nowEnabled) = ObsWebSocket.ReadConfig();
+                        if (!nowEnabled)
+                        {
+                            Log.Warn("GoLive", "WebSocket 配置已改但尚未生效（OBS 需重启）");
+                            return false;
+                        }
                     }
 
                     _obs = await ObsWebSocket.ConnectAsync();

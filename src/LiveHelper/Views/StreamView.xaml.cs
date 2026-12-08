@@ -726,6 +726,51 @@ namespace LiveHelper.Views
         /// ⚠ 重要：OBS 单纯推流并不会让 B 站开播，
         ///    必须先调 startLive 拿到带 live_key 的推流码才行。
         /// </summary>
+        /// <summary>
+        /// 把推流码写进 OBS 配置文件，返回一句给用户看的提示。
+        ///
+        /// 用途：OBS 的 WebSocket 没开（或者没装 obs-websocket）时没法用 API 推送。
+        /// 这时候直接把配置写进去，用户打开 OBS 点「开始推流」就行 ——
+        /// 不用手动复制那串带 &amp; 和 ? 的推流码，那个极容易漏字符。
+        ///
+        /// 用户要求：不再单独提供「写入 OBS」按钮，开播时自动做掉。
+        /// </summary>
+        private string TryWriteToObs(string server, string key)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(server) || string.IsNullOrWhiteSpace(key))
+                    return "推流码为空，请手动复制";
+
+                bool running = LiveHelper.Core.ObsConfigWriter.IsObsRunning();
+
+                // ① 先确保 WebSocket 是开的 —— 这是「下次能自动推流」的前提
+                var ws = LiveHelper.Core.ObsConfigWriter.EnsureWebSocketEnabled();
+
+                // ② 再把推流码写进配置档
+                var r = LiveHelper.Core.ObsConfigWriter.Write(server, key);
+
+                if (r.Ok)
+                {
+                    Log.Info("UI", $"推流码已写入 OBS 配置档「{r.ProfileUsed}」（OBS 运行中={running}）");
+
+                    string tail = running
+                        ? "重启 OBS 后生效"
+                        : "打开 OBS 点「开始推流」即可";
+
+                    return $"推流码已写入 OBS（配置档 {r.ProfileUsed}），{tail}。" + ws.Message;
+                }
+
+                Log.Warn("UI", "写入 OBS 失败: " + r.Message);
+                return "请手动复制推流码（写入 OBS 失败：" + r.Message + "）";
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("UI", "写入 OBS 异常: " + ex.Message);
+                return "请手动复制推流码";
+            }
+        }
+
         private async Task<bool> TryStartLiveAsync()
         {
             var mw = MainWindow.Instance;
@@ -998,11 +1043,24 @@ namespace LiveHelper.Views
                 StreamStatusCard.Visibility = Visibility.Visible;
 
                 if (res.ObsStarted)
+                {
                     SetStatus("已开播，OBS 正在推流", false);
+                }
                 else if (!res.ObsConnected)
-                    SetStatus("已开播。OBS 未连上（需在 OBS 里开启 WebSocket），请点「写入 OBS」后手动推流", true);
+                {
+                    // OBS 没连上（多半是 WebSocket 没开）。
+                    // 直接把推流码写进 OBS 配置文件，用户打开 OBS 点「开始推流」即可 ——
+                    // 不用手动复制那串带 & 和 ? 的推流码。
+                    string hint = TryWriteToObs(res.StreamAddress, res.StreamKey);
+
+                    SetStatus("已开播。OBS 未连上 WebSocket，" + hint, true);
+                }
                 else
-                    SetStatus("已开播，但自动推流失败，请到 OBS 手动点开始推流", true);
+                {
+                    // 连上了但 StartStream 失败，也顺手写进配置兜底
+                    TryWriteToObs(res.StreamAddress, res.StreamKey);
+                    SetStatus("已开播，但自动推流失败，已把推流码写入 OBS，请手动点开始推流", true);
+                }
             }
             catch (Exception ex)
             {
