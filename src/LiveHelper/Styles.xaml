@@ -402,21 +402,29 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="hit" Background="Transparent"
-                            Padding="{TemplateBinding Padding}"
-                            Focusable="False">
-                        <Grid>
-                            <!-- 悬停时的淡背景，让「能不能点」看得出来 -->
-                            <Border x:Name="hoverBg" Background="{DynamicResource BorderBrush}"
-                                    Opacity="0" CornerRadius="6" Margin="2,7,2,7"/>
+                    <!--
+                        ⚠ 内边距放在 ContentPresenter 上，不放 Border 上。
 
-                            <ContentPresenter VerticalAlignment="Center"
+                        放 Border 上的话，Border 被 padding 撑大、Grid 反而变小，
+                        悬停背景画在 Grid 里就会比按钮实际区域小一圈 ——
+                        文字比背景还宽，看着很怪。
+
+                        现在 hoverBg 铺满整个按钮区域，和真实占位严格一致。
+                    -->
+                    <Border x:Name="hit" Background="Transparent" Focusable="False">
+                        <Grid>
+                            <!-- 悬停背景：铺满，和按钮占用区域完全一致 -->
+                            <Border x:Name="hoverBg" Background="{DynamicResource BorderBrush}"
+                                    Opacity="0" CornerRadius="6"/>
+
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              VerticalAlignment="Center"
                                               HorizontalAlignment="Center"
                                               TextBlock.FontSize="{TemplateBinding FontSize}"/>
 
-                            <!-- 选中下划线：两端内缩 4px、圆角，不贴死按钮边缘 -->
+                            <!-- 选中下划线：和按钮同宽，圆角收尾 -->
                             <Border x:Name="underline" Height="2" CornerRadius="1"
-                                    VerticalAlignment="Bottom" Margin="4,0,4,0"
+                                    VerticalAlignment="Bottom"
                                     Background="Transparent"/>
                         </Grid>
                     </Border>
