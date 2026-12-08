@@ -145,6 +145,13 @@ namespace LiveHelper
 
                 menu.Items.Add(new WinForms.ToolStripSeparator());
 
+                // 自检：确认通知和声音都正常（B 站真发警告前先验一下）
+                var testItem = new WinForms.ToolStripMenuItem("测试通知（弹一条警告）");
+                testItem.Click += (s, e) => LiveHelper.Services.Notifier.Test();
+                menu.Items.Add(testItem);
+
+                menu.Items.Add(new WinForms.ToolStripSeparator());
+
                 var exitItem = new WinForms.ToolStripMenuItem("退出");
                 exitItem.Click += (s, e) => ExitApp();
                 menu.Items.Add(exitItem);
