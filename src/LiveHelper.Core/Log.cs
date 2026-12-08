@@ -54,6 +54,30 @@ namespace LiveHelper.Core
         public static void Error(string module, string msg, Exception ex)
             => Write(LogLevel.Error, module, msg + (ex == null ? "" : " | " + ex));
 
+        /// <summary>
+        /// 记录「被忽略的异常」。
+        ///
+        /// 很多地方用 catch { } 兜底：UI 细节出错不该让整个程序崩。
+        /// 但完全不留痕迹的话，功能坏了根本查不出来。
+        ///
+        /// 这里统一走 Debug 级别：
+        ///   · 正常用（Info 级别）→ 什么都不写，日志保持干净
+        ///   · 排查问题（切 Debug）→ 全部浮现，一眼看到哪儿出了问题
+        ///
+        /// 用法：catch (Exception ex) { Log.Ignore("模块", "在做什么", ex); }
+        /// </summary>
+        public static void Ignore(string module, string doing, Exception ex = null)
+        {
+            if (MinLevel > LogLevel.Debug) return;   // 没开 Debug 就直接返回，零开销
+
+            try
+            {
+                Write(LogLevel.Debug, module,
+                    "[已忽略] " + doing + (ex == null ? "" : " | " + ex.Message));
+            }
+            catch { }
+        }
+
         private static void Write(LogLevel level, string module, string msg)
         {
             if (level < _minLevel) return;

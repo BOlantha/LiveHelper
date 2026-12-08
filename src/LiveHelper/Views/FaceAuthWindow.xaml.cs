@@ -22,7 +22,6 @@ namespace LiveHelper.Views
     {
         private readonly string _qrContent;
         private readonly Func<Task<bool>> _onRetry;
-        private CancellationTokenSource _cts;
         private bool _checking;
 
         /// <param name="qrContent">data.qr 里的认证地址</param>
@@ -170,7 +169,8 @@ namespace LiveHelper.Views
 
         private void OnClosed(object sender, EventArgs e)
         {
-            try { _cts?.Cancel(); } catch { }
+            // 窗口关掉就不再轮询认证状态，避免后台还在跑
+            _checking = false;
         }
     }
 }
