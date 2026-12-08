@@ -8,6 +8,7 @@ obj/
 # 用户数据 / 日志
 logs/
 *.log
+config.json
 
 # 临时脚本
 _*.ps1
@@ -15,8 +16,13 @@ _*.bat
 
 # IDE
 .vs/
+.idea/
 *.user
 *.suo
+
+# 系统
+Thumbs.db
+.DS_Store
 
 # 备份
 sdk_backup_*/
