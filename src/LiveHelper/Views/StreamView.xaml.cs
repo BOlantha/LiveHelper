@@ -494,11 +494,8 @@ namespace LiveHelper.Views
                 return;
             }
 
-            AreaSearchBox.Text = "";       // 清空关键词 → 显示全部
-            var all = _allAreaItems.Take(400).ToList();
-            AreaList.ItemsSource = all;
-            AreaHint.Text = $"共 {_allAreaItems.Count(a => !a.IsHeader)} 个分区，输入关键词可以快速找";
-            AreaPopup.IsOpen = true;
+            // 和倒三角走同一套逻辑，避免两处各写一份
+            ShowAllAreas();
             AreaList.SelectedIndex = -1;
         }
 
@@ -513,7 +510,7 @@ namespace LiveHelper.Views
             }
 
             // 框里已经有分区名（选中状态）：全选，直接打字就能替换，
-            // 不用先手动删干净。但不自动弹列表 —— 那会和「展开」按钮打架。
+            // 不用先手动删干净。但不自动弹列表 —— 想选别的点右边箭头。
             if (!string.IsNullOrWhiteSpace(AreaSearchBox.Text))
             {
                 AreaSearchBox.SelectAll();
@@ -521,12 +518,45 @@ namespace LiveHelper.Views
             }
 
             // 输入框为空时，聚焦即展开全部
-            if (string.IsNullOrWhiteSpace(AreaSearchBox.Text))
+            ShowAllAreas();
+        }
+
+        /// <summary>倒三角：点了就展开全部分区</summary>
+        private void AreaArrow_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+
+            if (_allAreaItems.Count == 0)
             {
-                var all = _allAreaItems.Take(400).ToList();
-                AreaList.ItemsSource = all;
+                _ = LoadAreasAsync();
+                return;
+            }
+
+            ShowAllAreas();
+        }
+
+        /// <summary>展开全部分区列表（清掉搜索词，否则列表还是过滤后的）</summary>
+        private void ShowAllAreas()
+        {
+            try
+            {
+                // 清掉输入框 —— 否则会走 TextChanged 的过滤分支，
+                // 弹出的还是筛选后的结果。清空时用标记挡住，别触发搜索。
+                _suppressAreaSearch = true;
+                try { AreaSearchBox.Text = ""; }
+                finally { _suppressAreaSearch = false; }
+
+                AreaPlaceholder.Visibility = Visibility.Visible;
+
+                AreaList.ItemsSource = _allAreaItems.Take(400).ToList();
                 AreaHint.Text = $"共 {_allAreaItems.Count(a => !a.IsHeader)} 个分区，输入关键词可以快速找";
+
+                AreaPopup.IsOpen = false;   // 先关再开，强制重新布局
                 AreaPopup.IsOpen = true;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("UI", "展开分区列表失败: " + ex.Message);
             }
         }
 

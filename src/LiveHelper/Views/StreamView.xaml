@@ -56,11 +56,23 @@
                                        FontSize="13"
                                        Foreground="{DynamicResource SubTextBrush}"/>
 
-                            <!-- 展开箭头 -->
-                            <TextBlock Text="▾" IsHitTestVisible="False"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center"
-                                       Margin="0,0,10,0" FontSize="12"
-                                       Foreground="{DynamicResource SubTextBrush}"/>
+                            <!-- 展开箭头：独立点击区，点了就弹列表。
+                                 ⚠ 不能用 IsHitTestVisible=False —— 那样点击会落到
+                                   下面的 TextBox 上，而 TextBox 拿到焦点后只会全选文字，
+                                   不会弹层，看起来就是「倒三角点了没反应」。
+                                 宽度给到 36，留足点击容错。 -->
+                            <Border x:Name="AreaArrowHit"
+                                    HorizontalAlignment="Right"
+                                    Width="36" Background="#01FFFFFF"
+                                    Cursor="Hand"
+                                    ToolTip="展开分区列表"
+                                    PreviewMouseLeftButtonDown="AreaArrow_Click">
+                                <TextBlock Text="▾" IsHitTestVisible="False"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Margin="0,0,6,0"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource SubTextBrush}"/>
+                            </Border>
                         </Grid>
 
                         <Button Grid.Column="1" x:Name="AreaDropBtn" Content="展开"
