@@ -41,12 +41,58 @@ namespace LiveHelper.Services
 
                 Tray.ShowBalloonTip(timeout, title, text ?? "", kind);
 
+                // ⚠ 托盘气泡的提示音由 Windows 决定，很多人关掉了「通知声音」，
+                //   或者系统设置里气泡本来就不出声。
+                //   这里是「直播事故」通知，没声音等于没提醒 —— 主动播一次。
+                PlayAlertSound(kind);
+
                 Core.Log.Info("Notify", $"[{kind}] {title}: {text}");
             }
             catch (Exception ex)
             {
                 Core.Log.Ignore("Notify", "弹托盘通知", ex);
             }
+        }
+
+        /// <summary>
+        /// 主动播放系统提示音。
+        ///
+        /// 用 SystemSounds 而不是 WAV 文件：不依赖任何资源，走系统声音方案，
+        /// 用户把系统音关了自然就没声（这是他的选择，不该硬绕）。
+        ///
+        /// ⚠ 必须在 UI 线程外播放或异步播放，否则会卡住界面几百毫秒。
+        /// </summary>
+        private static void PlayAlertSound(ToolTipIcon kind)
+        {
+            try
+            {
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    try
+                    {
+                        switch (kind)
+                        {
+                            case ToolTipIcon.Error:
+                                // 封禁：用「严重停止」那种连续音，更急
+                                System.Media.SystemSounds.Hand.Play();
+                                System.Threading.Thread.Sleep(320);
+                                System.Media.SystemSounds.Hand.Play();
+                                break;
+
+                            case ToolTipIcon.Warning:
+                                // 警告：标准警示音
+                                System.Media.SystemSounds.Exclamation.Play();
+                                break;
+
+                            default:
+                                System.Media.SystemSounds.Asterisk.Play();
+                                break;
+                        }
+                    }
+                    catch (Exception ex) { Core.Log.Ignore("Notify", "播放提示音", ex); }
+                });
+            }
+            catch (Exception ex) { Core.Log.Ignore("Notify", "调度提示音", ex); }
         }
 
         /// <summary>超管警告</summary>
@@ -68,5 +114,15 @@ namespace LiveHelper.Services
                 (reason ?? "") + "\n推流已失去意义，请到 B 站后台查看处理",
                 ToolTipIcon.Error);
         }
+
+        /// <summary>
+        /// 自检：弹一条警告样式通知（含声音）。
+        /// 从托盘菜单「测试通知」调用，确认通知和声音都正常。
+        /// </summary>
+        public static void Test()
+        {
+            ShowWarning("你的直播间画面疑似包含违规内容", "测试用，非真实警告");
+        }
+
     }
 }
