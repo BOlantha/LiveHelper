@@ -1019,6 +1019,15 @@ private sealed class DragState
     private async Task WatchStateAsync()
     {
         bool full = IsFullscreenSafe();
+
+        // 诊断：全屏状态变化时打日志
+        if (full != _wasFullscreen)
+        {
+            _plugin.Context?.Log($"[全屏诊断] 状态变化: {_wasFullscreen} -> {full}，" +
+                $"timer={_timer.IsEnabled} watch={_watchTimer.IsEnabled} " +
+                $"fetching={_fetching} pinned={_pinned}");
+        }
+
         if (_wasFullscreen && !full)
         {
             _plugin.Context?.Log("退出全屏，补刷观众列表");
@@ -1031,6 +1040,13 @@ private sealed class DragState
     {
         if (_fetching || (!_pinned && _plugin.Config.PauseOnFullscreen && IsFullscreenSafe()))
         {
+            // 诊断：为什么被拦截
+            if (!_fetching)
+            {
+                _plugin.Context?.Log($"[刷新诊断] 跳过: fetching={_fetching} " +
+                    $"pinned={_pinned} pause={_plugin.Config.PauseOnFullscreen} " +
+                    $"fullscreen={IsFullscreenSafe()}");
+            }
             return;
         }
         IPluginContext context = _plugin.Context;

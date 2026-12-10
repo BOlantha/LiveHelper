@@ -19,6 +19,13 @@ namespace LiveHelper
         /// <summary>配置（启动时读，决定窗口怎么开）</summary>
         private static LiveHelper.Core.AppConfig _cfg;
 
+        /// <summary>
+        /// 全局的配置服务实例。
+        /// ⚠ 保存配置必须用这个，不能用 new ConfigService() ——
+        ///   新建实例里的 Current 是空配置，保存会把原配置覆盖掉。
+        /// </summary>
+        private static LiveHelper.Core.ConfigService _configService;
+
         public App()
         {
             DispatcherUnhandledException += OnDispatcherException;
@@ -39,6 +46,7 @@ namespace LiveHelper
                 var svc = new ConfigService();
                 svc.Load();
                 _cfg = svc.Current;
+                _configService = svc;      // 留着后面保存用
             }
             catch (Exception ex)
             {
@@ -163,8 +171,24 @@ namespace LiveHelper
                     _cfg.DisclaimerAccepted = true;
                     _cfg.DisclaimerVersion = AppVersion.Number;
 
-                    try { new ConfigService().Save(); }
-                    catch (Exception ex) { Log.Ignore("App", "保存免责声明同意状态", ex); }
+                    // ⚠ 必须用主窗口那个 ConfigService 实例来保存。
+                    //   原来写的是 new ConfigService().Save() ——
+                    //   新建的实例里 Current 是全新的空 AppConfig，
+                    //   保存时把我们的修改整个覆盖掉了，
+                    //   结果每次启动都还要求重新同意。
+                    try
+                    {
+                        if (_configService != null)
+                        {
+                            _configService.Save();
+                            Log.Info("App", "免责声明同意状态已保存");
+                        }
+                        else
+                        {
+                            Log.Warn("App", "拿不到 ConfigService，同意状态没法保存");
+                        }
+                    }
+                    catch (Exception ex) { Log.Warn("App", "保存免责声明同意状态失败: " + ex.Message); }
                 }
 
                 Log.Info("App", $"用户已同意免责声明（v{AppVersion.Number}）");
