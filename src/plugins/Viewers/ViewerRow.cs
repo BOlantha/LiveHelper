@@ -32,6 +32,9 @@ public sealed class ViewerRow : INotifyPropertyChanged
 
     private int _guardLevel;
 
+    /// <summary>财富等级（B 站用户等级），0 = 未知</summary>
+    private int _wealthLevel;
+
     private int _medalColor;
 
     private int _medalColorStart;
@@ -132,6 +135,16 @@ public sealed class ViewerRow : INotifyPropertyChanged
     public int MedalLevel => _medalLevel;
 
     public int GuardLevel => _guardLevel;
+
+    /// <summary>用户等级（B 站「财富等级」）</summary>
+    public int WealthLevel => _wealthLevel;
+
+    /// <summary>显示用的等级文本，0 级不显示</summary>
+    public string LevelText => _wealthLevel > 0 ? $"Lv{_wealthLevel}" : "";
+
+    /// <summary>等级文本是否可见（有等级才占位）</summary>
+    public System.Windows.Visibility LevelVisibility
+        => _wealthLevel > 0 ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
 
     public Brush MedalBackground
     {
@@ -264,7 +277,7 @@ public sealed class ViewerRow : INotifyPropertyChanged
         }
     }
 
-    public void Apply(string name, string face, string medalName, int medalLevel, int guardLevel, long? score, int medalColor = 0, int medalColorStart = 0, int medalColorEnd = 0, int medalBorder = 0)
+    public void Apply(string name, string face, string medalName, int medalLevel, int guardLevel, long? score, int medalColor = 0, int medalColorStart = 0, int medalColorEnd = 0, int medalBorder = 0, int wealthLevel = 0)
     {
         LastSeen = DateTime.Now;
         if (!string.IsNullOrWhiteSpace(name))
@@ -279,6 +292,14 @@ public sealed class ViewerRow : INotifyPropertyChanged
         if (guardLevel >= 1 && guardLevel <= 3)
         {
             _guardLevel = guardLevel;
+        }
+
+        if (wealthLevel != _wealthLevel)
+        {
+            _wealthLevel = wealthLevel;
+            Raise("WealthLevel");
+            Raise("LevelText");
+            Raise("LevelVisibility");
         }
         UpdateMedal(medalColor, medalColorStart, medalColorEnd, medalBorder);
         Score = score.GetValueOrDefault();

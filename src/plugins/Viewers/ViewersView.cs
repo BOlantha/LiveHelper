@@ -406,6 +406,9 @@ private sealed class DragState
         };
         _timer.Tick += async delegate
         {
+            _plugin.Context?.Log($"[定时器] 刷新触发 fetching={_fetching} " +
+                $"timer={_timer.IsEnabled} embedded={_embedded} " +
+                $"visible={IsVisible} loaded={IsLoaded}");
             await RefreshAsync();
         };
         _debounce = new DispatcherTimer
@@ -1019,18 +1022,55 @@ private sealed class DragState
     private async Task WatchStateAsync()
     {
         bool full = IsFullscreenSafe();
+
+        if (full != _wasFullscreen)
+        {
+            _plugin.Context?.Log($"[全屏] {(_wasFullscreen ? "退出" : "进入")}全屏 " +
+                $"timer={_timer?.IsEnabled} watch={_watchTimer?.IsEnabled} fetching={_fetching}");
+
+            // 额外保险：进入全屏时不清 _fetching（正在跑的请求让它跑完），
+            // 但退出全屏时一定要清（可能卡死了）。
+            if (!full)
+            {
+                _fetching = false;
+            }
+        }
+
         if (_wasFullscreen && !full)
         {
-            _plugin.Context?.Log("退出全屏，补刷观众列表");
-            await RefreshAsync();
+            _plugin.Context?.Log("退出全屏 → 恢复刷新和计时器");
+
+            // 1) 立刻恢复计时器（全屏期间可能被外部逻辑停掉了）
+            try
+            {
+                if (_timer != null && !_timer.IsEnabled)
+                {
+                    _timer.Start();
+                    _plugin.Context?.Log("[全屏] 计时器已重启");
+                }
+            }
+            catch (Exception ex) { _plugin.Context?.LogIgnore("重启计时器", ex); }
+
+            // 2) 清掉可能卡住的 _fetching 标志 ——
+            //    全屏期间有一次请求如果抛异常没走到 finally，
+            //    这个标志会一直是 true，之后所有刷新都被拦截。
+            _fetching = false;
+
+            // 3) 立刻刷一次，不等下一个周期
+            await RefreshAsync(force: true);
         }
         _wasFullscreen = full;
     }
 
-    private async Task RefreshAsync()
+    private async Task RefreshAsync(bool force = false)
     {
-        if (_fetching || (!_pinned && _plugin.Config.PauseOnFullscreen && IsFullscreenSafe()))
+        // force=true：退出全屏后强制刷一次，跳过「全屏暂停」判断。
+        // 否则刚退出全屏时检测器可能还没反应过来，又被自己拦掉。
+        if (!force && (_fetching || (!_pinned && _plugin.Config.PauseOnFullscreen && IsFullscreenSafe())))
         {
+            _plugin.Context?.Log($"[定时器] 刷新被拦截: fetching={_fetching} " +
+                $"pinned={_pinned} pauseCfg={_plugin.Config.PauseOnFullscreen} " +
+                $"fullscreen={IsFullscreenSafe()}");
             return;
         }
         IPluginContext context = _plugin.Context;
@@ -1141,7 +1181,7 @@ private sealed class DragState
                     _seen.Remove(item.Uid);
                 }
             }
-            value.Apply(item.Name, item.Face, item.MedalName, item.MedalLevel, item.GuardLevel, item.Score, item.MedalColor, item.MedalColorStart, item.MedalColorEnd, item.MedalBorderColor);
+            value.Apply(item.Name, item.Face, item.MedalName, item.MedalLevel, item.GuardLevel, item.Score, item.MedalColor, item.MedalColorStart, item.MedalColorEnd, item.MedalBorderColor, item.WealthLevel);
             value.SetRank(item.Rank);
             dictionary[item.Uid] = value;
         }
@@ -1704,22 +1744,23 @@ private sealed class DragState
              Fill='{Binding AvatarBrush}'
              Visibility='__AVATARVIS__'/>
 
-    <!-- 昵称 + 粉丝牌：横向排列，超出部分截断 -->
-    <DockPanel Grid.Column='2' Margin='8,0,4,0' VerticalAlignment='Center'
-               LastChildFill='False'>
-      <Border DockPanel.Dock='Left'
-              Background='{Binding MedalBackground}'
-              BorderBrush='{Binding MedalBorder}'
-              BorderThickness='1' CornerRadius='3'
-              Padding='4,0,4,0' Margin='0,0,6,0'
-              VerticalAlignment='Center'
-              Visibility='{Binding MedalVisibility}'>
-        <TextBlock Text='{Binding MedalBadgeText}' FontSize='9' Foreground='White'/>
-      </Border>
+    <!-- 昵称在上，粉丝牌和等级在下 -->
+    <StackPanel Grid.Column='2' Margin='8,0,4,0' VerticalAlignment='Center'>
       <TextBlock Text='{Binding Name}' FontSize='13' Foreground='__TEXT__'
-                 VerticalAlignment='Center'
                  TextTrimming='CharacterEllipsis' TextWrapping='NoWrap'/>
-    </DockPanel>
+      <StackPanel Orientation='Horizontal' Margin='0,3,0,0'
+                  Visibility='{Binding MedalVisibility}'>
+        <Border Background='{Binding MedalBackground}'
+                BorderBrush='{Binding MedalBorder}'
+                BorderThickness='1' CornerRadius='3'
+                Padding='4,0,4,1' Margin='0,0,4,0'
+                VerticalAlignment='Center'>
+          <TextBlock Text='{Binding MedalBadgeText}' FontSize='9' Foreground='White'/>
+        </Border>
+        <TextBlock Text='{Binding LevelText}' FontSize='10' Foreground='__SUB__'
+                   VerticalAlignment='Center'/>
+      </StackPanel>
+    </StackPanel>
 
     <!-- 贡献值 -->
     <TextBlock Grid.Column='3' Text='{Binding ScoreText}' FontSize='11'
@@ -1736,7 +1777,7 @@ private sealed class DragState
             // 头像开关：关掉时把尺寸和可见性一起改，
             // 只改 Visibility 会留下 22px 的空白列
             bool showAvatar = _plugin.Config.ShowAvatar;
-            string avSize = showAvatar ? "22" : "0";
+            string avSize = showAvatar ? "32" : "0";
             string avVis = showAvatar ? "Visible" : "Collapsed";
             string avCol = showAvatar ? "Auto" : "0";
 
