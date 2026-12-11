@@ -406,9 +406,6 @@ private sealed class DragState
         };
         _timer.Tick += async delegate
         {
-            _plugin.Context?.Log($"[定时器#{GetHashCode():X4}] 触发 fetching={_fetching} " +
-                $"timer={_timer.IsEnabled} embedded={_embedded} " +
-                $"visible={IsVisible} loaded={IsLoaded} win={Window.GetWindow(this) != null}");
             await RefreshAsync();
         };
         _debounce = new DispatcherTimer
@@ -1023,17 +1020,10 @@ private sealed class DragState
     {
         bool full = IsFullscreenSafe();
 
-        if (full != _wasFullscreen)
+        // 退出全屏时清掉可能卡住的标志
+        if (full != _wasFullscreen && !full)
         {
-            _plugin.Context?.Log($"[全屏] {(_wasFullscreen ? "退出" : "进入")}全屏 " +
-                $"timer={_timer?.IsEnabled} watch={_watchTimer?.IsEnabled} fetching={_fetching}");
-
-            // 额外保险：进入全屏时不清 _fetching（正在跑的请求让它跑完），
-            // 但退出全屏时一定要清（可能卡死了）。
-            if (!full)
-            {
-                _fetching = false;
-            }
+            _fetching = false;
         }
 
         if (_wasFullscreen && !full)
@@ -1046,7 +1036,6 @@ private sealed class DragState
                 if (_timer != null && !_timer.IsEnabled)
                 {
                     _timer.Start();
-                    _plugin.Context?.Log("[全屏] 计时器已重启");
                 }
             }
             catch (Exception ex) { _plugin.Context?.LogIgnore("重启计时器", ex); }
@@ -1068,9 +1057,6 @@ private sealed class DragState
         // 否则刚退出全屏时检测器可能还没反应过来，又被自己拦掉。
         if (!force && (_fetching || (!_pinned && _plugin.Config.PauseOnFullscreen && IsFullscreenSafe())))
         {
-            _plugin.Context?.Log($"[定时器] 刷新被拦截: fetching={_fetching} " +
-                $"pinned={_pinned} pauseCfg={_plugin.Config.PauseOnFullscreen} " +
-                $"fullscreen={IsFullscreenSafe()}");
             return;
         }
         IPluginContext context = _plugin.Context;
@@ -1140,17 +1126,7 @@ private sealed class DragState
     {
         if (list == null)
         {
-            _plugin.Context?.Log("[观众] ApplyRank: null");
             return;
-        }
-
-        if (list.Count > 0)
-        {
-            var sb = new System.Text.StringBuilder();
-            sb.Append($"[观众] ApplyRank 收到 {list.Count} 条, selfUid={_selfUid}: ");
-            foreach (var it in list.Take(3))
-                sb.Append($"(uid={it.Uid} name='{it.Name}') ");
-            _plugin.Context?.Log(sb.ToString());
         }
 
         var dictionary = new Dictionary<long, ViewerRow>();
@@ -1159,8 +1135,6 @@ private sealed class DragState
         {
             if (item.Uid <= 0 || string.IsNullOrWhiteSpace(item.Name) || item.Uid == _selfUid)
             {
-                _plugin.Context?.Log($"[观众] 过滤掉 uid={item.Uid} name='{item.Name}' " +
-                    $"(uid<=0:{item.Uid <= 0} name空:{string.IsNullOrWhiteSpace(item.Name)} 是自己:{item.Uid == _selfUid})");
                 continue;
             }
 
@@ -1211,12 +1185,6 @@ private sealed class DragState
 
         SyncRows(list);
         _emptyHint.Visibility = ((list.Count != 0) ? Visibility.Collapsed : Visibility.Visible);
-
-        _plugin.Context?.Log($"[观众] Rebuild: _seen={_seen.Count} list={list.Count} _rows={_rows.Count} " +
-            $"emptyHint={_emptyHint.Visibility} listItems={_list.Items.Count} " +
-            $"listH={_list.ActualHeight:F0} listW={_list.ActualWidth:F0} " +
-            $"selfH={ActualHeight:F0} selfW={ActualWidth:F0} " +
-            $"vis={Visibility} listVis={_list.Visibility}");
     }
 
     private void SyncRows(List<ViewerRow> sorted)

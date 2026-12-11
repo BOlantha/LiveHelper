@@ -1,7 +1,7 @@
 {
   "id": "viewers",
   "name": "在线观众",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "",
   "description": "显示当前在线观众的头像、昵称、粉丝牌和贡献值",
   "entry": "Viewers.ViewerPlugin",
