@@ -182,6 +182,15 @@ public sealed class ViewerRow : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// 粉丝牌是否可见（直接给 XAML 绑定用）。
+    ///
+    /// 用 Visibility 而不是 bool + 转换器，是因为模板现在由 XAML 字符串构造，
+    /// 引用不到代码里的转换器实例 —— 与其往资源里塞对象，不如直接在模型上暴露。
+    /// </summary>
+    public System.Windows.Visibility MedalVisibility
+        => HasMedal ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+
     public event PropertyChangedEventHandler PropertyChanged;
 
     private (int start, int end) MedalGradientColors()
@@ -226,6 +235,7 @@ public sealed class ViewerRow : INotifyPropertyChanged
             Raise("MedalBorder");
             Raise("MedalBadgeText");
             Raise("HasMedal");
+            Raise("MedalVisibility");
         }
     }
 

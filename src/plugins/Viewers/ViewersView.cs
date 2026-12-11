@@ -1100,15 +1100,30 @@ private sealed class DragState
     {
         if (list == null)
         {
+            _plugin.Context?.Log("[观众] ApplyRank: null");
             return;
         }
-        Dictionary<long, ViewerRow> dictionary = new Dictionary<long, ViewerRow>();
+
+        if (list.Count > 0)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append($"[观众] ApplyRank 收到 {list.Count} 条, selfUid={_selfUid}: ");
+            foreach (var it in list.Take(3))
+                sb.Append($"(uid={it.Uid} name='{it.Name}') ");
+            _plugin.Context?.Log(sb.ToString());
+        }
+
+        var dictionary = new Dictionary<long, ViewerRow>();
+
         foreach (OnlineViewerInfo item in list)
         {
             if (item.Uid <= 0 || string.IsNullOrWhiteSpace(item.Name) || item.Uid == _selfUid)
             {
+                _plugin.Context?.Log($"[观众] 过滤掉 uid={item.Uid} name='{item.Name}' " +
+                    $"(uid<=0:{item.Uid <= 0} name空:{string.IsNullOrWhiteSpace(item.Name)} 是自己:{item.Uid == _selfUid})");
                 continue;
             }
+
             ViewerRow value;
             lock (_lock)
             {
@@ -1156,6 +1171,12 @@ private sealed class DragState
 
         SyncRows(list);
         _emptyHint.Visibility = ((list.Count != 0) ? Visibility.Collapsed : Visibility.Visible);
+
+        _plugin.Context?.Log($"[观众] Rebuild: _seen={_seen.Count} list={list.Count} _rows={_rows.Count} " +
+            $"emptyHint={_emptyHint.Visibility} listItems={_list.Items.Count} " +
+            $"listH={_list.ActualHeight:F0} listW={_list.ActualWidth:F0} " +
+            $"selfH={ActualHeight:F0} selfW={ActualWidth:F0} " +
+            $"vis={Visibility} listVis={_list.Visibility}");
     }
 
     private void SyncRows(List<ViewerRow> sorted)
@@ -1653,84 +1674,88 @@ private sealed class DragState
 
     private DataTemplate BuildRowTemplate()
     {
-        Brush fill = Comm("TextBrush");
-        Brush value = Comm("SubTextBrush");
-        FrameworkElementFactory frameworkElementFactory = new FrameworkElementFactory(typeof(Grid));
-        frameworkElementFactory.SetValue(FrameworkElement.MarginProperty, new Thickness(10.0, 2.0, 10.0, 2.0));
-        GridLength[] array = new GridLength[4]
+        // ⚠ 用 XAML 字符串构造模板，不用 FrameworkElementFactory。
+        //
+        //   原因：FrameworkElementFactory 加 ColumnDefinition 是无效的 ——
+        //   Grid 的列定义在 XAML 里叫 <Grid.ColumnDefinitions>，
+        //   用 AppendChild 塞一个 ColumnDefinition 进去不会生效，
+        //   结果就是「数据有、控件有、行画不出来」。
+        //
+        //   之前这个 bug 一直存在，只是某些主题/尺寸下看不出来。
+        string xaml = @"
+<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+              xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
+  <Grid Margin='10,2,10,2'>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width='14'/>
+      <ColumnDefinition Width='34'/>
+      <ColumnDefinition Width='*'/>
+      <ColumnDefinition Width='Auto'/>
+    </Grid.ColumnDefinitions>
+
+    <!-- 排名 -->
+    <TextBlock Grid.Column='0' FontSize='12' Foreground='{0}'
+               TextAlignment='Center' VerticalAlignment='Center'
+               Text='{Binding RankText}'/>
+
+    <!-- 头像 -->
+    <Border Grid.Column='1' Width='28' Height='28' CornerRadius='14'
+            VerticalAlignment='Center' ClipToBounds='True'
+            Background='#33888888'>
+      <Grid>
+        <TextBlock Text='{Binding AvatarFallback}' FontSize='11'
+                   Foreground='{0}' HorizontalAlignment='Center'
+                   VerticalAlignment='Center'/>
+        <Image Source='{Binding Avatar}' Stretch='UniformToFill'/>
+      </Grid>
+    </Border>
+
+    <!-- 昵称 + 粉丝牌 -->
+    <StackPanel Grid.Column='2' Orientation='Horizontal'
+                VerticalAlignment='Center' Margin='6,0,0,0'>
+      <TextBlock Text='{Binding Name}' FontSize='13' Foreground='{0}'
+                 TextTrimming='CharacterEllipsis'/>
+      <Border Background='{Binding MedalBackground}'
+              BorderBrush='{Binding MedalBorder}'
+              BorderThickness='1' CornerRadius='3'
+              Padding='4,0,4,0' Margin='6,0,0,0'
+              VerticalAlignment='Center'
+              Visibility='{Binding MedalVisibility}'>
+        <TextBlock Text='{Binding MedalBadgeText}' FontSize='9' Foreground='White'/>
+      </Border>
+    </StackPanel>
+
+    <!-- 贡献值 -->
+    <TextBlock Grid.Column='3' Text='{Binding ScoreText}' FontSize='11'
+               Foreground='{1}' VerticalAlignment='Center'
+               HorizontalAlignment='Right'/>
+  </Grid>
+</DataTemplate>";
+
+        try
         {
-            new GridLength(14.0),
-            new GridLength(34.0),
-            new GridLength(1.0, GridUnitType.Star),
-            GridLength.Auto
-        };
-        for (int i = 0; i < 4; i++)
-        {
-            FrameworkElementFactory frameworkElementFactory2 = new FrameworkElementFactory(typeof(ColumnDefinition));
-            frameworkElementFactory2.SetValue(ColumnDefinition.WidthProperty, array[i]);
-            frameworkElementFactory.AppendChild(frameworkElementFactory2);
+            string textColor = ColorHex(Comm("TextBrush"));
+            string subColor = ColorHex(Comm("SubTextBrush"));
+
+            string filled = xaml.Replace("{0}", textColor).Replace("{1}", subColor);
+
+            var template = (DataTemplate)System.Windows.Markup.XamlReader.Parse(filled);
+
+            return template;
         }
-        FrameworkElementFactory frameworkElementFactory3 = new FrameworkElementFactory(typeof(TextBlock));
-        frameworkElementFactory3.SetValue(TextBlock.FontSizeProperty, 12.0);
-        frameworkElementFactory3.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-        frameworkElementFactory3.SetValue(TextBlock.ForegroundProperty, value);
-        frameworkElementFactory3.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Center);
-        frameworkElementFactory3.SetValue(Grid.ColumnProperty, 0);
-        frameworkElementFactory3.SetValue(FrameworkElement.NameProperty, "RankText");
-        frameworkElementFactory3.SetValue(TextBlock.TextProperty, new Binding("RankText"));
-        frameworkElementFactory.AppendChild(frameworkElementFactory3);
-        FrameworkElementFactory frameworkElementFactory4 = new FrameworkElementFactory(typeof(Ellipse));
-        frameworkElementFactory4.SetValue(FrameworkElement.WidthProperty, 22.0);
-        frameworkElementFactory4.SetValue(FrameworkElement.HeightProperty, 22.0);
-        frameworkElementFactory4.SetValue(Grid.ColumnProperty, 1);
-        frameworkElementFactory4.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-        frameworkElementFactory4.SetValue(Shape.FillProperty, new Binding("Avatar")
+        catch (Exception ex)
         {
-            Converter = new AvatarToBrushConverter()
-        });
-        if (!_plugin.Config.ShowAvatar)
-        {
-            frameworkElementFactory4.SetValue(FrameworkElement.WidthProperty, 0.0);
-            frameworkElementFactory4.SetValue(UIElement.VisibilityProperty, Visibility.Collapsed);
+            _plugin.Context?.LogError("构建行模板失败: " + ex.Message, ex);
+            return new DataTemplate(typeof(ViewerRow));
         }
-        frameworkElementFactory.AppendChild(frameworkElementFactory4);
-        FrameworkElementFactory frameworkElementFactory5 = new FrameworkElementFactory(typeof(StackPanel));
-        frameworkElementFactory5.SetValue(FrameworkElement.MarginProperty, new Thickness(8.0, 0.0, 0.0, 0.0));
-        frameworkElementFactory5.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-        frameworkElementFactory5.SetValue(Grid.ColumnProperty, 2);
-        FrameworkElementFactory child = BuildOutlinedText("Name", 12.0, fill, null);
-        frameworkElementFactory5.AppendChild(child);
-        FrameworkElementFactory frameworkElementFactory6 = new FrameworkElementFactory(typeof(Border));
-        frameworkElementFactory6.SetValue(FrameworkElement.MarginProperty, new Thickness(0.0, 2.0, 0.0, 0.0));
-        frameworkElementFactory6.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left);
-        frameworkElementFactory6.SetValue(Border.CornerRadiusProperty, new CornerRadius(3.0));
-        frameworkElementFactory6.SetValue(Border.PaddingProperty, new Thickness(4.0, 0.0, 4.0, 0.0));
-        frameworkElementFactory6.SetValue(Border.BorderThicknessProperty, new Thickness(1.0));
-        frameworkElementFactory6.SetValue(Border.BackgroundProperty, new Binding("MedalBackground"));
-        frameworkElementFactory6.SetValue(Border.BorderBrushProperty, new Binding("MedalBorder"));
-        frameworkElementFactory6.SetValue(UIElement.VisibilityProperty, new Binding("HasMedal")
-        {
-            Converter = new BoolToVisibility()
-        });
-        FrameworkElementFactory frameworkElementFactory7 = new FrameworkElementFactory(typeof(TextBlock));
-        frameworkElementFactory7.SetValue(TextBlock.FontSizeProperty, 9.0);
-        frameworkElementFactory7.SetValue(TextBlock.ForegroundProperty, Brushes.White);
-        frameworkElementFactory7.SetValue(TextBlock.TextProperty, new Binding("MedalBadgeText"));
-        frameworkElementFactory6.AppendChild(frameworkElementFactory7);
-        frameworkElementFactory5.AppendChild(frameworkElementFactory6);
-        frameworkElementFactory.AppendChild(frameworkElementFactory5);
-        FrameworkElementFactory frameworkElementFactory8 = new FrameworkElementFactory(typeof(TextBlock));
-        frameworkElementFactory8.SetValue(TextBlock.FontSizeProperty, 11.0);
-        frameworkElementFactory8.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-        frameworkElementFactory8.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right);
-        frameworkElementFactory8.SetValue(TextBlock.ForegroundProperty, value);
-        frameworkElementFactory8.SetValue(Grid.ColumnProperty, 3);
-        frameworkElementFactory8.SetValue(TextBlock.TextProperty, new Binding("ScoreText"));
-        frameworkElementFactory.AppendChild(frameworkElementFactory8);
-        return new DataTemplate(typeof(ViewerRow))
-        {
-            VisualTree = frameworkElementFactory
-        };
     }
+
+    /// <summary>把画刷转成 XAML 里的 #RRGGBB，供模板字符串拼接</summary>
+    private static string ColorHex(Brush b)
+    {
+        if (b is SolidColorBrush scb) return $"#{scb.Color.R:X2}{scb.Color.G:X2}{scb.Color.B:X2}";
+        return "#E8EAED";
+    }
+
     }
 }
