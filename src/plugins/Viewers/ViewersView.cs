@@ -1054,7 +1054,15 @@ private sealed class DragState
                 offset = ((context2 != null) ? context2.LastOnlineCount : 0);
             }
             _onlineNum = offset;
-            _countLabel.Text = ((offset > 0) ? $"{offset} 人在线" : "—");
+
+            // ⚠ 更新控件必须回到 UI 线程。
+            //   原来这两行写在外面（await 之后可能已经不是 UI 线程了），
+            //   赋值静默失败或抛异常，结果「N 人在线」永远不刷新。
+            Ui(delegate
+            {
+                _countLabel.Text = ((offset > 0) ? $"{offset} 人在线" : "—");
+            });
+
             Ui(delegate
             {
                 ApplyRank(((IEnumerable<OnlineViewerInfo>)snap.Viewers).Select((Func<OnlineViewerInfo, OnlineViewerInfo>)((OnlineViewerInfo v) => new OnlineViewerInfo
