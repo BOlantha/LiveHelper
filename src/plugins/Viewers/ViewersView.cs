@@ -406,9 +406,9 @@ private sealed class DragState
         };
         _timer.Tick += async delegate
         {
-            _plugin.Context?.Log($"[定时器] 刷新触发 fetching={_fetching} " +
+            _plugin.Context?.Log($"[定时器#{GetHashCode():X4}] 触发 fetching={_fetching} " +
                 $"timer={_timer.IsEnabled} embedded={_embedded} " +
-                $"visible={IsVisible} loaded={IsLoaded}");
+                $"visible={IsVisible} loaded={IsLoaded} win={Window.GetWindow(this) != null}");
             await RefreshAsync();
         };
         _debounce = new DispatcherTimer

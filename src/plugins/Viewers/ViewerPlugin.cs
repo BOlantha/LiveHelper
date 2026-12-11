@@ -54,14 +54,23 @@ namespace Viewers
         /// </summary>
         public object CreateMainView()
         {
-            if (_view != null)
-            {
-                try { _view.Detach(); } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
-                _view = null;
-            }
+            // ⚠ 这里不能 Detach 旧实例！
+            //
+            //   之前的写法是「建新实例前先把旧的 Detach 掉」，本意是
+            //   「重开窗口时配置能生效」。但主程序的弹幕页也会调
+            //   CreateMainView() 来嵌入插件 —— 于是独立窗口那个实例
+            //   被 Detach 了：定时器停了、事件退订了，面板就此卡死。
+            //   而嵌入的新实例一切正常 —— 正好对应用户反馈的现象。
+            //
+            //   现在改成：谁创建谁负责关闭（见 ViewersView.OnUnloaded），
+            //   这里只保证每次返回新实例。
 
-            _view = new ViewersView(this);
-            return _view;
+            // 记住最后创建的实例，供 ApplyConfig / Stop 用。
+            // （可能同时存在多个实例：独立窗口一个、弹幕页嵌入一个，
+            //   这里只记最新的那个，配置刷新也主要影响它。）
+            var view = new ViewersView(this);
+            _view = view;
+            return view;
         }
 
         internal void SaveConfig()
