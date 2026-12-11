@@ -114,6 +114,7 @@ public sealed class ViewerRow : INotifyPropertyChanged
         {
             _avatar = value;
             Raise("Avatar");
+            Raise("AvatarBrush");
         }
     }
 
@@ -188,6 +189,30 @@ public sealed class ViewerRow : INotifyPropertyChanged
     /// 用 Visibility 而不是 bool + 转换器，是因为模板现在由 XAML 字符串构造，
     /// 引用不到代码里的转换器实例 —— 与其往资源里塞对象，不如直接在模型上暴露。
     /// </summary>
+    /// <summary>
+    /// 头像画刷（给 Ellipse.Fill 用）。
+    ///
+    /// 为什么要这个而不是直接绑 Avatar：
+    ///   Avatar 是 ImageSource，Ellipse.Fill 要的是 Brush。
+    ///   以前用 AvatarToBrushConverter 转换，但模板改成 XAML 字符串后
+    ///   引用不到代码里的转换器实例 —— 干脆在这里算好，模板直接绑。
+    /// </summary>
+    public System.Windows.Media.Brush AvatarBrush
+    {
+        get
+        {
+            var src = Avatar;
+            if (src == null) return null;
+
+            var brush = new System.Windows.Media.ImageBrush(src)
+            {
+                Stretch = System.Windows.Media.Stretch.UniformToFill
+            };
+            brush.Freeze();
+            return brush;
+        }
+    }
+
     public System.Windows.Visibility MedalVisibility
         => HasMedal ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
 

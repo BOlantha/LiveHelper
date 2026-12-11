@@ -1685,49 +1685,45 @@ private sealed class DragState
         string xaml = @"
 <DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
               xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
-  <Grid Margin='10,2,10,2'>
+  <Grid Margin='10,3,10,3'>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width='14'/>
-      <ColumnDefinition Width='34'/>
+      <ColumnDefinition Width='16'/>
+      <ColumnDefinition Width='__AVCOL__'/>
       <ColumnDefinition Width='*'/>
       <ColumnDefinition Width='Auto'/>
     </Grid.ColumnDefinitions>
 
     <!-- 排名 -->
-    <TextBlock Grid.Column='0' FontSize='12' Foreground='{0}'
+    <TextBlock Grid.Column='0' FontSize='12' Foreground='__SUB__'
                TextAlignment='Center' VerticalAlignment='Center'
                Text='{Binding RankText}'/>
 
-    <!-- 头像 -->
-    <Border Grid.Column='1' Width='28' Height='28' CornerRadius='14'
-            VerticalAlignment='Center' ClipToBounds='True'
-            Background='#33888888'>
-      <Grid>
-        <TextBlock Text='{Binding AvatarFallback}' FontSize='11'
-                   Foreground='{0}' HorizontalAlignment='Center'
-                   VerticalAlignment='Center'/>
-        <Image Source='{Binding Avatar}' Stretch='UniformToFill'/>
-      </Grid>
-    </Border>
+    <!-- 头像：Ellipse 填充 ImageBrush 才是正圆（Border.CornerRadius 裁不干净图片四角） -->
+    <Ellipse Grid.Column='1' Width='__AVSIZE__' Height='__AVSIZE__'
+             VerticalAlignment='Center'
+             Fill='{Binding AvatarBrush}'
+             Visibility='__AVATARVIS__'/>
 
-    <!-- 昵称 + 粉丝牌 -->
-    <StackPanel Grid.Column='2' Orientation='Horizontal'
-                VerticalAlignment='Center' Margin='6,0,0,0'>
-      <TextBlock Text='{Binding Name}' FontSize='13' Foreground='{0}'
-                 TextTrimming='CharacterEllipsis'/>
-      <Border Background='{Binding MedalBackground}'
+    <!-- 昵称 + 粉丝牌：横向排列，超出部分截断 -->
+    <DockPanel Grid.Column='2' Margin='8,0,4,0' VerticalAlignment='Center'
+               LastChildFill='False'>
+      <Border DockPanel.Dock='Left'
+              Background='{Binding MedalBackground}'
               BorderBrush='{Binding MedalBorder}'
               BorderThickness='1' CornerRadius='3'
-              Padding='4,0,4,0' Margin='6,0,0,0'
+              Padding='4,0,4,0' Margin='0,0,6,0'
               VerticalAlignment='Center'
               Visibility='{Binding MedalVisibility}'>
         <TextBlock Text='{Binding MedalBadgeText}' FontSize='9' Foreground='White'/>
       </Border>
-    </StackPanel>
+      <TextBlock Text='{Binding Name}' FontSize='13' Foreground='__TEXT__'
+                 VerticalAlignment='Center'
+                 TextTrimming='CharacterEllipsis' TextWrapping='NoWrap'/>
+    </DockPanel>
 
     <!-- 贡献值 -->
     <TextBlock Grid.Column='3' Text='{Binding ScoreText}' FontSize='11'
-               Foreground='{1}' VerticalAlignment='Center'
+               Foreground='__SUB__' VerticalAlignment='Center'
                HorizontalAlignment='Right'/>
   </Grid>
 </DataTemplate>";
@@ -1737,7 +1733,20 @@ private sealed class DragState
             string textColor = ColorHex(Comm("TextBrush"));
             string subColor = ColorHex(Comm("SubTextBrush"));
 
-            string filled = xaml.Replace("{0}", textColor).Replace("{1}", subColor);
+            // 头像开关：关掉时把尺寸和可见性一起改，
+            // 只改 Visibility 会留下 22px 的空白列
+            bool showAvatar = _plugin.Config.ShowAvatar;
+            string avSize = showAvatar ? "22" : "0";
+            string avVis = showAvatar ? "Visible" : "Collapsed";
+            string avCol = showAvatar ? "Auto" : "0";
+
+            // ⚠ 用 __XXX__ 这种显式占位符，不用 {0}/{1} ——
+            //   XAML 里 {Binding} 也是花括号，替换顺序一乱就会把绑定语法搞坏。
+            string filled = xaml.Replace("__TEXT__", textColor)
+                                .Replace("__SUB__", subColor)
+                                .Replace("__AVSIZE__", avSize)
+                                .Replace("__AVATARVIS__", avVis)
+                                .Replace("__AVCOL__", avCol);
 
             var template = (DataTemplate)System.Windows.Markup.XamlReader.Parse(filled);
 
