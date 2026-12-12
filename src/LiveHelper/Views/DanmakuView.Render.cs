@@ -84,15 +84,127 @@ namespace LiveHelper.Views
                 Bold = true
             });
 
-            // 内容
-            spans.Add(new LineSpan
+            // 内容：有表情就切分成「文字 + 图片」片段
+            var textBrush = (Brush)FindResource("TextBrush");
+
+            if (m.HasEmoticon)
             {
-                Text = m.Text ?? "",
-                Foreground = (Brush)FindResource("TextBrush"),
-                Themed = true          // 换主题时要跟着重刷
-            });
+                foreach (var seg in SplitByEmoticon(m.Text, m.Emoticons))
+                {
+                    if (seg.IsEmoticon)
+                    {
+                        spans.Add(new LineSpan
+                        {
+                            EmoticonUrl = seg.Url,
+                            EmoticonWidth = seg.Width,
+                            EmoticonHeight = seg.Height
+                        });
+                    }
+                    else
+                    {
+                        spans.Add(new LineSpan
+                        {
+                            Text = seg.Text,
+                            Foreground = textBrush,
+                            Themed = true
+                        });
+                    }
+                }
+            }
+            else
+            {
+                spans.Add(new LineSpan
+                {
+                    Text = m.Text ?? "",
+                    Foreground = textBrush,
+                    Themed = true          // 换主题时要跟着重刷
+                });
+            }
 
             return spans;
+        }
+
+        /// <summary>内容片段：要么是文字，要么是一个表情图片</summary>
+        private sealed class ContentSeg
+        {
+            public string Text;
+            public bool IsEmoticon;
+            public string Url;
+            public int Width = 20;
+            public int Height = 20;
+        }
+
+        /// <summary>
+        /// 把弹幕文本按表情占位符切开。
+        ///
+        /// 例如文本 "开心[tv_doge]啊" + 表情 { Placeholder="[tv_doge]", Url=... }
+        ///   → ["开心"(文字), 表情, "啊"(文字)]
+        ///
+        /// 占位符可能不存在于文本里（B 站某些消息），这时整条当文字处理。
+        /// </summary>
+        private static List<ContentSeg> SplitByEmoticon(
+            string text, List<DanmakuEmoticon> emoticons)
+        {
+            var result = new List<ContentSeg>();
+            text ??= "";
+
+            if (string.IsNullOrEmpty(text) || emoticons == null || emoticons.Count == 0)
+            {
+                result.Add(new ContentSeg { Text = text });
+                return result;
+            }
+
+            // 找所有占位符出现的位置
+            var hits = new List<(int Index, int Length, DanmakuEmoticon Emo)>();
+            foreach (var emo in emoticons)
+            {
+                if (string.IsNullOrEmpty(emo.Placeholder)) continue;
+
+                int idx = text.IndexOf(emo.Placeholder, StringComparison.Ordinal);
+                while (idx >= 0)
+                {
+                    hits.Add((idx, emo.Placeholder.Length, emo));
+                    idx = text.IndexOf(emo.Placeholder, idx + emo.Placeholder.Length,
+                                        StringComparison.Ordinal);
+                }
+            }
+
+            if (hits.Count == 0)
+            {
+                // 占位符不在文本里 —— 别硬插图片，当普通文字显示
+                result.Add(new ContentSeg { Text = text });
+                return result;
+            }
+
+            hits.Sort((a, b) => a.Index.CompareTo(b.Index));
+
+            int pos = 0;
+            foreach (var h in hits)
+            {
+                if (h.Index < pos) continue;      // 重叠，跳过
+
+                if (h.Index > pos)
+                {
+                    result.Add(new ContentSeg { Text = text.Substring(pos, h.Index - pos) });
+                }
+
+                result.Add(new ContentSeg
+                {
+                    IsEmoticon = true,
+                    Url = h.Emo.Url,
+                    Width = h.Emo.Width,
+                    Height = h.Emo.Height
+                });
+
+                pos = h.Index + h.Length;
+            }
+
+            if (pos < text.Length)
+            {
+                result.Add(new ContentSeg { Text = text.Substring(pos) });
+            }
+
+            return result;
         }
 
         /// <summary>粉丝牌背景色（按等级取一套渐变色）</summary>

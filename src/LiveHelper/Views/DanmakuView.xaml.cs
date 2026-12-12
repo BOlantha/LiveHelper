@@ -59,6 +59,38 @@ namespace LiveHelper.Views
             FilterSuperChat.Unchecked += (s, e) => RefreshVisible();
             FilterEnter.Checked += (s, e) => RefreshVisible();
             FilterEnter.Unchecked += (s, e) => RefreshVisible();
+
+            // ⚠ 一创建就开始收消息，不用等用户点开弹幕页。
+            //   以前订阅写在 OnEnter 里 —— 程序启动停在推流页时，
+            //   弹幕页一条都没记录，用户切过来看到的是空的。
+            AttachIfPossible();
+            Loaded += (s, e) => AttachIfPossible();
+        }
+
+        /// <summary>
+        /// 能连上 Session 就订阅消息事件。
+        ///
+        /// 幂等：重复调用不会重复订阅（_attached 拦住）。
+        /// 构造函数里调一次、Loaded 里再调一次 —— 因为构造时
+        /// MainWindow.Instance 可能还没就绪。
+        /// </summary>
+        private void AttachIfPossible()
+        {
+            if (_attached) return;
+
+            var mw = MainWindow.Instance;
+            if (mw == null) return;
+
+            try
+            {
+                Attach(mw);
+                _attached = true;
+                Log.Info("Danmaku", "已订阅弹幕事件（页面尚未打开也开始记录）");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Danmaku", "订阅弹幕事件失败", ex);
+            }
         }
 
         /// <summary>
@@ -148,11 +180,11 @@ namespace LiveHelper.Views
             var mw = MainWindow.Instance;
             if (mw == null) return;
 
-            if (!_attached)
-            {
-                Attach(mw);
-                _attached = true;
-            }
+            // ⚠ 订阅已经移到 AttachIfPossible()（构造函数里就调了），
+            //   这里只做界面相关的事。
+            //   以前订阅写在 OnEnter 里，意味着「用户没点开弹幕页 = 一条都不记录」——
+            //   程序启动停在推流页时，整个弹幕页是空的，用户看到的就是「没记住弹幕」。
+            AttachIfPossible();
 
             // 回填已保存的房间号
             try
@@ -354,6 +386,8 @@ namespace LiveHelper.Views
         {
             var s = mw.Session;
 
+            Log.Info("Danmaku", "Attach: 开始订阅弹幕事件");
+
             // ⚠ 关键：消息一律先记下来，过滤器只影响「显示」。
             //   以前是过滤掉就直接 return，切到别的页再回来那些消息就永远丢了，
             //   相当于没记录。现在数据始终在，勾选只是控制看不看得到。
@@ -481,21 +515,6 @@ namespace LiveHelper.Views
                 DanmakuId = danmakuId ?? "",
                 Spans = spans ?? new List<LineSpan>()
             };
-
-            // 诊断：确认深色主题下用的到底是什么颜色
-            try
-            {
-                var sb2 = new System.Text.StringBuilder();
-                foreach (var sp in line.Spans)
-                {
-                    if (sp.Foreground is SolidColorBrush scb)
-                        sb2.Append($"[{sp.Text}]=#{scb.Color.A:X2}{scb.Color.R:X2}{scb.Color.G:X2}{scb.Color.B:X2} ");
-                }
-                Log.Info("Danmaku", $"[颜色诊断] IsDark={Services.ThemeService.IsDark} " +
-                    $"行画刷={(line.Brush is SolidColorBrush lb ? $"#{lb.Color.A:X2}{lb.Color.R:X2}{lb.Color.G:X2}{lb.Color.B:X2}" : "?")} " +
-                    $"不透明度={line.DisplayOpacity:F2} span: {sb2}");
-            }
-            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
 
             // 数据永远进 _lines（不管页签在不在、过滤开不开）
             _lines.Add(line);

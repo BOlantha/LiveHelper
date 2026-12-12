@@ -124,6 +124,30 @@ namespace LiveHelper.Views
             /// <summary>是不是徽章（有背景/边框/圆角）</summary>
             public bool IsBadge => Background != null || BorderBrush != null;
 
+            // ── 表情 ──────────────────────────
+            //
+            // 有 EmoticonUrl 的片段不显示文字，显示一张图。
+            // 图片地址由 Core 解析弹幕时给出（B 站 info[0][13]）。
+
+            /// <summary>表情图片地址（null = 普通文字片段）</summary>
+            public string EmoticonUrl { get; set; }
+
+            public int EmoticonWidth { get; set; } = 20;
+            public int EmoticonHeight { get; set; } = 20;
+
+            /// <summary>是不是表情图片</summary>
+            public bool IsEmoticon => !string.IsNullOrEmpty(EmoticonUrl);
+
+            /// <summary>
+            /// 表情是否要显示（普通文字恒为 Visible）。
+            /// XAML 里文字块绑 TextVisibility，图片绑 ImageVisibility。
+            /// </summary>
+            public System.Windows.Visibility TextVisibility
+                => IsEmoticon ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
+
+            public System.Windows.Visibility ImageVisibility
+                => IsEmoticon ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+
             public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
         }
 

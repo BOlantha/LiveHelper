@@ -119,6 +119,9 @@ private sealed class DragState
 
     private bool _locked;
 
+    /// <summary>锁定时用来周期性重新置顶的定时器</summary>
+    private DispatcherTimer _topmostTimer;
+
     private DragState _drag;
 
     private DispatcherTimer _dragTimer;

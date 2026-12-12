@@ -115,7 +115,75 @@ namespace LiveHelper.Core
                     msg.DanmakuId = idStr.GetString() ?? "";
             }
 
+            // info[0][13] = { "emoticon_unique": "...", "url": "...", ... } —— 表情
+            ParseEmoticons(info, msg);
+
             return msg;
+        }
+
+        /// <summary>
+        /// 解析弹幕里的表情。
+        ///
+        /// B 站把表情信息放在 info[0][13]：
+        ///   { "url": "https://.../tv_doge.png",
+        ///     "emoticon_unique": "tv_doge",
+        ///     "width": 162, "height": 162, ... }
+        ///
+        /// 而 info[1] 的文本里对应位置是占位符：「[tv_doge]」。
+        /// 我们记录「占位符 → 图片」的映射，渲染时把占位符换成图片。
+        ///
+        /// ⚠ width/height 是原始表情图的尺寸（可能是 162x162），
+        ///   直接按这个显示会撑爆行高，所以缩放成 20~30px。
+        /// </summary>
+        private static void ParseEmoticons(JsonElement info, DanmakuMessage msg)
+        {
+            try
+            {
+                if (info.GetArrayLength() == 0) return;
+                if (info[0].ValueKind != JsonValueKind.Object) return;
+                if (!info[0].TryGetProperty("emoticon_unique", out var uniq) ||
+                    uniq.ValueKind != JsonValueKind.String)
+                    return;
+
+                var key = uniq.GetString();
+                if (string.IsNullOrWhiteSpace(key)) return;
+
+                string url = null;
+                if (info[0].TryGetProperty("url", out var u) &&
+                    u.ValueKind == JsonValueKind.String)
+                    url = u.GetString();
+
+                if (string.IsNullOrWhiteSpace(url)) return;
+
+                // 缩放到合适大小（弹幕行高大约 20px）
+                int w = 20, h = 20;
+                if (info[0].TryGetProperty("width", out var wv) &&
+                    wv.ValueKind == JsonValueKind.Number &&
+                    wv.TryGetInt32(out int ow) && ow > 0)
+                {
+                    if (info[0].TryGetProperty("height", out var hv) &&
+                        hv.ValueKind == JsonValueKind.Number &&
+                        hv.TryGetInt32(out int oh) && oh > 0)
+                    {
+                        // 按比例缩到高度 20
+                        double scale = 20.0 / oh;
+                        w = Math.Max(14, (int)Math.Round(ow * scale));
+                        h = 20;
+                    }
+                }
+
+                msg.Emoticons.Add(new DanmakuEmoticon
+                {
+                    Placeholder = $"[{key}]",
+                    Url = url,
+                    Width = w,
+                    Height = h
+                });
+            }
+            catch (Exception ex)
+            {
+                Log.Ignore("Parser", "解析弹幕表情", ex);
+            }
         }
 
         // ── SEND_GIFT ────────────────────────────

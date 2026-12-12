@@ -180,12 +180,41 @@
                                                                VerticalAlignment="Center"
                                                                FontSize="{Binding FontSize, Converter={StaticResource SpanFontSize}}"
                                                                Foreground="{Binding Foreground}"
-                                                               FontFamily="Microsoft YaHei UI, Consolas"
-                                                               Visibility="{Binding IsBadge, Converter={StaticResource InverseBoolToVis}}">
+                                                               FontFamily="Microsoft YaHei UI, Consolas">
                                                         <TextBlock.Style>
-                                                            <Style TargetType="TextBlock"/>
+                                                            <Style TargetType="TextBlock">
+                                                                <!-- 表情片段不显示文字 -->
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsEmoticon}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsBadge}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
                                                         </TextBlock.Style>
                                                     </TextBlock>
+
+                                                    <!-- 表情图片（B 站自带表情） -->
+                                                    <Image Source="{Binding EmoticonUrl}"
+                                                           Width="{Binding EmoticonWidth}"
+                                                           Height="{Binding EmoticonHeight}"
+                                                           Stretch="Uniform"
+                                                           VerticalAlignment="Center"
+                                                           RenderOptions.BitmapScalingMode="HighQuality">
+                                                        <Image.Style>
+                                                            <Style TargetType="Image">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsEmoticon}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Image.Style>
+                                                    </Image>
 
                                                     <!-- 徽章（粉丝牌 / 舰长）：带背景和圆角 -->
                                                     <Border Background="{Binding Background}"

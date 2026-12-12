@@ -22,6 +22,33 @@ namespace LiveHelper.PluginApi
         /// 可能为空（某些消息类型没有），用前先判空。
         /// </summary>
         public string DanmakuId { get; set; } = "";
+
+        /// <summary>
+        /// 表情列表（B 站自带表情，来自 info[0][13].emoticon_unique）。
+        ///
+        /// 原始 Text 里表情位置是一个占位符（比如 "[tv_doge]"），
+        /// 这里给出「占位符 → 图片地址」的映射，渲染时替换成图片。
+        /// 为空表示这条弹幕没有表情。
+        /// </summary>
+        public System.Collections.Generic.List<DanmakuEmoticon> Emoticons { get; set; }
+            = new System.Collections.Generic.List<DanmakuEmoticon>();
+
+        /// <summary>是否含表情</summary>
+        public bool HasEmoticon => Emoticons != null && Emoticons.Count > 0;
+    }
+
+    /// <summary>弹幕里的一个表情</summary>
+    public sealed class DanmakuEmoticon
+    {
+        /// <summary>在 Text 里出现的占位符，例如 "[tv_doge]"</summary>
+        public string Placeholder { get; set; } = "";
+
+        /// <summary>图片地址</summary>
+        public string Url { get; set; } = "";
+
+        /// <summary>宽高（像素，B 站表情一般是 20~30）</summary>
+        public int Width { get; set; } = 20;
+        public int Height { get; set; } = 20;
     }
 
     public sealed class GiftMessage
