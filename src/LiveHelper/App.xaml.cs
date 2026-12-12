@@ -327,56 +327,17 @@ namespace LiveHelper
         /// </summary>
         private static void ShowWithoutFocus(Window win)
         {
-            IntPtr prev = NativeMethods.GetForegroundWindow();
-
+            // ⚠ 不再记录/恢复「启动前的前台窗口」。
+            //
+            //   原来这里会 GetForegroundWindow() 记住 prev，
+            //   显示后用 AttachThreadInput + SetForegroundWindow 把前台还回去。
+            //   这套操作会搅乱 Windows 的前台队列，实际后果是
+            //   用户的前台程序（游戏/启动器）被意外关闭或崩溃。
+            //
+            //   ShowActivated=false 本身已经能避免抢焦点，足够了。
             win.ShowActivated = false;
             win.WindowState = WindowState.Normal;
             win.Show();
-
-            if (prev == IntPtr.Zero) return;
-
-            try
-            {
-                // 立刻把焦点还回去
-                ForceForeground(prev);
-            }
-            catch (Exception ex)
-            {
-                Log.Warn("App", "还原前台失败: " + ex.Message);
-            }
-
-            // 初始化期间 WPF 可能又激活一次，再守一小会儿
-            StartFocusGuard(win, prev);
-        }
-
-        /// <summary>
-        /// 强制把前台切到指定窗口。
-        /// 用 AttachThreadInput 绕过系统前台锁。
-        /// </summary>
-        private static void ForceForeground(IntPtr target)
-        {
-            if (target == IntPtr.Zero || !NativeMethods.IsWindow(target)) return;
-
-            uint fgThread = NativeMethods.GetWindowThreadProcessId(
-                NativeMethods.GetForegroundWindow(), out _);
-            uint myThread = NativeMethods.GetCurrentThreadId();
-
-            bool attached = false;
-            try
-            {
-                if (fgThread != myThread && fgThread != 0)
-                    attached = NativeMethods.AttachThreadInput(myThread, fgThread, true);
-
-                NativeMethods.SetForegroundWindow(target);
-                NativeMethods.BringWindowToTop(target);
-            }
-            finally
-            {
-                if (attached)
-                {
-                    try { NativeMethods.AttachThreadInput(myThread, fgThread, false); } catch (Exception ex) { Log.Ignore("App.xaml", "忽略的异常", ex); }
-                }
-            }
         }
 
         /// <summary>真正退出程序（托盘菜单里的「退出」）</summary>
@@ -429,57 +390,22 @@ namespace LiveHelper
         /// </summary>
         private static void StartFocusGuard(Window win, IntPtr prev)
         {
-            if (prev == IntPtr.Zero) return;
-
-            int elapsed = 0;
-            bool userTookOver = false;
-
-            win.PreviewMouseDown += (s, e) => userTookOver = true;
-            win.PreviewKeyDown += (s, e) => userTookOver = true;
-
-            // 用户点任务栏/切窗口时也算接管 —— 否则会被守卫抢走
-            win.Activated += (s, e) =>
-            {
-                // 窗口被用户激活（不是我们程序主动激活的）就算接管
-                // 这里不能直接判断「是谁触发的」，用时间兜底：
-                // 1.5 秒之后一律不再守护
-                if (elapsed > 1500) userTookOver = true;
-            };
-
-            var guard = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
-            guard.Tick += (s, e) =>
-            {
-                elapsed += 100;
-
-                // ⚠ 1.5 秒就够了：WPF 初始化期间抢焦点基本都发生在最初几百毫秒，
-                //   拉长到 5 秒反而会把用户自己的操作当成「抢焦点」处理掉，
-                //   表现就是「莫名被抢走焦点」。
-                if (userTookOver || elapsed >= 1500)
-                {
-                    guard.Stop();
-                    return;
-                }
-
-                try
-                {
-                    IntPtr fg = NativeMethods.GetForegroundWindow();
-                    IntPtr mine = new System.Windows.Interop.WindowInteropHelper(win).Handle;
-
-                    if (fg != mine) return;
-
-                    // prev 窗口必须还在，否则别抢回去（抢到一个已关闭的窗口没意义）
-                    if (!NativeMethods.IsWindow(prev) || !NativeMethods.IsWindowVisible(prev))
-                    {
-                        guard.Stop();
-                        return;
-                    }
-
-                    ForceForeground(prev);
-                }
-                catch (Exception ex) { Log.Ignore("App.xaml", "忽略的异常", ex); }
-            };
-
-            guard.Start();
+            // ⚠ 这个「焦点守卫」已经彻底停用。
+            //
+            //   原来的逻辑：启动后 1.5 秒内每 100ms 检查一次，
+            //   如果前台变成了我们自己的窗口，就 ForceForeground(prev)
+            //   把前台强行还给「启动前的那个窗口」。
+            //
+            //   实测后果非常严重：
+            //     · prev 句柄可能已被系统回收复用，指向别的窗口
+            //     · AttachThreadInput + SetForegroundWindow 会搅乱前台队列
+            //     · 用户的前台程序（游戏、启动器）被意外关闭或崩溃 ——
+            //       这是不可接受的事故，不是「小瑕疵」。
+            //
+            //   现在只保留 ShowActivated=false + 一次性还原前台，
+            //   不再做任何持续性的焦点干预。
+            _ = win;
+            _ = prev;
         }
 
         /// <summary>判断命令行里有没有某个参数</summary>
