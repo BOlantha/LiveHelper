@@ -94,22 +94,6 @@ namespace LiveHelper.Core
                     msg.UserName = u[1].GetString() ?? "";
             }
 
-            // 诊断：打印 info[3] 的真实结构，确认 guard_level 在第几位
-            if (info.GetArrayLength() > 3 && info[3].ValueKind == JsonValueKind.Array)
-            {
-                var dbg = info[3];
-                var sb = new System.Text.StringBuilder();
-                sb.Append($"[info3] len={dbg.GetArrayLength()} ");
-                for (int i = 0; i < dbg.GetArrayLength(); i++)
-                {
-                    var el = dbg[i];
-                    string raw = el.GetRawText();
-                    if (raw == "null" || raw == "\"\"") continue;
-                    sb.Append($"[{i}]={raw} ");
-                }
-                Log.Info("Parser", sb.ToString());
-            }
-
             // info[3] = 粉丝牌 + 舰队信息
             //
             // ⚠ 索引不是从 0 开始的 guard_level！
@@ -225,33 +209,6 @@ namespace LiveHelper.Core
                 string text = info[1].ValueKind == JsonValueKind.String
                     ? (info[1].GetString() ?? "") : "";
 
-                if (!string.IsNullOrEmpty(text) && text.Contains('['))
-                {
-                    var hs = new System.Text.StringBuilder();
-                    hs.Append($"[表情诊断] text='{text}' info[0].len={info[0].GetArrayLength()} 有emots=");
-                    bool hasEmots = false;
-                    if (info[0].GetArrayLength() > 15 &&
-                        info[0][15].ValueKind == JsonValueKind.Object &&
-                        info[0][15].TryGetProperty("extra", out var ep) &&
-                        ep.ValueKind == JsonValueKind.String)
-                    {
-                        var ej = ep.GetString() ?? "";
-                        hasEmots = ej.Contains("\"emots\"");
-                    }
-                    hs.Append(hasEmots ? "是" : "否");
-
-                    if (info[0].GetArrayLength() > 13 && info[0][13].ValueKind == JsonValueKind.Object)
-                    {
-                        var r13 = info[0][13].GetRawText();
-                        hs.Append($" #13={(r13.Length > 200 ? r13.Substring(0, 200) : r13)}");
-                    }
-                    else
-                    {
-                        hs.Append(" #13=不是对象");
-                    }
-                    Log.Info("Parser", hs.ToString());
-                }
-
                 // ① 主路径：info[0][15].extra.emots
                 //    extra 是「字符串形式的 JSON」，emots 的键就是文本里的占位符
                 if (head.GetArrayLength() > 15 &&
@@ -346,7 +303,6 @@ namespace LiveHelper.Core
                 Height = 26
             });
 
-            Log.Info("Parser", $"[表情尺寸] 原始={w}x{h} → 固定 26x26");
 
             Log.Info("Parser", $"[表情] 识别到 {placeholder} → {url}");
         }

@@ -536,23 +536,6 @@ namespace LiveHelper.Views
             if (!IsKindVisible(kind)) return;
 
             _visible.Add(line);
-
-            if (spans != null && spans.Exists(s => s.IsEmoticon))
-            {
-                Log.Info("Danmaku", $"[表情行] 已加入 _visible，总数={_visible.Count}，" +
-                    $"spans={spans.Count}");
-
-                // 主动预加载表情图片 —— 不等 XAML 绑定求值。
-                // 之前失败的原因就是绑定根本不触发。
-                foreach (var sp in spans)
-                {
-                    Log.Info("Danmaku", $"[表情行] span: isEmo={sp.IsEmoticon} " +
-                        $"size={sp.EmoticonWidth}x{sp.EmoticonHeight} url={sp.EmoticonUrl ?? "(null)"}");
-                    if (sp.IsEmoticon)
-                        _ = sp.PreloadEmoticonAsync();
-                }
-            }
-
             if (AutoScroll.IsChecked == true && IsAtBottom())
                 DanmakuList.ScrollIntoView(line);
 
