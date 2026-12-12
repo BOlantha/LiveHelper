@@ -193,6 +193,12 @@ namespace LiveHelper.Views
                     bmp.BeginInit();
                     bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
                     bmp.StreamSource = new System.IO.MemoryStream(bytes);
+                    // ⚠ 解码时就限制尺寸。
+                    //   B 站表情原图是 162x162，不限制的话 WPF 按原始像素解码，
+                    //   一旦 Image 的 Width/Height 绑定失效（或 DPI 缩放），
+                    //   就会按原图尺寸显示 —— 表情撑满整个弹幕区。
+                    //   DecodePixelWidth 在解码阶段就缩好，从根上杜绝这个问题。
+                    bmp.DecodePixelWidth = 30;
                     bmp.EndInit();
                     bmp.Freeze();
 

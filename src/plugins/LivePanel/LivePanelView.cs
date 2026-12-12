@@ -316,7 +316,10 @@ namespace LivePanel
         private TextBox _input;
         private TextBlock _hintLabel;
 
-        private DispatcherTimer _cooldownTimer;
+        private System.Threading.Timer _cooldownTimer;
+
+        /// <summary>发送状态诊断用：上一次的状态描述</summary>
+        private string _lastSendStateKey;
         private bool _sending;
 
         // 限速参数（和主程序保持一致）
@@ -559,14 +562,20 @@ namespace LivePanel
             root.Children.Add(titleBar);
 
             // 冷却倒计时
-            _cooldownTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-            _cooldownTimer.Tick += (s, e) => UpdateSendState();
-            _cooldownTimer.Start();
+            //
+            // ⚠ 用 System.Threading.Timer 而不是 DispatcherTimer。
+            //   DispatcherTimer 依赖 UI 消息循环，全屏独占程序运行时会降频，
+            //   表现就是「还需 N 秒」卡住不动或跳得不准。
+            //   Threading.Timer 走独立线程，不受全屏影响，
+            //   回调里再用 Dispatcher 切回 UI 更新文字。
+            _cooldownTimer = new System.Threading.Timer(
+                _ => CooldownTick(), null,
+                dueTime: 500, period: 500);
 
             // 窗口关闭后定时器会停，重新打开时要接着跑
             Loaded += (s, e) =>
             {
-                if (!_cooldownTimer.IsEnabled) _cooldownTimer.Start();
+                // Threading.Timer 一直在跑（独立线程），这里只刷新一次显示
                 UpdateSendState();
 
                 // 应用背景不透明度（窗口出来之后才有效）
@@ -1105,6 +1114,20 @@ namespace LivePanel
         {
             var writer = _ctx?.Writer;
 
+            // 诊断：只在状态变化时记一条，避免刷屏
+            try
+            {
+                string key = writer == null
+                    ? "null"
+                    : $"can={writer.CanWrite},cool={writer.CooldownSeconds > 0},enable={_plugin.Config.EnableSend}";
+                if (key != _lastSendStateKey)
+                {
+                    _lastSendStateKey = key;
+                    _ctx?.Log($"[发送状态] {key}");
+                }
+            }
+            catch { }
+
             // 超长提示优先（OnInputChanged 已经显示过了）
             int len = _input.Text?.Length ?? 0;
             if (len >= MaxLength)
@@ -1123,7 +1146,17 @@ namespace LivePanel
 
             if (writer == null || !writer.CanWrite)
             {
-                _hintLabel.Text = "当前无法发送（未登录或未连接到直播间）。";
+                // 分清楚到底卡在哪一步 —— 原来三种原因都显示「未登录或未连接」，
+                // 用户连上了直播间还看到「未登录」，以为登录掉了。
+                string why;
+                if (writer == null)
+                    why = "发送器未就绪";
+                else if (_ctx?.CurrentRoomId <= 0)
+                    why = "未连接直播间";
+                else
+                    why = "未登录或登录已过期";
+
+                _hintLabel.Text = $"当前无法发送（{why}）。";
                 _hintLabel.Visibility = Visibility.Visible;
                 return;
             }
@@ -1144,6 +1177,37 @@ namespace LivePanel
                 _hintLabel.Text = "";
                 _hintLabel.Visibility = Visibility.Collapsed;
             }
+        }
+
+        /// <summary>
+        /// 冷却倒计时的定时回调（跑在独立线程）。
+        ///
+        /// ⚠ 必须切回 UI 线程再碰控件。
+        ///   用 Threading.Timer 而不是 DispatcherTimer 的原因：
+        ///   全屏独占程序运行时，WPF 的 DispatcherTimer 会被系统降频，
+        ///   「还需 N 秒」就会卡住不动。
+        /// </summary>
+        private void CooldownTick()
+        {
+            try
+            {
+                // ⚠ 用 _hintLabel.Dispatcher 而不是 this.Dispatcher：
+                //   这条回调跑在 Threading.Timer 的线程池线程上，
+                //   直接读 this.Dispatcher 在某些时机（窗口还没完全初始化）会拿到 null。
+                var d = _hintLabel?.Dispatcher;
+                if (d == null || d.HasShutdownStarted) return;
+
+                d.BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        if (!IsLoaded) return;
+                        UpdateSendState();
+                    }
+                    catch (Exception ex) { _ctx?.LogIgnore("更新冷却提示", ex); }
+                }));
+            }
+            catch (Exception ex) { _ctx?.LogIgnore("冷却定时器", ex); }
         }
 
         /// <summary>
@@ -1235,9 +1299,10 @@ namespace LivePanel
 
         public void Cleanup()
         {
-            try { _cooldownTimer?.Stop(); } catch { }
+            try { _cooldownTimer?.Dispose(); } catch { }
+            _cooldownTimer = null;
             try { _scrollTimer?.Stop(); } catch { }
-            
+
             DetachDragFrameHandler();
         }
 

@@ -208,6 +208,8 @@
                                                     <Image Source="{Binding EmoticonCached}"
                                                            Width="{Binding ImageWidth}"
                                                            Height="{Binding ImageHeight}"
+                                                           MaxWidth="30"
+                                                           MaxHeight="30"
                                                            Stretch="Uniform"
                                                            VerticalAlignment="Center"
                                                            HorizontalAlignment="Left"
