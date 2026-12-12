@@ -94,16 +94,55 @@ namespace LiveHelper.Core
                     msg.UserName = u[1].GetString() ?? "";
             }
 
-            // info[3] = [guard_level, medal_level, medal_name, anchor_room_id, ...]
+            // 诊断：打印 info[3] 的真实结构，确认 guard_level 在第几位
+            if (info.GetArrayLength() > 3 && info[3].ValueKind == JsonValueKind.Array)
+            {
+                var dbg = info[3];
+                var sb = new System.Text.StringBuilder();
+                sb.Append($"[info3] len={dbg.GetArrayLength()} ");
+                for (int i = 0; i < dbg.GetArrayLength(); i++)
+                {
+                    var el = dbg[i];
+                    string raw = el.GetRawText();
+                    if (raw == "null" || raw == "\"\"") continue;
+                    sb.Append($"[{i}]={raw} ");
+                }
+                Log.Info("Parser", sb.ToString());
+            }
+
+            // info[3] = 粉丝牌 + 舰队信息
+            //
+            // ⚠ 索引不是从 0 开始的 guard_level！
+            //   实测结构：
+            //     [0]  = 0（历史遗留，恒为 0）
+            //     [1]  = 粉丝牌等级
+            //     [2]  = 粉丝牌名称
+            //     [3]  = 粉丝牌所属主播的房间号
+            //     [4]  ~ [9] = 其他粉丝牌字段
+            //     [10] = 舰队等级（0=无，1=总督，2=提督，3=舰长）← 真正的 guard_level
+            //
+            //   以前误把 [0] 当 guard_level，读到的是恒为 0 的值 ——
+            //   所以「没舰长的人显示舰长」这种情况不该出现，
+            //   更可能是 [0] 偶尔不是 0 导致误判。
             if (info.GetArrayLength() > 3 && info[3].ValueKind == JsonValueKind.Array)
             {
                 var m = info[3];
-                if (m.GetArrayLength() > 0 && m[0].ValueKind == JsonValueKind.Number)
-                    msg.GuardLevel = m[0].GetInt32();
+
                 if (m.GetArrayLength() > 1 && m[1].ValueKind == JsonValueKind.Number)
                     msg.FanMedalLevel = m[1].GetInt32();
                 if (m.GetArrayLength() > 2 && m[2].ValueKind == JsonValueKind.String)
                     msg.FanMedalName = m[2].GetString() ?? "";
+
+                // 舰队等级：优先取 [10]，取不到就认为不是舰长
+                if (m.GetArrayLength() > 10 && m[10].ValueKind == JsonValueKind.Number)
+                {
+                    int g = m[10].GetInt32();
+                    msg.GuardLevel = (g >= 1 && g <= 3) ? g : 0;
+                }
+                else
+                {
+                    msg.GuardLevel = 0;
+                }
             }
 
             // info[9] = { "id_str": "弹幕唯一ID", ... } —— 删弹幕要用
@@ -299,11 +338,15 @@ namespace LiveHelper.Core
             {
                 Placeholder = placeholder,
                 Url = url,
-                // B 站给的 width/height 通常是 20，但原图是 160x160 的大图，
-                // 按 20 显示偏小。放大到 26，跟 13px 字号的行高比较协调。
-                Width = Math.Clamp((int)(w * 1.3), 18, 40),
-                Height = Math.Clamp((int)(h * 1.3), 18, 40)
+                // ⚠ 固定尺寸，不用 B 站给的 width/height。
+                //   那个字段各直播间差异很大（有的给 20，有的给 160/1000），
+                //   按它算会把表情渲染成撑满屏幕的巨图。
+                //   这里统一按行高走：26px，跟 13px 字号协调。
+                Width = 26,
+                Height = 26
             });
+
+            Log.Info("Parser", $"[表情尺寸] 原始={w}x{h} → 固定 26x26");
 
             Log.Info("Parser", $"[表情] 识别到 {placeholder} → {url}");
         }

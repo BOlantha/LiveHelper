@@ -453,6 +453,35 @@ private sealed class DragState
                     ApplyLockState(w, _locked);
                     RestoreWindowGeometry(w);
                     ApplyOpacity(w);
+
+                    // ⚠ 启动时窗口句柄可能还没建好，Topmost 会失效。
+                    //   等 SourceInitialized（句柄已创建）再补一次，
+                    //   然后 ContentRendered（完全显示）再确认一次。
+                    if (w.IsInitialized)
+                    {
+                        ApplyLockState(w, _locked);
+                    }
+                    else
+                    {
+                        w.SourceInitialized += (ss, ee) =>
+                        {
+                            if (_plugin.Config.PinToTop)
+                            {
+                                _locked = true;
+                                ApplyLockState(w, true);
+                                _plugin.Context?.Log("置顶：SourceInitialized 补充设置");
+                            }
+                        };
+                    }
+
+                    w.ContentRendered += (ss, ee) =>
+                    {
+                        if (_plugin.Config.PinToTop && w.Topmost != true)
+                        {
+                            ApplyLockState(w, true);
+                            _plugin.Context?.Log("置顶：ContentRendered 补正（原本丢了）");
+                        }
+                    };
                     w.LocationChanged += delegate
                     {
                         SaveWindowGeometry(w);

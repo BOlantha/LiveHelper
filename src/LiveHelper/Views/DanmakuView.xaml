@@ -184,13 +184,31 @@
                                                                VerticalAlignment="Center"
                                                                FontSize="{Binding FontSize, Converter={StaticResource SpanFontSize}}"
                                                                Foreground="{Binding Foreground}"
-                                                               FontFamily="Microsoft YaHei UI, Consolas"
-                                                               MaxWidth="{Binding TextMaxWidth}"/>
+                                                               FontFamily="Microsoft YaHei UI, Consolas">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                                <Style.Triggers>
+                                                                    <!-- 表情片段和徽章片段不出文字，否则会和图片/Border 叠在一起 -->
+                                                                    <DataTrigger Binding="{Binding IsEmoticon}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsBadge}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
 
                                                     <!-- 表情图片：图片在加入列表时就已经下载好，这里只负责显示 -->
+                                                    <!-- MaxWidth/MaxHeight 是硬限制：万一绑定值异常，
+                                                         也不会让表情撑满整个屏幕 -->
                                                     <Image Source="{Binding EmoticonCached}"
                                                            Width="{Binding ImageWidth}"
                                                            Height="{Binding ImageHeight}"
+                                                           MaxWidth="40"
+                                                           MaxHeight="40"
                                                            Stretch="Uniform"
                                                            VerticalAlignment="Center"
                                                            HorizontalAlignment="Left"

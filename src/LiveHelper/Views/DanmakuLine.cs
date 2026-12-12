@@ -148,6 +148,70 @@ namespace LiveHelper.Views
             public System.Windows.Visibility ImageVisibility
                 => IsEmoticon ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
 
+            /// <summary>已下载好的表情图片（null = 还没加载）</summary>
+            public System.Windows.Media.Imaging.BitmapImage EmoticonCached { get; private set; }
+
+            private bool _loading;
+
+            /// <summary>
+            /// 下载表情图片（供 XAML 绑定的 Source 用）。
+            /// 下载完设 EmoticonCached 并通知界面。
+            /// </summary>
+            public async System.Threading.Tasks.Task PreloadEmoticonAsync()
+            {
+                if (!IsEmoticon || EmoticonCached != null || _loading) return;
+                _loading = true;
+                try
+                {
+                    LogIgnore?.Invoke($"[表情图] 开始下载 {EmoticonUrl}", null);
+
+                    using var http = new System.Net.Http.HttpClient
+                    {
+                        Timeout = TimeSpan.FromSeconds(10)
+                    };
+                    http.DefaultRequestHeaders.Referrer = new Uri("https://live.bilibili.com/");
+                    http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent",
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                        "(KHTML, like Gecko) Chrome/120.0 Safari/537.36");
+
+                    var bytes = await http.GetByteArrayAsync(EmoticonUrl).ConfigureAwait(false);
+                    LogIgnore?.Invoke($"[表情图] 下载完成 {bytes.Length} 字节", null);
+
+                    var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                    bmp.BeginInit();
+                    bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                    bmp.StreamSource = new System.IO.MemoryStream(bytes);
+                    bmp.EndInit();
+                    bmp.Freeze();
+
+                    EmoticonCached = bmp;
+                    LogIgnore?.Invoke($"[表情图] 解码完成 {bmp.PixelWidth}x{bmp.PixelHeight}", null);
+
+                    // 通知必须在 UI 线程发
+                    var app = System.Windows.Application.Current;
+                    app?.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        try
+                        {
+                            PropertyChanged?.Invoke(this,
+                                new System.ComponentModel.PropertyChangedEventArgs(nameof(EmoticonCached)));
+                        }
+                        catch (Exception ex) { LogIgnore?.Invoke("通知界面", ex); }
+                    }));
+                }
+                catch (Exception ex)
+                {
+                    LogIgnore?.Invoke("[表情图] 失败: " + ex.Message, ex);
+                }
+                finally
+                {
+                    _loading = false;
+                }
+            }
+
+            /// <summary>静态回调，由外层注入日志</summary>
+            public static Action<string, Exception> LogIgnore;
+
             public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
         }
 

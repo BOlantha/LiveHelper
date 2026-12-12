@@ -510,10 +510,10 @@ namespace LivePanel
                 w.Topmost = locked;
                 _locked = locked;
 
-                // ⚠ Topmost 标志不是万能的：别的 Topmost 窗口、
-                //   或全屏游戏退出后 Z 序重排，都会把面板压到下面。
-                //   锁定时起定时器周期性重新置顶（不抢焦点）。
-                StartTopmostGuard(w, locked);
+                // ⚠ 不再用定时器强制 SetWindowPos 置顶 ——
+                //   每 2 秒抢一次最顶层会打乱其他窗口的 Z 序，
+                //   全屏游戏会被挤出独占模式甚至闪退。
+                //   只用 Topmost 属性，偶尔掉到后面就掉吧。
 
                 // 标题栏的穿透标记跟着锁定状态走：
                 //   解锁 → 打标记（不穿透，可拖动）
@@ -529,48 +529,6 @@ namespace LivePanel
                 _ctx?.Log(locked ? "面板已锁定（置顶，X/设置已禁用）" : "面板已解锁");
             }
             catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
-        }
-
-        /// <summary>
-        /// 锁定时周期性把窗口重新提到最前。
-        ///
-        /// WPF 的 Topmost 只是标志位，遇到「另一个 Topmost 窗口」或
-        /// 「全屏游戏退出后 Windows 重排 Z 序」时会掉下来。
-        /// 每 2 秒用 SetWindowPos 重新提一次。
-        ///
-        /// 用 SWP_NOACTIVATE：只改层级，不抢焦点（抢焦点会打断游戏）。
-        /// </summary>
-        private void StartTopmostGuard(Window w, bool locked)
-        {
-            try
-            {
-                _topmostTimer?.Stop();
-                _topmostTimer = null;
-
-                if (!locked) return;
-
-                _topmostTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-                _topmostTimer.Tick += (s, e) => EnsureTopmost(w);
-                _topmostTimer.Start();
-
-                EnsureTopmost(w);
-            }
-            catch (Exception ex) { _ctx?.LogIgnore("启动置顶保护", ex); }
-        }
-
-        private void EnsureTopmost(Window w)
-        {
-            if (w == null || !_locked) return;
-
-            try
-            {
-                var hwnd = new WindowInteropHelper(w).Handle;
-                if (hwnd == IntPtr.Zero) return;
-
-                // HWND_TOPMOST=-1, SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE=0x13
-                SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x13);
-            }
-            catch (Exception ex) { _ctx?.LogIgnore("保持窗口置顶", ex); }
         }
 
         /// <summary>

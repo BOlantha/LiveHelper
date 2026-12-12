@@ -43,11 +43,14 @@ namespace Viewers
         w.Topmost = locked;
         _locked = locked;
 
-        // ⚠ WPF 的 Topmost=true 不是「100% 锁死在最前」：
-        //   1) 别的 Topmost 窗口出现时，可能把它盖到下面
-        //   2) 全屏独占程序退出后，Windows 会重排 Z 序，置顶状态会丢
-        //   所以锁定时起个定时器周期性地重新置顶。
-        StartTopmostGuard(w, locked);
+        // ⚠ 这里不再用定时器强制置顶。
+        //
+        //   曾经为了「100% 锁死在最前」加过每 2 秒一次的
+        //   SetWindowPos(HWND_TOPMOST)。后果很严重：
+        //     · 会打乱其他前台窗口的 Z 序
+        //     · 全屏游戏会被挤出独占全屏，甚至直接闪退
+        //   代价远大于收益，改回只用 Topmost 属性。
+        //   偶尔掉到后面就掉吧，用户点一下面板自己会提上来。
         try
         {
             _setResizable?.Invoke(obj: true);
@@ -66,57 +69,6 @@ namespace Viewers
         {
         }
         ApplyButtonLockState(locked);
-    }
-
-    /// <summary>
-    /// 锁定时周期性地把窗口重新提到最前。
-    ///
-    /// 为什么需要这个：WPF 的 Topmost 只是设置一个标志位，
-    /// 遇到以下情况会「掉下来」：
-    ///   · 另一个程序弹出自己的 Topmost 窗口
-    ///   · 全屏独占程序（游戏）退出，Windows 重排 Z 序
-    ///
-    /// 每 2 秒检查一次：如果窗口还在、还是锁定状态、但已经不是
-    /// 最顶层，就用 SetWindowPos 重新提上去。
-    ///
-    /// 用 HWND_TOPMOST + SWP_NOACTIVATE：只改 Z 序，不抢焦点
-    /// —— 抢焦点会打断用户正在玩的游戏。
-    /// </summary>
-    private void StartTopmostGuard(Window w, bool locked)
-    {
-        try
-        {
-            _topmostTimer?.Stop();
-            _topmostTimer = null;
-
-            if (!locked) return;
-
-            _topmostTimer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromSeconds(2)
-            };
-            _topmostTimer.Tick += (s, e) => EnsureTopmost(w);
-            _topmostTimer.Start();
-
-            EnsureTopmost(w);      // 立刻来一次，不用等 2 秒
-        }
-        catch (Exception ex) { _plugin.Context?.LogIgnore("启动置顶保护", ex); }
-    }
-
-    private void EnsureTopmost(Window w)
-    {
-        if (w == null || !_locked) return;
-
-        try
-        {
-            var hwnd = new WindowInteropHelper(w).Handle;
-            if (hwnd == IntPtr.Zero) return;
-
-            // HWND_TOPMOST = -1
-            // SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE = 0x0002|0x0001|0x0010 = 0x0013
-            SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x0013);
-        }
-        catch (Exception ex) { _plugin.Context?.LogIgnore("保持窗口置顶", ex); }
     }
 
     private void TryDragWindow(MouseButtonEventArgs e)

@@ -63,6 +63,9 @@ namespace LiveHelper.Views
                 _ => null
             };
 
+            Log.Info("Danmaku", $"[徽章诊断] user={m.UserName} guardLevel={m.GuardLevel} " +
+                $"medalName='{m.FanMedalName}' medalLevel={m.FanMedalLevel} → 徽章={guard ?? "(无)"}");
+
             if (guard != null)
             {
                 var accent = (Brush)FindResource("AccentBrush");

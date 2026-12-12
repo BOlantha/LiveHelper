@@ -582,6 +582,24 @@ namespace LivePanel
                     _locked = _pinned;
                     ApplyLockState(w, _pinned);
 
+                    // ⚠ 启动时窗口句柄可能还没就绪，Topmost 会丢。
+                    //   句柄创建后补一次，完全显示后再确认一次。
+                    if (!w.IsInitialized)
+                    {
+                        w.SourceInitialized += (s4, e4) =>
+                        {
+                            if (_pinned) ApplyLockState(w, true);
+                        };
+                    }
+                    w.ContentRendered += (s5, e5) =>
+                    {
+                        if (_pinned && w.Topmost != true)
+                        {
+                            ApplyLockState(w, true);
+                            _ctx?.Log("置顶：ContentRendered 补正");
+                        }
+                    };
+
                     // 之后只要移动/改大小就记下来
                     w.LocationChanged += (s2, e2) => SaveWindowGeometry(w);
                     w.SizeChanged += (s3, e3) => SaveWindowGeometry(w);
