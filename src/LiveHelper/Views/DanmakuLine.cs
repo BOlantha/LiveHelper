@@ -135,6 +135,18 @@ namespace LiveHelper.Views
             public int EmoticonWidth { get; set; } = 20;
             public int EmoticonHeight { get; set; } = 20;
 
+            /// <summary>
+            /// 这一段是不是 emoji 字符。
+            /// 是的话用 Segoe UI Emoji 画（彩色），否则用微软雅黑。
+            /// </summary>
+            public bool EmojiFont { get; set; }
+
+            /// <summary>该用的字体族</summary>
+            public System.Windows.Media.FontFamily SpanFontFamily
+                => EmojiFont
+                    ? new System.Windows.Media.FontFamily("Segoe UI Emoji")
+                    : new System.Windows.Media.FontFamily("Microsoft YaHei UI, Consolas");
+
             /// <summary>是不是表情图片</summary>
             public bool IsEmoticon => !string.IsNullOrEmpty(EmoticonUrl);
 

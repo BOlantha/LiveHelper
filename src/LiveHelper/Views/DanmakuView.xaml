@@ -184,7 +184,7 @@
                                                                VerticalAlignment="Center"
                                                                FontSize="{Binding FontSize, Converter={StaticResource SpanFontSize}}"
                                                                Foreground="{Binding Foreground}"
-                                                               FontFamily="Microsoft YaHei UI, Consolas">
+                                                               FontFamily="Segoe UI Emoji, Microsoft YaHei UI, Consolas">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Setter Property="Visibility" Value="Visible"/>
@@ -201,14 +201,13 @@
                                                         </TextBlock.Style>
                                                     </TextBlock>
 
-                                                    <!-- 表情图片：图片在加入列表时就已经下载好，这里只负责显示 -->
-                                                    <!-- MaxWidth/MaxHeight 是硬限制：万一绑定值异常，
-                                                         也不会让表情撑满整个屏幕 -->
+                                                    <!-- 表情图片 -->
+                                                    <!-- 不用 MaxWidth/MaxHeight 硬压：图片会被二次缩小，
+                                                         本来 160x160 的图缩到 24px 就糊成一片，
+                                                         认不出是什么表情。尺寸完全交给 ImageWidth/Height。 -->
                                                     <Image Source="{Binding EmoticonCached}"
                                                            Width="{Binding ImageWidth}"
                                                            Height="{Binding ImageHeight}"
-                                                           MaxWidth="40"
-                                                           MaxHeight="40"
                                                            Stretch="Uniform"
                                                            VerticalAlignment="Center"
                                                            HorizontalAlignment="Left"
@@ -225,7 +224,7 @@
                                                         <TextBlock Text="{Binding Text}"
                                                                    FontSize="{Binding FontSize, Converter={StaticResource SpanFontSize}}"
                                                                    Foreground="{Binding Foreground}"
-                                                                   FontFamily="Microsoft YaHei UI, Consolas"/>
+                                                                   FontFamily="Segoe UI Emoji, Microsoft YaHei UI, Consolas"/>
                                                     </Border>
                                                 </Grid>
                                             </DataTemplate>
@@ -235,7 +234,7 @@
                                     <!-- 兜底：没有 Spans 时显示纯文本 -->
                                     <TextBlock Text="{Binding Display}" TextWrapping="Wrap"
                                                Foreground="{Binding Brush}"
-                                               FontFamily="Microsoft YaHei UI, Consolas"
+                                               FontFamily="Segoe UI Emoji, Microsoft YaHei UI, Consolas"
                                                Visibility="{Binding HasSpans, Converter={StaticResource InverseBoolToVis}}"/>
                                 </Grid>
                             </DataTemplate>

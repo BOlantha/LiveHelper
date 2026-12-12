@@ -276,7 +276,7 @@ namespace LivePanel
             tb.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
             tb.SetValue(TextBlock.FontSizeProperty, 13.0);
             tb.SetValue(TextBlock.FontFamilyProperty,
-                new FontFamily("Microsoft YaHei UI, Consolas"));
+                new FontFamily("Segoe UI Emoji, Microsoft YaHei UI, Consolas"));
 
             // 背景透明时给文字加描边，否则字浮在桌面上读不出来。
             // 用 DropShadow 做一圈淡边（ShadowDepth=0 是四周均匀）。

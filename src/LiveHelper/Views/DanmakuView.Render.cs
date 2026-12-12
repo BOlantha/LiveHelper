@@ -121,14 +121,22 @@ namespace LiveHelper.Views
                 {
                     Text = m.Text ?? "",
                     Foreground = textBrush,
-                    Themed = true          // 换主题时要跟着重刷
+                    Themed = true
                 });
             }
 
+            // 诊断：把最终 span 列表打出来
+            var dbg = new System.Text.StringBuilder();
+            dbg.Append($"[Span列表] user='{m.UserName}' spans={spans.Count}: ");
+            foreach (var sp in spans)
+            {
+                if (sp.IsEmoticon) dbg.Append($"[图片] ");
+                else dbg.Append($"[text='{sp.Text}' badge={sp.IsBadge} bold={sp.Bold}] ");
+            }
+            Log.Info("Danmaku", dbg.ToString());
+
             return spans;
         }
-
-        /// <summary>内容片段：要么是文字，要么是一个表情图片</summary>
         private sealed class ContentSeg
         {
             public string Text;

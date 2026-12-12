@@ -536,6 +536,19 @@ namespace LiveHelper.Views
             if (!IsKindVisible(kind)) return;
 
             _visible.Add(line);
+
+            // ⚠ 表情图片必须在这里主动开始下载。
+            //   XAML 里 Image 绑的是 EmoticonCached，
+            //   没人调 PreloadEmoticonAsync 的话它永远是 null ——
+            //   表现就是「表情位置一片空白」。
+            if (line.Spans != null)
+            {
+                foreach (var sp in line.Spans)
+                {
+                    if (sp.IsEmoticon) _ = sp.PreloadEmoticonAsync();
+                }
+            }
+
             if (AutoScroll.IsChecked == true && IsAtBottom())
                 DanmakuList.ScrollIntoView(line);
 
