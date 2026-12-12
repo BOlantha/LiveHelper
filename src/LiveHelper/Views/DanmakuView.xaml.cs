@@ -60,9 +60,11 @@ namespace LiveHelper.Views
             FilterEnter.Checked += (s, e) => RefreshVisible();
             FilterEnter.Unchecked += (s, e) => RefreshVisible();
 
-            // ⚠ 一创建就开始收消息，不用等用户点开弹幕页。
+            // 一创建就开始收消息，不用等用户点开弹幕页。
             //   以前订阅写在 OnEnter 里 —— 程序启动停在推流页时，
             //   弹幕页一条都没记录，用户切过来看到的是空的。
+            LineSpan.LogIgnore = (what, ex) => Log.Info("Danmaku", what);
+
             AttachIfPossible();
             Loaded += (s, e) => AttachIfPossible();
         }
@@ -534,6 +536,22 @@ namespace LiveHelper.Views
             if (!IsKindVisible(kind)) return;
 
             _visible.Add(line);
+
+            if (spans != null && spans.Exists(s => s.IsEmoticon))
+            {
+                Log.Info("Danmaku", $"[表情行] 已加入 _visible，总数={_visible.Count}，" +
+                    $"spans={spans.Count}");
+
+                // 主动预加载表情图片 —— 不等 XAML 绑定求值。
+                // 之前失败的原因就是绑定根本不触发。
+                foreach (var sp in spans)
+                {
+                    Log.Info("Danmaku", $"[表情行] span: isEmo={sp.IsEmoticon} " +
+                        $"size={sp.EmoticonWidth}x{sp.EmoticonHeight} url={sp.EmoticonUrl ?? "(null)"}");
+                    if (sp.IsEmoticon)
+                        _ = sp.PreloadEmoticonAsync();
+                }
+            }
 
             if (AutoScroll.IsChecked == true && IsAtBottom())
                 DanmakuList.ScrollIntoView(line);

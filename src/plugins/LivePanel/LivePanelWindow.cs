@@ -314,15 +314,163 @@ namespace LivePanel
                             Foreground = line.UserBrush,
                             FontWeight = FontWeights.SemiBold
                         });
-                        block.Inlines.Add(new System.Windows.Documents.Run(line.Text ?? "")
+
+                        // 内容：有表情就切成「文字 Run + 图片 InlineUIContainer」
+                        if (line.HasEmoticon)
                         {
-                            Foreground = _pal.TextBrush
-                        });
+                            foreach (var seg in SplitEmoticon(line.Text, line.Emoticons))
+                            {
+                                if (seg.Url != null)
+                                {
+                                    var img = new System.Windows.Controls.Image
+                                    {
+                                        Width = seg.W,
+                                        Height = seg.H,
+                                        Stretch = Stretch.Uniform,
+                                        VerticalAlignment = VerticalAlignment.Center
+                                    };
+                                    RenderOptions.SetBitmapScalingMode(img,
+                                        BitmapScalingMode.HighQuality);
+
+                                    // 缓存有就直接挂；否则异步加载后补上
+                                    System.Windows.Media.Imaging.BitmapImage cached = null;
+                                    lock (EmoticonCache)
+                                    {
+                                        EmoticonCache.TryGetValue(seg.Url, out cached);
+                                    }
+                                    if (cached != null) img.Source = cached;
+                                    else _ = LoadEmoticonAsync(img, seg.Url);
+
+                                    block.Inlines.Add(new System.Windows.Documents.InlineUIContainer(img)
+                                    {
+                                        BaselineAlignment = BaselineAlignment.Center
+                                    });
+                                }
+                                else
+                                {
+                                    block.Inlines.Add(new System.Windows.Documents.Run(seg.Text)
+                                    {
+                                        Foreground = _pal.TextBrush
+                                    });
+                                }
+                            }
+                        }
+                        else
+                        {
+                            block.Inlines.Add(new System.Windows.Documents.Run(line.Text ?? "")
+                            {
+                                Foreground = _pal.TextBrush
+                            });
+                        }
                     }
                     catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
                 }));
 
             return new DataTemplate(typeof(PanelLine)) { VisualTree = tb };
+        }
+
+        /// <summary>内容片段：要么文字，要么表情图片</summary>
+        private sealed class Seg
+        {
+            public string Text;
+            public string Url;
+            public int W = 20, H = 20;
+        }
+
+        /// <summary>表情图片内存缓存（同一个表情只下载一次）</summary>
+        private static readonly System.Collections.Generic.Dictionary<string, System.Windows.Media.Imaging.BitmapImage>
+            EmoticonCache = new System.Collections.Generic.Dictionary<string, System.Windows.Media.Imaging.BitmapImage>();
+
+        /// <summary>把文本按表情占位符切开</summary>
+        private static System.Collections.Generic.List<Seg> SplitEmoticon(
+            string text, System.Collections.Generic.List<LiveHelper.PluginApi.DanmakuEmoticon> emoticons)
+        {
+            var result = new System.Collections.Generic.List<Seg>();
+            text ??= "";
+
+            if (string.IsNullOrEmpty(text) || emoticons == null || emoticons.Count == 0)
+            {
+                result.Add(new Seg { Text = text });
+                return result;
+            }
+
+            var hits = new System.Collections.Generic.List<(int Index, int Len, LiveHelper.PluginApi.DanmakuEmoticon Emo)>();
+            foreach (var emo in emoticons)
+            {
+                if (string.IsNullOrEmpty(emo.Placeholder)) continue;
+                int idx = text.IndexOf(emo.Placeholder, StringComparison.Ordinal);
+                while (idx >= 0)
+                {
+                    hits.Add((idx, emo.Placeholder.Length, emo));
+                    idx = text.IndexOf(emo.Placeholder, idx + emo.Placeholder.Length, StringComparison.Ordinal);
+                }
+            }
+
+            if (hits.Count == 0)
+            {
+                result.Add(new Seg { Text = text });
+                return result;
+            }
+
+            hits.Sort((a, b) => a.Index.CompareTo(b.Index));
+
+            int pos = 0;
+            foreach (var h in hits)
+            {
+                if (h.Index < pos) continue;
+                if (h.Index > pos)
+                    result.Add(new Seg { Text = text.Substring(pos, h.Index - pos) });
+
+                result.Add(new Seg { Url = h.Emo.Url, W = h.Emo.Width, H = h.Emo.Height });
+                pos = h.Index + h.Len;
+            }
+            if (pos < text.Length)
+                result.Add(new Seg { Text = text.Substring(pos) });
+
+            return result;
+        }
+
+        /// <summary>异步下载表情图片并挂到 Image 上</summary>
+        private async System.Threading.Tasks.Task LoadEmoticonAsync(
+            System.Windows.Controls.Image target, string url)
+        {
+            try
+            {
+                var cached = EmoticonCache.TryGetValue(url, out var c) ? c : null;
+                if (cached != null)
+                {
+                    target.Dispatcher.BeginInvoke(new Action(() => target.Source = cached));
+                    return;
+                }
+
+                using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+                http.DefaultRequestHeaders.Referrer = new Uri("https://live.bilibili.com/");
+                http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent",
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                    "(KHTML, like Gecko) Chrome/120.0 Safari/537.36");
+
+                var bytes = await http.GetByteArrayAsync(url).ConfigureAwait(false);
+
+                var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                bmp.StreamSource = new System.IO.MemoryStream(bytes);
+                bmp.EndInit();
+                bmp.Freeze();
+
+                lock (EmoticonCache)
+                {
+                    if (EmoticonCache.Count > 300) EmoticonCache.Clear();
+                    EmoticonCache[url] = bmp;
+                }
+
+                target.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try { target.Source = bmp; }
+                    catch (Exception ex) { _ctx?.LogIgnore("设置表情图片", ex); }
+                }));
+            }
+            catch (Exception ex) { _ctx?.LogIgnore("加载表情图片失败", ex); }
         }
 
         /// <summary>

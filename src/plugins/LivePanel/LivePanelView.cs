@@ -798,7 +798,8 @@ namespace LivePanel
                     Time = DateTime.Now,
                     Kind = LineKind.Danmaku,
                     User = m.UserName,
-                    Text = m.Text
+                    Text = m.Text,
+                    Emoticons = m.Emoticons
                 });
             });
 

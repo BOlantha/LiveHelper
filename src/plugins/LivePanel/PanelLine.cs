@@ -15,6 +15,14 @@ namespace LivePanel
         public string Text { get; set; } = "";
         public string Medal { get; set; } = "";
 
+        /// <summary>
+        /// 表情列表（B 站自带表情）。
+        /// 有值时 Text 里的 "[xxx]" 占位符会被替换成图片。
+        /// </summary>
+        public System.Collections.Generic.List<LiveHelper.PluginApi.DanmakuEmoticon> Emoticons { get; set; }
+
+        public bool HasEmoticon => Emoticons != null && Emoticons.Count > 0;
+
         private double _opacity = 1.0;
 
         /// <summary>行透明度，用于新消息淡入。</summary>

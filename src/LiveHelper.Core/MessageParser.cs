@@ -135,55 +135,177 @@ namespace LiveHelper.Core
         /// ⚠ width/height 是原始表情图的尺寸（可能是 162x162），
         ///   直接按这个显示会撑爆行高，所以缩放成 20~30px。
         /// </summary>
+        /// <summary>
+        /// 解析弹幕里的表情。
+        ///
+        /// B 站真实结构（实测 + 社区文档确认）：
+        ///   info[0][15].extra.emots = {
+        ///       "[热]": { "descript":"[热]", "emoji":"[热]",
+        ///                 "emoticon_unique":"emoji_278",
+        ///                 "url":"https://...", "width":20, "height":20 },
+        ///       ...
+        ///   }
+        ///
+        /// ⚠ 键名（"[热]"）就是弹幕文本里出现的占位符，
+        ///   不是 emoticon_unique —— 之前用 emoticon_unique 拼占位符，
+        ///   和文本对不上，所以表情永远显示成 "[xxx]" 文字。
+        ///
+        /// 另外 info[0][13] 是 dm_type/emoticon_options，
+        /// 仅在「大表情」（dm_type=1，msg 是 fileId）时才有意义，
+        /// 这里不处理那种情况。
+        /// </summary>
+        /// <summary>
+        /// 解析弹幕里的表情。
+        ///
+        /// 实测结构和文档不一样，以实测为准：
+        ///   info[0][13] = {
+        ///       "bulge_display": 1,
+        ///       "emoticon_unique": "upower_[鸣潮·共鸣与群星_逼近]",
+        ///       "height": 20,
+        ///       "url": "https://...",
+        ///       "is_dynamic": 0,
+        ///       ...
+        ///   }
+        ///
+        /// 而弹幕文本 info[1] = "[鸣潮·共鸣与群星_逼近]"
+        /// —— 正好是 emoticon_unique 去掉 "upower_" 前缀。
+        ///
+        /// 所以占位符可以直接用文本里的方括号内容推断，
+        /// 但更稳妥的做法是：从 emoticon_unique 去掉已知前缀后，
+        /// 用「文本里是否包含它」来验证。
+        /// </summary>
         private static void ParseEmoticons(JsonElement info, DanmakuMessage msg)
         {
             try
             {
-                if (info.GetArrayLength() == 0) return;
-                if (info[0].ValueKind != JsonValueKind.Object) return;
-                if (!info[0].TryGetProperty("emoticon_unique", out var uniq) ||
-                    uniq.ValueKind != JsonValueKind.String)
-                    return;
+                if (info.GetArrayLength() < 2) return;
+                if (info[0].ValueKind != JsonValueKind.Array) return;
 
-                var key = uniq.GetString();
-                if (string.IsNullOrWhiteSpace(key)) return;
+                var head = info[0];
 
-                string url = null;
-                if (info[0].TryGetProperty("url", out var u) &&
-                    u.ValueKind == JsonValueKind.String)
-                    url = u.GetString();
+                string text = info[1].ValueKind == JsonValueKind.String
+                    ? (info[1].GetString() ?? "") : "";
 
-                if (string.IsNullOrWhiteSpace(url)) return;
-
-                // 缩放到合适大小（弹幕行高大约 20px）
-                int w = 20, h = 20;
-                if (info[0].TryGetProperty("width", out var wv) &&
-                    wv.ValueKind == JsonValueKind.Number &&
-                    wv.TryGetInt32(out int ow) && ow > 0)
+                if (!string.IsNullOrEmpty(text) && text.Contains('['))
                 {
-                    if (info[0].TryGetProperty("height", out var hv) &&
-                        hv.ValueKind == JsonValueKind.Number &&
-                        hv.TryGetInt32(out int oh) && oh > 0)
+                    var hs = new System.Text.StringBuilder();
+                    hs.Append($"[表情诊断] text='{text}' info[0].len={info[0].GetArrayLength()} 有emots=");
+                    bool hasEmots = false;
+                    if (info[0].GetArrayLength() > 15 &&
+                        info[0][15].ValueKind == JsonValueKind.Object &&
+                        info[0][15].TryGetProperty("extra", out var ep) &&
+                        ep.ValueKind == JsonValueKind.String)
                     {
-                        // 按比例缩到高度 20
-                        double scale = 20.0 / oh;
-                        w = Math.Max(14, (int)Math.Round(ow * scale));
-                        h = 20;
+                        var ej = ep.GetString() ?? "";
+                        hasEmots = ej.Contains("\"emots\"");
+                    }
+                    hs.Append(hasEmots ? "是" : "否");
+
+                    if (info[0].GetArrayLength() > 13 && info[0][13].ValueKind == JsonValueKind.Object)
+                    {
+                        var r13 = info[0][13].GetRawText();
+                        hs.Append($" #13={(r13.Length > 200 ? r13.Substring(0, 200) : r13)}");
+                    }
+                    else
+                    {
+                        hs.Append(" #13=不是对象");
+                    }
+                    Log.Info("Parser", hs.ToString());
+                }
+
+                // ① 主路径：info[0][15].extra.emots
+                //    extra 是「字符串形式的 JSON」，emots 的键就是文本里的占位符
+                if (head.GetArrayLength() > 15 &&
+                    head[15].ValueKind == JsonValueKind.Object &&
+                    head[15].TryGetProperty("extra", out var exProp) &&
+                    exProp.ValueKind == JsonValueKind.String)
+                {
+                    string extraJson = exProp.GetString();
+                    if (!string.IsNullOrWhiteSpace(extraJson))
+                    {
+                        try
+                        {
+                            using var doc = JsonDocument.Parse(extraJson);
+                            if (doc.RootElement.TryGetProperty("emots", out var emots) &&
+                                emots.ValueKind == JsonValueKind.Object)
+                            {
+                                foreach (var emo in emots.EnumerateObject())
+                                    AddEmoticon(msg, emo.Name, emo.Value);
+                            }
+                        }
+                        catch (Exception ex) { Log.Ignore("Parser", "解析 extra.emots", ex); }
                     }
                 }
 
-                msg.Emoticons.Add(new DanmakuEmoticon
+                // ② 兜底：info[0][13] 是单个表情对象（大表情 / 房间表情）
+                //    emoticon_unique 形如 "upower_[表情名]"，文本里是 "[表情名]"
+                if (head.GetArrayLength() > 13 &&
+                    head[13].ValueKind == JsonValueKind.Object)
                 {
-                    Placeholder = $"[{key}]",
-                    Url = url,
-                    Width = w,
-                    Height = h
-                });
+                    var slot = head[13];
+                    string placeholder = null;
+
+                    if (slot.TryGetProperty("emoticon_unique", out var uq) &&
+                        uq.ValueKind == JsonValueKind.String)
+                    {
+                        string uniq = uq.GetString() ?? "";
+                        int lb = uniq.IndexOf('[');
+                        if (lb >= 0) placeholder = uniq.Substring(lb);
+                    }
+
+                    if (string.IsNullOrEmpty(placeholder) &&
+                        text.StartsWith("[") && text.EndsWith("]"))
+                        placeholder = text;
+
+                    if (!string.IsNullOrEmpty(placeholder))
+                    {
+                        // 已经通过 emots 加过了就不重复
+                        if (!msg.Emoticons.Exists(e => e.Placeholder == placeholder))
+                            AddEmoticon(msg, placeholder, slot);
+                    }
+                }
             }
             catch (Exception ex)
             {
                 Log.Ignore("Parser", "解析弹幕表情", ex);
             }
+        }
+
+        /// <summary>从表情对象里取 url/size，加进消息</summary>
+        private static void AddEmoticon(DanmakuMessage msg, string placeholder, JsonElement obj)
+        {
+            if (string.IsNullOrWhiteSpace(placeholder)) return;
+            if (obj.ValueKind != JsonValueKind.Object) return;
+
+            if (!obj.TryGetProperty("url", out var up) || up.ValueKind != JsonValueKind.String)
+                return;
+
+            string url = up.GetString();
+            if (string.IsNullOrWhiteSpace(url)) return;
+
+            // B 站给的是 http://，但页面是 https 的，混合内容会被拦
+            if (url.StartsWith("//")) url = "https:" + url;
+            else if (url.StartsWith("http://")) url = "https://" + url.Substring(7);
+
+            int w = 20, h = 20;
+            if (obj.TryGetProperty("width", out var wv) &&
+                wv.ValueKind == JsonValueKind.Number && wv.TryGetInt32(out int ow) && ow > 0)
+                w = ow;
+            if (obj.TryGetProperty("height", out var hv) &&
+                hv.ValueKind == JsonValueKind.Number && hv.TryGetInt32(out int oh) && oh > 0)
+                h = oh;
+
+            msg.Emoticons.Add(new DanmakuEmoticon
+            {
+                Placeholder = placeholder,
+                Url = url,
+                // B 站给的 width/height 通常是 20，但原图是 160x160 的大图，
+                // 按 20 显示偏小。放大到 26，跟 13px 字号的行高比较协调。
+                Width = Math.Clamp((int)(w * 1.3), 18, 40),
+                Height = Math.Clamp((int)(h * 1.3), 18, 40)
+            });
+
+            Log.Info("Parser", $"[表情] 识别到 {placeholder} → {url}");
         }
 
         // ── SEND_GIFT ────────────────────────────

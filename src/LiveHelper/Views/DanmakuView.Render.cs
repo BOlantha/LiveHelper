@@ -89,10 +89,14 @@ namespace LiveHelper.Views
 
             if (m.HasEmoticon)
             {
-                foreach (var seg in SplitByEmoticon(m.Text, m.Emoticons))
+                var segs = SplitByEmoticon(m.Text, m.Emoticons);
+                Log.Info("Danmaku", $"[表情段] 文本='{m.Text}' 表情数={m.Emoticons.Count} 切分出={segs.Count} 段");
+
+                foreach (var seg in segs)
                 {
                     if (seg.IsEmoticon)
                     {
+                        Log.Info("Danmaku", $"[表情段] → 图片片段 {seg.Width}x{seg.Height} {seg.Url}");
                         spans.Add(new LineSpan
                         {
                             EmoticonUrl = seg.Url,

@@ -173,50 +173,30 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid Margin="0,0,6,0">
-                                                    <!-- 普通文字 -->
+                                                <Grid Margin="0,0,6,0" MinWidth="{Binding ItemMinWidth}">
+                                                    <!--
+                                                        普通文字 / 表情图片 / 徽章，三者互斥。
+                                                        用「宽高为 0」控制显隐，不用 Visibility ——
+                                                        Collapsed 的元素 WPF 不求解绑定，Image.Source 永远不加载。
+                                                    -->
                                                     <TextBlock Text="{Binding Text}"
                                                                TextWrapping="Wrap"
                                                                VerticalAlignment="Center"
                                                                FontSize="{Binding FontSize, Converter={StaticResource SpanFontSize}}"
                                                                Foreground="{Binding Foreground}"
-                                                               FontFamily="Microsoft YaHei UI, Consolas">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <!-- 表情片段不显示文字 -->
-                                                                <Setter Property="Visibility" Value="Visible"/>
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsEmoticon}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                                                    </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding IsBadge}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
+                                                               FontFamily="Microsoft YaHei UI, Consolas"
+                                                               MaxWidth="{Binding TextMaxWidth}"/>
 
-                                                    <!-- 表情图片（B 站自带表情） -->
-                                                    <Image Source="{Binding EmoticonUrl}"
-                                                           Width="{Binding EmoticonWidth}"
-                                                           Height="{Binding EmoticonHeight}"
+                                                    <!-- 表情图片：图片在加入列表时就已经下载好，这里只负责显示 -->
+                                                    <Image Source="{Binding EmoticonCached}"
+                                                           Width="{Binding ImageWidth}"
+                                                           Height="{Binding ImageHeight}"
                                                            Stretch="Uniform"
                                                            VerticalAlignment="Center"
-                                                           RenderOptions.BitmapScalingMode="HighQuality">
-                                                        <Image.Style>
-                                                            <Style TargetType="Image">
-                                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsEmoticon}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Visible"/>
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Image.Style>
-                                                    </Image>
+                                                           HorizontalAlignment="Left"
+                                                           RenderOptions.BitmapScalingMode="HighQuality"/>
 
-                                                    <!-- 徽章（粉丝牌 / 舰长）：带背景和圆角 -->
+                                                    <!-- 徽章（粉丝牌 / 舰长） -->
                                                     <Border Background="{Binding Background}"
                                                             BorderBrush="{Binding BorderBrush}"
                                                             BorderThickness="1"
