@@ -51,9 +51,20 @@ namespace Viewers
         //     · 全屏游戏会被挤出独占全屏，甚至直接闪退
         //   代价远大于收益，改回只用 Topmost 属性。
         //   偶尔掉到后面就掉吧，用户点一下面板自己会提上来。
+        // 锁定时关闭边缘缩放 —— 否则鼠标移到面板边缘会变成缩放指针，
+        // 拖动还会改窗口大小，等于「锁了也能被拖大拖小」。
         try
         {
-            _setResizable?.Invoke(obj: true);
+            _setResizable?.Invoke(!locked);
+        }
+        catch
+        {
+        }
+
+        // 锁定时把窗口光标清成默认，避免停留时还显示缩放箭头
+        try
+        {
+            if (locked) w.Cursor = null;
         }
         catch
         {

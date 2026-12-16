@@ -64,9 +64,11 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 english.CreateDesktopIcon=创建桌面快捷方式
 english.StartupIcon=开机自动启动（后台驻留托盘）
 english.LaunchApp=立即运行 LiveHelper
+english.CreateStartMenuIcon=添加到开始菜单
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "附加快捷方式:"
+Name: "startmenuicon"; Description: "{cm:CreateStartMenuIcon}"; GroupDescription: "附加快捷方式:"
 Name: "startupicon"; Description: "{cm:StartupIcon}"; GroupDescription: "启动选项:"; Flags: unchecked
 
 [Files]
@@ -80,8 +82,8 @@ Source: "prereq\windowsdesktop-runtime-8.0.11-win-x64.exe"; DestDir: "{tmp}"; \
     Flags: deleteafterinstall; Check: NeedsDotNet8
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
-Name: "{group}\卸载 {#MyAppName}"; Filename: "{uninstallexe}"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: startmenuicon
+Name: "{group}\卸载 {#MyAppName}"; Filename: "{uninstallexe}"; Tasks: startmenuicon
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--tray"; Tasks: startupicon
 

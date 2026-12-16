@@ -14,7 +14,7 @@ namespace LivePanel
     /// 直播互动面板：上面弹幕流，下面输入框 + 发送按钮。
     /// </summary>
     public sealed partial class LivePanelView : UserControl, IPluginPanel, IPluginWindowStyle,
-        IEmbeddablePanel
+        IEmbeddablePanel, IWindowResizeControl
     {
         /// <summary>
         /// 是否被嵌入主程序（弹幕页右侧）。

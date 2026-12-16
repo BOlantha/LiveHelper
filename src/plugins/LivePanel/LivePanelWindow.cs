@@ -510,6 +510,11 @@ namespace LivePanel
                 w.Topmost = locked;
                 _locked = locked;
 
+                // 锁定时关闭边缘缩放：否则鼠标移到边缘还是被窗口吃掉（不穿透），
+                // 而且拖动边缘会改窗口大小。
+                try { _setResizable?.Invoke(!locked); } catch { }
+                try { if (locked) w.Cursor = null; } catch { }
+
                 // ⚠ 不再用定时器强制 SetWindowPos 置顶 ——
                 //   每 2 秒抢一次最顶层会打乱其他窗口的 Z 序，
                 //   全屏游戏会被挤出独占模式甚至闪退。
@@ -532,8 +537,28 @@ namespace LivePanel
         }
 
         /// <summary>
-        /// 锁定时禁用「关闭」和「设置」按钮。
-        ///
+        /// 注册「设置可否缩放」的回调（由主程序注入）。
+        /// 锁定时调用 false，让边缘 8px 不再吃鼠标、也不再允许缩放。
+        /// </summary>
+        private Action<bool> _setResizable;
+
+        public void BindResizeControl(Action<bool> setResizable)
+        {
+            _setResizable = setResizable;
+        }
+
+        /// <summary>窗口位置/大小改变后的通知（主程序调）。</summary>
+        public void OnGeometryChanged()
+        {
+            try
+            {
+                var w = Window.GetWindow(this);
+                if (w != null) SaveWindowGeometry(w);
+            }
+            catch (Exception ex) { _ctx?.LogIgnore("保存窗口几何", ex); }
+        }
+
+        /// <summary>锁定时禁用「关闭」和「设置」按钮。
         /// ⚠ 用 IsHitTestVisible 而不是 IsEnabled：
         ///   IsEnabled=false 会让按钮变灰，视觉上和「坏了」一样；
         ///   IsHitTestVisible=false 只是点不到，外观不变。

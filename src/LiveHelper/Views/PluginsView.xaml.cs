@@ -691,16 +691,20 @@ namespace LiveHelper.Views
                 p.X > win.ActualWidth || p.Y > win.ActualHeight)
                 return false;
 
-            // ⚠ 窗口四周那一圈「缩放边」必须算可交互。
+            // ⚠ 窗口四周那一圈「缩放边」必须算可交互 —— 但仅在允许缩放时。
             //
             //   缩放是靠 PreviewMouseMove 抓的，而屏幕四周本来就是空白，
             //   一旦这里判定成穿透，鼠标事件整个被系统转给后面的窗口 ——
             //   结果就是「拖四周改不了大小」（用户反馈）。
             //   和 HitEdge 用同一个边距，保证爪子和判定范围一致。
+            //
+            //   锁定后必须取消：否则鼠标移到边缘还是被窗口吃掉（不穿透），
+            //   而且光标可能保持缩放箭头，等于锁了个寂寞。
             const double ResizeBand = 8.0;
-            if (p.X <= ResizeBand || p.Y <= ResizeBand ||
-                p.X >= win.ActualWidth - ResizeBand ||
-                p.Y >= win.ActualHeight - ResizeBand)
+            if (!IsLocked(win) &&
+                (p.X <= ResizeBand || p.Y <= ResizeBand ||
+                 p.X >= win.ActualWidth - ResizeBand ||
+                 p.Y >= win.ActualHeight - ResizeBand))
                 return true;
 
             // ⚠ 标题栏不再写死高度判断。
