@@ -176,6 +176,39 @@ begin
   Result := True;
 end;
 
+// 安装结束后检查运行时是否真的装上了。
+//
+// 为什么需要：运行时是静默安装的（/install /quiet），如果失败
+// （权限不足、文件损坏、系统不支持）用户完全不知道，
+// 然后主程序一启动就弹 Windows 那个「You must install .NET Runtime」框，
+// 而且那个框的「Download it now」经常点了没反应（issue #2）。
+//
+// 这里在最后一步检查：如果还是缺，明确告诉用户怎么办 ——
+// 直接给出微软官方下载地址，让用户手动装。
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ErrCode: Integer;
+begin
+  if CurStep = ssDone then
+  begin
+    if NeedsDotNet8() then
+    begin
+      MsgBox(
+        'LiveHelper 需要的 .NET 8 桌面运行时没有安装成功。' + #13#10 + #13#10 +
+        '主程序启动时会提示缺少运行时，请手动安装：' + #13#10 + #13#10 +
+        '  1. 打开 https://dotnet.microsoft.com/download/dotnet/8.0' + #13#10 +
+        '  2. 下载「.NET Desktop Runtime 8.0.x」Windows x64' + #13#10 +
+        '  3. 安装完成后重新运行 LiveHelper' + #13#10 + #13#10 +
+        '（安装包内的运行时文件可能损坏或静默安装失败）',
+        mbInformation, MB_OK);
+
+      // 尝试打开下载页，方便用户直接点
+      ShellExec('open', 'https://dotnet.microsoft.com/download/dotnet/8.0',
+                '', '', SW_SHOWNORMAL, ewNoWait, ErrCode);
+    end;
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   DataDir: String;
