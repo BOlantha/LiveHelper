@@ -668,6 +668,9 @@ namespace LiveHelper.Views
 
             timer.Start();
             win.Closed += (s, e) => timer.Stop();
+
+            // 列表区域仍是穿透的，所以滚轮单独用 RawInput 接管（见 PluginWheelRouter）。
+            PluginWheelRouter.Attach(win);
         }
 
         /// <summary>
@@ -725,7 +728,6 @@ namespace LiveHelper.Views
             {
                 if (cur is Button || cur is TextBox || cur is PasswordBox ||
                     cur is ComboBox || cur is Slider ||
-                    cur is ListBox ||
                     cur is System.Windows.Controls.Primitives.Thumb ||
                     cur is System.Windows.Controls.Primitives.ScrollBar)
                     return true;
