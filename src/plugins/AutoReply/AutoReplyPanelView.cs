@@ -122,8 +122,16 @@ namespace AutoReply
             };
             ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
             ScrollViewer.SetVerticalScrollBarVisibility(_list, ScrollBarVisibility.Auto);
-            _list.IsHitTestVisible = false;
+            // 列表要能接收鼠标，否则滚轮滚不动。
+            // 用 PreviewMouseLeftButtonDown 吞掉左键，避免选中/高亮。
+            _list.IsHitTestVisible = true;
             _list.Focusable = false;
+            _list.PreviewMouseLeftButtonDown += (s, e) =>
+            {
+                if (e.OriginalSource is DependencyObject d && InScrollBar(d))
+                    return;
+                e.Handled = true;
+            };
             _list.ItemsSource = _rows;
 
             _list.ItemTemplate = BuildRowTemplate();
@@ -179,6 +187,16 @@ namespace AutoReply
                 }
                 catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
             }));
+        }
+
+        private static bool InScrollBar(DependencyObject d)
+        {
+            while (d != null)
+            {
+                if (d is System.Windows.Controls.Primitives.ScrollBar) return true;
+                d = System.Windows.Media.VisualTreeHelper.GetParent(d);
+            }
+            return false;
         }
 
         /// <summary>一行：时间 昵称 命中词 / 原文</summary>

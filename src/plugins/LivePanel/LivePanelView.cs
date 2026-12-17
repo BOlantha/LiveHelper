@@ -404,10 +404,17 @@ namespace LivePanel
             };
             ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
             ScrollViewer.SetVerticalScrollBarVisibility(_list, ScrollBarVisibility.Auto);
-            // ⚠ 弹幕列表永远不可交互（不管锁没锁）：
-            //   不能选中、不能高亮，纯展示。只有三个按钮和输入框可操作。
-            _list.IsHitTestVisible = false;
+            // ⚠ 列表要能接收鼠标，否则滚轮滚不动（用户反馈）。
+            //   但仍然不能选中/高亮 —— 用 PreviewMouseLeftButtonDown 吞掉左键。
+            _list.IsHitTestVisible = true;
             _list.Focusable = false;
+
+            _list.PreviewMouseLeftButtonDown += (s, e) =>
+            {
+                if (e.OriginalSource is DependencyObject d && InScrollBar(d))
+                    return;   // 滚动条仍然可以拖
+                e.Handled = true;   // 其余区域不选中、不高亮
+            };
 
             // ⚠ 消息少时贴底显示（像聊天软件）。
             //   做法：让内部 StackPanel 底部对齐，而不是从顶部开始排。
@@ -1068,6 +1075,17 @@ namespace LivePanel
                 if (found != null) return found;
             }
             return null;
+        }
+
+        /// <summary>鼠标是不是按在滚动条/滑块上（这些地方要放行，不能吞掉左键）</summary>
+        private static bool InScrollBar(DependencyObject d)
+        {
+            while (d != null)
+            {
+                if (d is System.Windows.Controls.Primitives.ScrollBar) return true;
+                d = System.Windows.Media.VisualTreeHelper.GetParent(d);
+            }
+            return false;
         }
 
         // ── 发送 ─────────────────────────────

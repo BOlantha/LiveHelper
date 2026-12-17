@@ -377,6 +377,16 @@ private sealed class DragState
         ScrollViewer.SetVerticalScrollBarVisibility(_list, ScrollBarVisibility.Auto);
         _list.Focusable = false;
         _list.MouseRightButtonUp += ViewerList_RightClick;
+
+        // 列表能接收鼠标（滚轮才能滚动），但左键不要选中/高亮行。
+        // 不能简单设 IsHitTestVisible=false —— 那样滚轮事件也收不到，列表演示就滚不动了。
+        _list.PreviewMouseLeftButtonDown += (s, e) =>
+        {
+            if (e.OriginalSource is DependencyObject d &&
+                FindAncestor<System.Windows.Controls.Primitives.ScrollBar>(d) != null)
+                return;   // 滚动条仍然可以拖
+            e.Handled = true;   // 其余区域吞掉，不选中、不高亮
+        };
         _list.ItemsSource = _rows;
         _list.ItemTemplate = BuildRowTemplate();
 

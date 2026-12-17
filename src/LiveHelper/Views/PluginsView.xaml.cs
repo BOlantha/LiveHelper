@@ -725,6 +725,7 @@ namespace LiveHelper.Views
             {
                 if (cur is Button || cur is TextBox || cur is PasswordBox ||
                     cur is ComboBox || cur is Slider ||
+                    cur is ListBox ||
                     cur is System.Windows.Controls.Primitives.Thumb ||
                     cur is System.Windows.Controls.Primitives.ScrollBar)
                     return true;
