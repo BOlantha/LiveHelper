@@ -15,6 +15,7 @@ namespace LiveHelper
         public LiveSession Session { get; }
 
         private readonly Action<bool, string> _connectionHandler;
+        private bool _initialized;
 
         public MainWindow()
         {
@@ -141,6 +142,11 @@ namespace LiveHelper
 
         private async void OnLoaded(object sender, RoutedEventArgs e)
         {
+            // 关主窗口只是隐藏；再次从托盘打开会重新触发 Loaded。
+            // 不拦住的话会再 Session.LoadPlugins() 一次，插件就真的装两遍了。
+            if (_initialized) return;
+            _initialized = true;
+
             Log.Info("UI", "窗口已加载，开始初始化");
             try
             {
@@ -369,6 +375,18 @@ namespace LiveHelper
 
         private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
         {
+            // 关闭主窗口 = 收进托盘，不销毁窗口/Session。
+            // 之前这里直接 Dispose 了 Session，但后台还有旧视图的计时器没停；
+            // 再次打开又会 new 一套 MainWindow + 再加载一遍插件 → 后台跑两份。
+            // 现在改成隐藏，下次打开直接 Show 同一个窗口；只有托盘「退出」才真正清理。
+            if (!App.IsExiting)
+            {
+                e.Cancel = true;
+                try { Hide(); } catch { }
+                Log.Info("UI", "主窗口关闭 → 隐藏到托盘（程序保持运行）");
+                return;
+            }
+
             try
             {
                 Session.ConnectionChanged -= _connectionHandler;

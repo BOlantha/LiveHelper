@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -26,6 +27,18 @@ namespace LiveHelper
         /// </summary>
         private static LiveHelper.Core.ConfigService _configService;
 
+        // ── 单实例 ─────────────────────────────────────────
+        // 关窗口后程序留在托盘；没有这个锁的话，再双击一次就会起第二个进程，
+        // 两个实例各自连弹幕、开插件窗口，谁也没发现对方。
+        private const string InstanceMutexName = "Local\\LiveHelper.SingleInstance";
+        private const string ShowWindowEventName = "Local\\LiveHelper.SingleInstance.ShowMainWindow";
+        private static Mutex _instanceMutex;
+        private static EventWaitHandle _showWindowEvent;
+        private static volatile bool _exiting;
+
+        /// <summary>是否正在真正退出（托盘「退出」/系统关机）。窗口关闭不算法退出。</summary>
+        public static bool IsExiting => _exiting;
+
         public App()
         {
             DispatcherUnhandledException += OnDispatcherException;
@@ -35,6 +48,14 @@ namespace LiveHelper
 
         private void OnAppStartup(object sender, StartupEventArgs e)
         {
+            // 先判单实例：第二个进程什么都不做，只通知已在运行的那个把窗口叫出来。
+            if (!TryClaimSingleInstance())
+            {
+                SignalRunningInstance();
+                Shutdown();
+                return;
+            }
+
             try
             {
                 AppPaths.EnsureCreated();
@@ -108,6 +129,80 @@ namespace LiveHelper
 
             Log.Info("App", "启动模式：显示窗口（命令行强制）");
             ShowMainWindow(false);
+        }
+
+        /// <summary>
+        /// 抢单实例名字。抢到返回 true；已有实例返回 false。
+        /// 出错时按「继续启动」处理，不能因为这一层把程序卡死。
+        /// </summary>
+        private static bool TryClaimSingleInstance()
+        {
+            try
+            {
+                _instanceMutex = new Mutex(true, InstanceMutexName, out bool createdNew);
+                if (!createdNew)
+                {
+                    try { _instanceMutex.Dispose(); } catch { }
+                    _instanceMutex = null;
+                    return false;
+                }
+
+                _showWindowEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowWindowEventName);
+                ThreadPool.RegisterWaitForSingleObject(_showWindowEvent, (state, timedOut) =>
+                {
+                    if (timedOut) return;
+                    try { Current?.Dispatcher?.BeginInvoke(new Action(() => ShowMainWindow())); }
+                    catch { }
+                }, null, Timeout.Infinite, false);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                try { Log.Warn("App", "单实例锁创建失败（按继续启动处理）: " + ex.Message); } catch { }
+                return true;
+            }
+        }
+
+        /// <summary>已有实例在跑：给它的「显示窗口」事件发个信号，然后自己退出。</summary>
+        private static void SignalRunningInstance()
+        {
+            // 第一个进程可能刚抢到锁、还没来得及建事件对象，重试一小会儿。
+            for (int i = 0; i < 60; i++)
+            {
+                try
+                {
+                    using (var ev = EventWaitHandle.OpenExisting(ShowWindowEventName))
+                    {
+                        ev.Set();
+                        return;
+                    }
+                }
+                catch (WaitHandleCannotBeOpenedException) { Thread.Sleep(50); }
+                catch { return; }
+            }
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            try { _showWindowEvent?.Dispose(); _showWindowEvent = null; } catch { }
+            try
+            {
+                if (_instanceMutex != null)
+                {
+                    _instanceMutex.ReleaseMutex();
+                    _instanceMutex.Dispose();
+                    _instanceMutex = null;
+                }
+            }
+            catch { }
+            base.OnExit(e);
+        }
+
+        protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+        {
+            // 系统关机 / 注销时不能再拦着窗口不让关。
+            _exiting = true;
+            base.OnSessionEnding(e);
         }
 
         /// <summary>当前是否有全屏应用占着屏幕</summary>
@@ -343,6 +438,7 @@ namespace LiveHelper
         /// <summary>真正退出程序（托盘菜单里的「退出」）</summary>
         private static void ExitApp()
         {
+            _exiting = true;
             try
             {
                 if (_tray != null)
