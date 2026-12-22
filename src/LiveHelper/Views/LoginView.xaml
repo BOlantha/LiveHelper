@@ -13,45 +13,57 @@
                       HorizontalScrollBarVisibility="Disabled">
             <Grid MinHeight="{Binding ViewportHeight, ElementName=RootScroll}">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
-                            Width="340" Margin="0,24">
+                            Width="360" Margin="0,24">
 
-            <TextBlock Text="扫码登录" FontSize="22" FontWeight="SemiBold"
-                       HorizontalAlignment="Center" Margin="0,0,0,6"/>
-            <TextBlock Text="使用哔哩哔哩手机客户端扫码" FontSize="13"
-                       Foreground="{DynamicResource SubTextBrush}"
-                       HorizontalAlignment="Center" Margin="0,0,0,24"/>
-
-            <!-- 二维码容器 -->
-            <Border x:Name="QrContainer" Width="240" Height="240"
-                    Background="White" CornerRadius="8" Padding="10"
-                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                    HorizontalAlignment="Center">
-                <Grid>
-                    <Image x:Name="QrImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-
-                    <!-- 占位 / 状态覆盖层 -->
-                    <Border x:Name="QrOverlay" Background="#CCFFFFFF" CornerRadius="6">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock x:Name="OverlayIcon" Text="⟳" FontSize="40"
-                                       HorizontalAlignment="Center"
-                                       Foreground="#666"/>
-                            <TextBlock x:Name="OverlayText" Text="点击刷新二维码"
-                                       HorizontalAlignment="Center" Margin="0,8,0,0"
-                                       Foreground="#444" FontSize="13"/>
-                            <Button x:Name="RefreshButton" Content="重新生成"
-                                    Style="{StaticResource PrimaryButton}"
-                                    HorizontalAlignment="Center" Margin="0,12,0,0"
-                                    Click="Refresh_Click" Visibility="Collapsed"/>
-                        </StackPanel>
+            <Border x:Name="QrCard" Style="{StaticResource Card}" Padding="28,28">
+                <StackPanel>
+                    <Border Width="44" Height="44" CornerRadius="12"
+                            Background="{DynamicResource AccentBrush}"
+                            HorizontalAlignment="Center" Margin="0,0,0,14">
+                        <Path Data="M10,7 L18,12 L10,17 Z" Fill="White"
+                              Width="20" Height="20" Stretch="Uniform"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Margin="2,0,0,0"/>
                     </Border>
-                </Grid>
-            </Border>
+                    <TextBlock Text="扫码登录" FontSize="20" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                    <TextBlock Text="使用哔哩哔哩手机客户端扫码登录" FontSize="12.5"
+                               Foreground="{DynamicResource SubTextBrush}"
+                               HorizontalAlignment="Center" Margin="0,0,0,22"/>
 
-            <!-- 状态文字 -->
-            <TextBlock x:Name="StatusText" Text="正在生成二维码…"
-                       HorizontalAlignment="Center" Margin="0,20,0,0"
-                       FontSize="13" Foreground="{DynamicResource SubTextBrush}"
-                       TextWrapping="Wrap" TextAlignment="Center" MaxWidth="320"/>
+                    <!-- 二维码容器 -->
+                    <Border x:Name="QrContainer" Width="232" Height="232"
+                            Background="White" CornerRadius="10" Padding="10"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                            HorizontalAlignment="Center">
+                        <Grid>
+                            <Image x:Name="QrImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+
+                            <!-- 占位 / 状态覆盖层 -->
+                            <Border x:Name="QrOverlay" Background="#CCFFFFFF" CornerRadius="6">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="OverlayIcon" Text="⟳" FontSize="36"
+                                               HorizontalAlignment="Center"
+                                               Foreground="#666"/>
+                                    <TextBlock x:Name="OverlayText" Text="点击刷新二维码"
+                                               HorizontalAlignment="Center" Margin="0,8,0,0"
+                                               Foreground="#444" FontSize="13"/>
+                                    <Button x:Name="RefreshButton" Content="重新生成"
+                                            Style="{StaticResource PrimaryButton}"
+                                            HorizontalAlignment="Center" Margin="0,12,0,0"
+                                            Click="Refresh_Click" Visibility="Collapsed"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- 状态文字 -->
+                    <TextBlock x:Name="StatusText" Text="正在生成二维码…"
+                               HorizontalAlignment="Center" Margin="0,18,0,0"
+                               FontSize="12.5" Foreground="{DynamicResource SubTextBrush}"
+                               TextWrapping="Wrap" TextAlignment="Center" MaxWidth="300"/>
+                </StackPanel>
+            </Border>
 
             <!-- 已登录状态：头像 + 昵称 + UID + 直播间号 -->
             <Border x:Name="LoggedInPanel" Visibility="Collapsed" Margin="0,20,0,0"

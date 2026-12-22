@@ -1,5 +1,7 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media;
 using Microsoft.Win32;
 
@@ -18,36 +20,57 @@ namespace LiveHelper.Services
 
         private static readonly Color[] LightPalette =
         {
-            /* 0 Bg        */ Color.FromRgb(0xFF, 0xFF, 0xFF),
-            /* 1 PanelBg   */ Color.FromRgb(0xF4, 0xF5, 0xF7),
-            /* 2 Border    */ Color.FromRgb(0xE1, 0xE4, 0xEA),
-            /* 3 Text      */ Color.FromRgb(0x18, 0x1A, 0x1C),
-            /* 4 SubText   */ Color.FromRgb(0x8A, 0x8F, 0x99),
-            /* 5 Accent    */ Color.FromRgb(0x00, 0xAE, 0xEC),
-            /* 6 AccentHov */ Color.FromRgb(0x00, 0x93, 0xC4),
-            /* 7 Success   */ Color.FromRgb(0x21, 0xA3, 0x66),
-            /* 8 Danger    */ Color.FromRgb(0xE7, 0x4C, 0x3C),
-            /* 9 Warn      */ Color.FromRgb(0xE8, 0xA3, 0x3D),
+            /* 0 Bg           */ Color.FromRgb(0xF6, 0xF7, 0xFA),
+            /* 1 PanelBg      */ Color.FromRgb(0xFF, 0xFF, 0xFF),
+            /* 2 Border       */ Color.FromRgb(0xE2, 0xE6, 0xEE),
+            /* 3 Text         */ Color.FromRgb(0x18, 0x1A, 0x1F),
+            /* 4 SubText      */ Color.FromRgb(0x73, 0x7A, 0x87),
+            /* 5 Accent       */ Color.FromRgb(0x00, 0xA8, 0xE6),
+            /* 6 AccentHov    */ Color.FromRgb(0x00, 0x90, 0xC7),
+            /* 7 Success      */ Color.FromRgb(0x1F, 0xA2, 0x64),
+            /* 8 Danger       */ Color.FromRgb(0xE5, 0x48, 0x3A),
+            /* 9 Warn         */ Color.FromRgb(0xE0, 0x96, 0x28),
+            /* 10 HoverBg     */ Color.FromArgb(0x12, 0x18, 0x1A, 0x1F),
+            /* 11 PillBg      */ Color.FromRgb(0xF0, 0xF2, 0xF6),
+            /* 12 CardAltBg   */ Color.FromRgb(0xFA, 0xFB, 0xFD),
+            /* 13 GiftTint    */ Color.FromArgb(0x18, 0xE0, 0x96, 0x28),
+            /* 14 GuardTint   */ Color.FromArgb(0x16, 0x00, 0xA8, 0xE6),
+            /* 15 ScTint      */ Color.FromArgb(0x18, 0xE5, 0x48, 0x3A),
+            /* 16 DangerTint  */ Color.FromArgb(0x18, 0xE5, 0x48, 0x3A),
+            /* 17 SuccessTint */ Color.FromArgb(0x18, 0x1F, 0xA2, 0x64),
+            /* 18 ControlBg   */ Color.FromRgb(0xF8, 0xF9, 0xFC),
         };
 
         private static readonly Color[] DarkPalette =
         {
-            Color.FromRgb(0x18, 0x19, 0x1C),
-            Color.FromRgb(0x21, 0x23, 0x27),
-            Color.FromRgb(0x2E, 0x31, 0x36),
-            Color.FromRgb(0xE8, 0xEA, 0xED),
-            Color.FromRgb(0x9A, 0x9F, 0xA8),
-            Color.FromRgb(0x00, 0xBB, 0xF5),
-            Color.FromRgb(0x3C, 0xC7, 0xFF),
-            Color.FromRgb(0x2E, 0xC4, 0x7E),
-            Color.FromRgb(0xF2, 0x5B, 0x4A),
-            Color.FromRgb(0xF0, 0xB0, 0x50),
+            /* 0 Bg           */ Color.FromRgb(0x14, 0x16, 0x1A),
+            /* 1 PanelBg      */ Color.FromRgb(0x1C, 0x1F, 0x25),
+            /* 2 Border       */ Color.FromRgb(0x2B, 0x30, 0x39),
+            /* 3 Text         */ Color.FromRgb(0xED, 0xEF, 0xF4),
+            /* 4 SubText      */ Color.FromRgb(0x8D, 0x95, 0xA3),
+            /* 5 Accent       */ Color.FromRgb(0x00, 0xB8, 0xF4),
+            /* 6 AccentHov    */ Color.FromRgb(0x36, 0xC8, 0xFF),
+            /* 7 Success      */ Color.FromRgb(0x2E, 0xC9, 0x82),
+            /* 8 Danger       */ Color.FromRgb(0xF2, 0x5C, 0x4B),
+            /* 9 Warn         */ Color.FromRgb(0xF2, 0xB3, 0x4C),
+            /* 10 HoverBg     */ Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF),
+            /* 11 PillBg      */ Color.FromRgb(0x24, 0x28, 0x30),
+            /* 12 CardAltBg   */ Color.FromRgb(0x21, 0x25, 0x2D),
+            /* 13 GiftTint    */ Color.FromArgb(0x1F, 0xF2, 0xB3, 0x4C),
+            /* 14 GuardTint   */ Color.FromArgb(0x1D, 0x00, 0xB8, 0xF4),
+            /* 15 ScTint      */ Color.FromArgb(0x22, 0xF2, 0x5C, 0x4B),
+            /* 16 DangerTint  */ Color.FromArgb(0x24, 0xF2, 0x5C, 0x4B),
+            /* 17 SuccessTint */ Color.FromArgb(0x22, 0x2E, 0xC9, 0x82),
+            /* 18 ControlBg   */ Color.FromRgb(0x16, 0x19, 0x1E),
         };
 
         private static readonly string[] Keys =
         {
             "BgBrush", "PanelBgBrush", "BorderBrush", "TextBrush", "SubTextBrush",
-            "AccentBrush", "AccentHoverBrush", "SuccessBrush", "DangerBrush", "WarnBrush"
+            "AccentBrush", "AccentHoverBrush", "SuccessBrush", "DangerBrush", "WarnBrush",
+            "HoverBgBrush", "PillBgBrush", "CardAltBgBrush",
+            "GiftTintBrush", "GuardTintBrush", "SuperChatTintBrush",
+            "DangerTintBrush", "SuccessTintBrush", "ControlBgBrush"
         };
 
         public static ThemeMode Mode => _mode;
@@ -87,6 +110,32 @@ namespace LiveHelper.Services
             }
 
             ThemeChanged?.Invoke();
+
+            // 同步所有窗口的原生标题栏深/浅色（Windows 10 20H1+ / Windows 11）
+            try
+            {
+                foreach (Window w in app.Windows)
+                    ApplyTitleBarTheme(w, dark);
+            }
+            catch (Exception ex) { Log.Ignore("UI", "同步标题栏主题", ex); }
+        }
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        /// <summary>让 Windows 原生标题栏跟随深色/浅色主题</summary>
+        public static void ApplyTitleBarTheme(Window win, bool? forceDark = null)
+        {
+            if (win == null) return;
+            try
+            {
+                IntPtr hwnd = new WindowInteropHelper(win).Handle;
+                if (hwnd == IntPtr.Zero) return;
+                int dark = (forceDark ?? IsDark) ? 1 : 0;
+                const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+                DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
+            }
+            catch (Exception ex) { Log.Ignore("UI", "设置标题栏深色模式", ex); }
         }
 
         /// <summary>读注册表判断系统是否深色</summary>

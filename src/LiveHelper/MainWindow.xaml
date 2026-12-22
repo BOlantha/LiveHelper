@@ -14,26 +14,89 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- 顶部 Tab 栏 -->
+        <!-- 顶部导航栏：品牌 | 页签 | 全局状态胶囊 -->
         <Border Grid.Row="0" Background="{DynamicResource PanelBgBrush}"
-                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-            <!--
-                左边距 24 对齐内容区，视觉上和正文同一条竖线。
-                但页签文字自带 20px 内边距，加起来看着像空了 44px，
-                所以这里只留 4：4 + 20 = 24，文字正好压在内容区的对齐线上。
-            -->
-            <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
-                <RadioButton x:Name="TabLogin" Content="登录" Style="{StaticResource TabButton}"
-                             Checked="Tab_Checked" Tag="login" GroupName="MainTabs"/>
-                <RadioButton x:Name="TabStream" Content="推流码" Style="{StaticResource TabButton}"
-                             Checked="Tab_Checked" Tag="stream" GroupName="MainTabs"/>
-                <RadioButton x:Name="TabDanmaku" Content="弹幕" Style="{StaticResource TabButton}"
-                             Checked="Tab_Checked" Tag="danmaku" GroupName="MainTabs"/>
-                <RadioButton x:Name="TabPlugins" Content="插件" Style="{StaticResource TabButton}"
-                             Checked="Tab_Checked" Tag="plugins" GroupName="MainTabs"/>
-                <RadioButton x:Name="TabSettings" Content="设置" Style="{StaticResource TabButton}"
-                             Checked="Tab_Checked" Tag="settings" GroupName="MainTabs"/>
-            </StackPanel>
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                Padding="18,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 左侧：品牌标识 -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
+                            Margin="0,0,18,0">
+                    <Border Width="26" Height="26" CornerRadius="7"
+                            Background="{DynamicResource AccentBrush}"
+                            VerticalAlignment="Center" Margin="0,0,9,0">
+                        <Path Data="M10,7 L18,12 L10,17 Z" Fill="White"
+                              Width="13" Height="13" Stretch="Uniform"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Margin="1.5,0,0,0"/>
+                    </Border>
+                    <TextBlock Text="LiveHelper" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextBrush}"
+                               VerticalAlignment="Center"/>
+                    <Border Width="1" Height="18" Background="{DynamicResource BorderBrush}"
+                            Margin="16,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- 中间：页签 -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <RadioButton x:Name="TabLogin" Content="登录" Style="{StaticResource TabButton}"
+                                 Checked="Tab_Checked" Tag="login" GroupName="MainTabs"/>
+                    <RadioButton x:Name="TabStream" Content="推流码" Style="{StaticResource TabButton}"
+                                 Checked="Tab_Checked" Tag="stream" GroupName="MainTabs"/>
+                    <RadioButton x:Name="TabDanmaku" Content="弹幕" Style="{StaticResource TabButton}"
+                                 Checked="Tab_Checked" Tag="danmaku" GroupName="MainTabs"/>
+                    <RadioButton x:Name="TabPlugins" Content="插件" Style="{StaticResource TabButton}"
+                                 Checked="Tab_Checked" Tag="plugins" GroupName="MainTabs"/>
+                    <RadioButton x:Name="TabSettings" Content="设置" Style="{StaticResource TabButton}"
+                                 Checked="Tab_Checked" Tag="settings" GroupName="MainTabs"/>
+                </StackPanel>
+
+                <!-- 右侧：常驻状态小胶囊（不用切页签也能一眼看全局状态） -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal"
+                            HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Border x:Name="PillRoom" Style="{StaticResource StatusPill}"
+                            Margin="0,0,8,0" ToolTip="弹幕房间连接状态">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="PillRoomDot" Width="7" Height="7"
+                                     Fill="{DynamicResource SubTextBrush}"
+                                     VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock x:Name="PillRoomText" Text="未连接" FontSize="11.5"
+                                       Foreground="{DynamicResource SubTextBrush}"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="PillObs" Style="{StaticResource StatusPill}"
+                            Margin="0,0,8,0" ToolTip="OBS WebSocket 连接状态">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="PillObsDot" Width="7" Height="7"
+                                     Fill="{DynamicResource SubTextBrush}"
+                                     VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock x:Name="PillObsText" Text="OBS" FontSize="11.5"
+                                       Foreground="{DynamicResource SubTextBrush}"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="PillLive" Style="{StaticResource StatusPill}"
+                            ToolTip="当前直播间开播状态">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="PillLiveDot" Width="7" Height="7"
+                                     Fill="{DynamicResource SubTextBrush}"
+                                     VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock x:Name="PillLiveText" Text="未开播" FontSize="11.5"
+                                       Foreground="{DynamicResource SubTextBrush}"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
         </Border>
 
         <!-- 内容区 -->

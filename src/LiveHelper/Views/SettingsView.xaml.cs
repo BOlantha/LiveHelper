@@ -138,7 +138,32 @@ namespace LiveHelper.Views
 
             ApplyAutoStart(c.AutoStart);
 
-            MessageBox.Show("设置已保存", "LiveHelper", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowToast("已保存设置 ✓");
+        }
+
+        private System.Windows.Threading.DispatcherTimer _toastTimer;
+
+        private void ShowToast(string message)
+        {
+            if (SaveToast == null) return;
+            SaveToast.Text = message;
+            SaveToast.Visibility = Visibility.Visible;
+            Services.UiMotion.FadeIn(SaveToast, 140);
+
+            _toastTimer ??= new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(2.5)
+            };
+            _toastTimer.Stop();
+            _toastTimer.Tick -= ToastTimer_Tick;
+            _toastTimer.Tick += ToastTimer_Tick;
+            _toastTimer.Start();
+        }
+
+        private void ToastTimer_Tick(object sender, EventArgs e)
+        {
+            _toastTimer?.Stop();
+            if (SaveToast != null) SaveToast.Visibility = Visibility.Collapsed;
         }
 
         private static LogLevel ParseLevel(string s) => s?.ToLowerInvariant() switch
@@ -205,7 +230,7 @@ namespace LiveHelper.Views
                     content = "... (前面省略) ...\n" + string.Join("\n", lines.Skip(lines.Length - 200));
 
                 Clipboard.SetText(content);
-                MessageBox.Show("最近日志已复制到剪贴板", "LiveHelper");
+                ShowToast("已复制最近日志 ✓");
             }
             catch (Exception ex)
             {

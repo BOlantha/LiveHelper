@@ -117,25 +117,47 @@
                     <CheckBox x:Name="FilterEnter" Content="进房" IsChecked="False"/>
                 </StackPanel>
 
-                <!-- 搜索：匹配昵称或内容 -->
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <TextBox x:Name="SearchBox" Width="220" Height="26"
+                <!-- 搜索：占位字与清除按钮叠放在输入框内部 -->
+                <Grid HorizontalAlignment="Right" Width="236">
+                    <TextBox x:Name="SearchBox" Height="28" MinHeight="28"
+                             Padding="28,0,28,0"
                              VerticalContentAlignment="Center"
                              FontSize="12"
                              TextChanged="SearchBox_TextChanged"/>
+                    <TextBlock Text="⌕" FontSize="13" Margin="10,0,0,1"
+                               HorizontalAlignment="Left" VerticalAlignment="Center"
+                               IsHitTestVisible="False"
+                               Foreground="{DynamicResource SubTextBrush}"/>
                     <TextBlock x:Name="SearchHint" Text="搜索昵称或内容…"
-                               FontSize="12" Margin="8,0,0,0"
-                               VerticalAlignment="Center"
+                               FontSize="12" Margin="28,0,0,0"
+                               HorizontalAlignment="Left" VerticalAlignment="Center"
                                IsHitTestVisible="False"
                                Foreground="{DynamicResource SubTextBrush}"/>
                     <Button x:Name="ClearSearchBtn" Content="✕"
-                            Style="{StaticResource GhostButton}"
-                            Width="26" Height="24" Padding="0" FontSize="11"
-                            Margin="6,0,0,0"
+                            HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Margin="0,0,4,0"
+                            Width="20" Height="20" Padding="0" FontSize="10"
+                            Background="Transparent" BorderThickness="0"
+                            Foreground="{DynamicResource SubTextBrush}"
+                            Cursor="Hand" FocusVisualStyle="{x:Null}"
                             ToolTip="清除搜索"
                             Visibility="Collapsed"
-                            Click="ClearSearch_Click"/>
-                </StackPanel>
+                            Click="ClearSearch_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="bd" Background="Transparent" CornerRadius="4">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </Grid>
             </Grid>
         </Border>
 
@@ -243,21 +265,69 @@
                         </ListBox.ItemTemplate>
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
-                                <Setter Property="Padding" Value="12,4"/>
+                                <Setter Property="Padding" Value="12,5"/>
+                                <Setter Property="Margin" Value="6,1"/>
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                                 <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="BorderBrush" Value="Transparent"/>
+                                <Setter Property="BorderThickness" Value="2.5,0,0,0"/>
+                                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="rowBd"
+                                                    Background="{TemplateBinding Background}"
+                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                                    CornerRadius="6"
+                                                    Padding="{TemplateBinding Padding}"
+                                                    SnapsToDevicePixels="True">
+                                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="rowBd" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="rowBd" Property="Background" Value="{DynamicResource BorderBrush}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
                                 <Style.Triggers>
-                                    <Trigger Property="IsSelected" Value="True">
-                                        <Setter Property="Background" Value="{DynamicResource BorderBrush}"/>
-                                    </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                </ListBox>
+                                    <!-- 礼物：琥珀色淡底 + 左色条 -->
+                                    <DataTrigger Binding="{Binding Kind}" Value="1">
+                                        <Setter Property="Background" Value="{DynamicResource GiftTintBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource WarnBrush}"/>
+                                    </DataTrigger>
+                                    <!-- 上舰：青蓝色淡底 + 左色条 -->
+                                    <DataTrigger Binding="{Binding Kind}" Value="2">
+                                        <Setter Property="Background" Value="{DynamicResource GuardTintBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                    </DataTrigger>
+                                    <!-- 醒目留言 SC：珊瑚红淡底 + 加粗左色条 -->
+                                    <DataTrigger Binding="{Binding Kind}" Value="3">
+                                        <Setter Property="Background" Value="{DynamicResource SuperChatTintBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+                                        <Setter Property="BorderThickness" Value="3,0,0,0"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
 
-                <TextBlock x:Name="EmptyHint" Text="暂无消息"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Foreground="{DynamicResource SubTextBrush}"/>
+                    <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="⋯" FontSize="28" TextAlignment="Center"
+                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.5"/>
+                        <TextBlock Text="暂无消息" FontSize="14" FontWeight="SemiBold"
+                                   TextAlignment="Center" Margin="0,6,0,4"
+                                   Foreground="{DynamicResource SubTextBrush}"/>
+                        <TextBlock Text="连接直播间后，弹幕、礼物和上舰会实时显示在这里"
+                                   FontSize="12" TextAlignment="Center"
+                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.75"/>
+                    </StackPanel>
                 </Grid>
             </Border>
 

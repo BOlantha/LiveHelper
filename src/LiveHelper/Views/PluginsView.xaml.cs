@@ -39,6 +39,9 @@ namespace LiveHelper.Views
             public LiveHelper.Core.LoadedPlugin Plugin { get; set; }
             public string Display { get; set; } = "";
             public string Version { get; set; } = "";
+            public string Glyph { get; set; } = "◈";
+
+            public string StatusText => _isEnabled ? "运行中" : "已停用";
 
             private string _detail = "";
             /// <summary>状态说明文字（启用后显示「工作中」）</summary>
@@ -71,6 +74,8 @@ namespace LiveHelper.Views
                     _isEnabled = value;
                     PropertyChanged?.Invoke(this,
                         new System.ComponentModel.PropertyChangedEventArgs(nameof(IsEnabled)));
+                    PropertyChanged?.Invoke(this,
+                        new System.ComponentModel.PropertyChangedEventArgs(nameof(StatusText)));
                 }
             }
 
@@ -93,13 +98,14 @@ namespace LiveHelper.Views
                     {
                         string detail = !string.IsNullOrEmpty(p.Error)
                             ? "加载失败：" + p.Error
-                            : "已加载";
+                            : (p.Enabled ? "已连接消息通道" : "已暂停接收消息");
 
                         items.Add(new PluginItem
                         {
                             Plugin = p,
                             Display = p.DisplayName,
                             Version = "v" + (p.Instance?.Version ?? "?"),
+                            Glyph = GlyphFor(p.DisplayName),
                             Detail = detail,
                             IsEnabled = p.Enabled
                         });
@@ -112,7 +118,24 @@ namespace LiveHelper.Views
             }
 
             PluginList.ItemsSource = items;
+            if (CountLabel != null)
+            {
+                int on = 0;
+                foreach (var it in items) if (it.IsEnabled) on++;
+                CountLabel.Text = items.Count == 0 ? "" : $"{on}/{items.Count} 已启用";
+            }
             EmptyHint.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private static string GlyphFor(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "◈";
+            if (name.Contains("观众")) return "◎";
+            if (name.Contains("互动")) return "▤";
+            if (name.Contains("朗读")) return "♪";
+            if (name.Contains("关键词") || name.Contains("回复")) return "✦";
+            if (name.Contains("统计")) return "▥";
+            return "◈";
         }
 
         // ── 按钮 ─────────────────────────────
@@ -259,7 +282,13 @@ namespace LiveHelper.Views
                 host?.SetEnabled(item.Plugin, enable);
 
                 item.IsEnabled = enable;
-                item.Detail = enable ? "已加载（工作中）" : "已停用";
+                item.Detail = enable ? "已连接消息通道" : "已暂停接收消息";
+                if (CountLabel != null && PluginList.ItemsSource is List<PluginItem> list)
+                {
+                    int on = 0;
+                    foreach (var it in list) if (it.IsEnabled) on++;
+                    CountLabel.Text = $"{on}/{list.Count} 已启用";
+                }
 
                 // 停用时把窗口一起关掉 ——
                 // 插件都停工了还留个空窗口没意义，而且「打开」按钮也已经禁用了。

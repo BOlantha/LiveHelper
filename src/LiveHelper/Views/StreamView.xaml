@@ -8,20 +8,25 @@
         <StackPanel MaxWidth="{StaticResource ContentMaxWidth}">
 
             <!-- 房间号 -->
-            <TextBlock Text="直播间" Style="{StaticResource FieldLabel}"/>
-            <Grid Margin="{StaticResource GapL}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="RoomIdBox" Grid.Column="0"
-                         Height="{StaticResource ControlHeight}"
-                         VerticalContentAlignment="Center"
-                         ToolTip="支持短号，例如 5050"/>
-                <Button Grid.Column="1" Content="连接" Style="{StaticResource PrimaryButton}"
-                        Height="{StaticResource ControlHeight}"
-                        Margin="10,0,0,0" Click="Connect_Click"/>
-            </Grid>
+            <Border Style="{StaticResource Card}" Padding="20,16" Margin="{StaticResource GapL}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="直播间" Style="{StaticResource SectionTitle}"
+                               Margin="0,0,16,0" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RoomIdBox" Grid.Column="1"
+                             Height="{StaticResource ControlHeight}"
+                             VerticalContentAlignment="Center"
+                             ToolTip="支持短号，例如 5050"/>
+                    <Button Grid.Column="2" Content="连接" Style="{StaticResource PrimaryButton}"
+                            Height="{StaticResource ControlHeight}"
+                            Padding="22,0"
+                            Margin="10,0,0,0" Click="Connect_Click"/>
+                </Grid>
+            </Border>
 
             <!-- 开播信息 -->
             <Border Style="{StaticResource Card}" Margin="{StaticResource GapL}">
@@ -41,10 +46,10 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <Grid Grid.Column="0">
+                        <Grid>
                             <!-- 占位提示（没输入时显示，看起来才像个能选的框） -->
                             <TextBox x:Name="AreaSearchBox" MinHeight="36"
-                                     Padding="10,0,30,0" VerticalContentAlignment="Center"
+                                     Padding="10,0,34,0" VerticalContentAlignment="Center"
                                      ToolTip="点一下展开分区列表，或直接输入关键词搜索"
                                      GotFocus="AreaSearch_GotFocus"
                                      TextChanged="AreaSearch_TextChanged"/>
@@ -56,11 +61,7 @@
                                        FontSize="13"
                                        Foreground="{DynamicResource SubTextBrush}"/>
 
-                            <!-- 展开箭头：独立点击区，点了就弹列表。
-                                 ⚠ 不能用 IsHitTestVisible=False —— 那样点击会落到
-                                   下面的 TextBox 上，而 TextBox 拿到焦点后只会全选文字，
-                                   不会弹层，看起来就是「倒三角点了没反应」。
-                                 宽度给到 36，留足点击容错。 -->
+                            <!-- 展开箭头：独立点击区，点了就弹列表。 -->
                             <Border x:Name="AreaArrowHit"
                                     HorizontalAlignment="Right"
                                     Width="36" Background="#01FFFFFF"
@@ -69,16 +70,11 @@
                                     PreviewMouseLeftButtonDown="AreaArrow_Click">
                                 <TextBlock Text="▾" IsHitTestVisible="False"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           Margin="0,0,6,0"
+                                           Margin="0,0,4,0"
                                            FontSize="12"
                                            Foreground="{DynamicResource SubTextBrush}"/>
                             </Border>
                         </Grid>
-
-                        <Button Grid.Column="1" x:Name="AreaDropBtn" Content="展开"
-                                Height="36" Margin="8,0,0,0" MinWidth="60"
-                                Style="{StaticResource GhostButton}"
-                                Click="AreaDrop_Click"/>
 
                         <Popup x:Name="AreaPopup" PlacementTarget="{Binding ElementName=AreaSearchBox}"
                                Placement="Bottom" StaysOpen="True" AllowsTransparency="True"

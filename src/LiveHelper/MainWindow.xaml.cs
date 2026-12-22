@@ -15,6 +15,8 @@ namespace LiveHelper
         public LiveSession Session { get; }
 
         private readonly Action<bool, string> _connectionHandler;
+        private readonly Action<bool> _liveStatusHandler;
+        private readonly Action<bool> _obsStatusHandler;
         private bool _initialized;
 
         public MainWindow()
@@ -133,7 +135,19 @@ namespace LiveHelper
             _connectionHandler = (ok, msg) => Dispatcher.Invoke(() => OnConnectionChanged(ok, msg));
             Session.ConnectionChanged += _connectionHandler;
 
+            _liveStatusHandler = live => Dispatcher.BeginInvoke(new Action(() => UpdateLivePill(live)));
+            Session.LiveStatusChanged += _liveStatusHandler;
+
+            _obsStatusHandler = obsOk => Dispatcher.BeginInvoke(new Action(() => UpdateObsPill(obsOk)));
+            if (Session.GoLive != null)
+                Session.GoLive.ObsConnectionChanged += _obsStatusHandler;
+
+            UpdateRoomPill(false, null);
+            UpdateObsPill(Session.GoLive?.ObsConnected == true);
+            UpdateLivePill(Session.IsLive);
+
             Loaded += OnLoaded;
+            SourceInitialized += (s, e) => ThemeService.ApplyTitleBarTheme(this);
             Closing += OnClosing;
 
             UpdateTabStates(false);
@@ -308,6 +322,55 @@ namespace LiveHelper
         private void OnConnectionChanged(bool connected, string message)
         {
             Log.Info("UI", $"连接状态: {connected} - {message}");
+            UpdateRoomPill(connected, message);
+        }
+
+        private void UpdateRoomPill(bool connected, string message)
+        {
+            try
+            {
+                if (PillRoom == null) return;
+                string roomId = Session?.Config?.RoomId;
+                PillRoom.SetResourceReference(Border.BackgroundProperty, connected ? "SuccessTintBrush" : "PillBgBrush");
+                PillRoom.SetResourceReference(Border.BorderBrushProperty, connected ? "SuccessBrush" : "BorderBrush");
+                PillRoomDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, connected ? "SuccessBrush" : "SubTextBrush");
+                PillRoomText.SetResourceReference(TextBlock.ForegroundProperty, connected ? "SuccessBrush" : "SubTextBrush");
+                PillRoomText.Text = connected ? "已连接" : "未连接";
+                PillRoom.ToolTip = connected
+                    ? $"弹幕已连接{(string.IsNullOrEmpty(roomId) ? "" : $"（房间 {roomId}）")}"
+                    : (string.IsNullOrEmpty(message) ? "弹幕未连接" : $"弹幕未连接：{message}");
+            }
+            catch (Exception ex) { Log.Ignore("UI", "更新房间状态胶囊", ex); }
+        }
+
+        private void UpdateObsPill(bool connected)
+        {
+            try
+            {
+                if (PillObs == null) return;
+                PillObs.SetResourceReference(Border.BackgroundProperty, connected ? "SuccessTintBrush" : "PillBgBrush");
+                PillObs.SetResourceReference(Border.BorderBrushProperty, connected ? "SuccessBrush" : "BorderBrush");
+                PillObsDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, connected ? "SuccessBrush" : "SubTextBrush");
+                PillObsText.SetResourceReference(TextBlock.ForegroundProperty, connected ? "SuccessBrush" : "SubTextBrush");
+                PillObsText.Text = connected ? "OBS 已连" : "OBS";
+                PillObs.ToolTip = connected ? "OBS WebSocket 已连接" : "OBS WebSocket 未连接";
+            }
+            catch (Exception ex) { Log.Ignore("UI", "更新 OBS 状态胶囊", ex); }
+        }
+
+        private void UpdateLivePill(bool live)
+        {
+            try
+            {
+                if (PillLive == null) return;
+                PillLive.SetResourceReference(Border.BackgroundProperty, live ? "DangerTintBrush" : "PillBgBrush");
+                PillLive.SetResourceReference(Border.BorderBrushProperty, live ? "DangerBrush" : "BorderBrush");
+                PillLiveDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, live ? "DangerBrush" : "SubTextBrush");
+                PillLiveText.SetResourceReference(TextBlock.ForegroundProperty, live ? "DangerBrush" : "SubTextBrush");
+                PillLiveText.Text = live ? "直播中" : "未开播";
+                PillLive.ToolTip = live ? "直播间正在开播" : "当前未开播";
+            }
+            catch (Exception ex) { Log.Ignore("UI", "更新直播状态胶囊", ex); }
         }
 
         public void OnLoginSuccess()
@@ -390,6 +453,9 @@ namespace LiveHelper
             try
             {
                 Session.ConnectionChanged -= _connectionHandler;
+                Session.LiveStatusChanged -= _liveStatusHandler;
+                if (Session.GoLive != null)
+                    Session.GoLive.ObsConnectionChanged -= _obsStatusHandler;
                 ConfigService.Save();
                 DisconnectAll();
                 Session.Dispose();

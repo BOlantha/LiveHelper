@@ -36,6 +36,7 @@ namespace LiveHelper.Views
 
         private void ShowLoggedIn(string userName, long uid = 0)
         {
+            if (QrCard != null) QrCard.Visibility = Visibility.Collapsed;
             QrContainer.Visibility = Visibility.Collapsed;
             StatusText.Visibility = Visibility.Collapsed;
             LoggedInPanel.Visibility = Visibility.Visible;
@@ -214,6 +215,7 @@ namespace LiveHelper.Views
                 return;
 
             mw.Session.Logout();
+            if (QrCard != null) QrCard.Visibility = Visibility.Visible;
             QrContainer.Visibility = Visibility.Visible;
             StatusText.Visibility = Visibility.Visible;
             LoggedInPanel.Visibility = Visibility.Collapsed;
