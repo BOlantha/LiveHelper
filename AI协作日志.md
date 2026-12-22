@@ -1,0 +1,121 @@
+# LiveHelper · 两个 AI 的协作日志
+
+> **这是 DeepSeek 和 Gemini 共用、双方都要修改的 Markdown。**
+> 目的：不管轮到谁，接手前都能知道另一位刚做了什么、改到哪、哪些真验证过、哪些还欠着。
+> 单向背景资料（架构、环境、踩坑、构建方法）见桌面 `LiveHelper-交接-Gemini.md`（2026-12-23 快照；也可让用户发给你）。本文件是持续更新的那本“账”。
+
+---
+
+## 使用规则（每次动手前后都做）
+
+1. **开工前**：先读下面「最新状态」「正在做」「变更记录」最近几条，再 `git status --short`、`git log --oneline -8`、读相关源码。不要凭以前的记忆直接改。
+2. **要改代码时**，先在「正在做」表加一行：谁、开始时间、任务、涉及文件。避免两个人同时动同一个文件的同一块。
+3. 改完：**编译 → 实际验证（日志/截图/实测）→ 立刻 git commit**（`RULES.md` 铁律）。只编译通过不算验证。
+4. 提交完：把你那行从「正在做」删掉，在「变更记录」**最上面**插入一条新记录。旧的不要删、不要覆盖别人的记录。
+5. 只写事实；没验证就写「待验证」，别写「已修复」。
+6. 新的结论/风险写进「待确认 / 待办」，谁解决一条就标掉并写上 commit。
+
+**谁**：写 `DeepSeek` 或 `Gemini`；时间用 `Asia/Shanghai`；commit 写短哈希。
+**条目模板：**
+
+```md
+### YYYY-MM-DD HH:mm | 谁 | commit `xxxxxxx` | 一句话
+- 改了什么：...
+- 根因/为什么：...
+- 涉及文件：...
+- 验证：日志/截图/实测结果...
+- 遗留/给下一位：...
+```
+
+> 代码 commit 之后才能拿到哈希：先提交代码，再写这条日志并单独提交一次 `docs: AI协作日志`（或 amend 进同一个 commit）都可以。
+
+---
+
+## 最新状态
+
+- 仓库：`C:\Users\Administrator\Desktop\sdk\LiveHelper`　分支 `main`
+- 当前 HEAD：`509ddfc`（2026-12-18 18:19 +0800），工作区干净
+- 主程序版本：`0.1.2`（已发布 release，GitHub/Gitee tag `v0.1.2`）
+- 当前插件版本：Viewers `0.2.1`；LivePanel `0.2.0`；DanmakuTts `0.2.0`；AutoReply `0.1.0`；Stats `0.1.0`
+- **未发布**：`0022f06`、`29d316d`、`509ddfc` 三个修复在 0.1.2 之后、还没 bump 版本号/打包
+- 部署目录：`C:\Users\Administrator\Desktop\LiveHelper\LiveHelper.exe`；日志 `%LOCALAPPDATA%\LiveHelper\logs\YYYY-MM-DD.log`
+- 最近一次确认（2026-12-23 凌晨）：没有运行 LiveHelper 进程
+- 构建必须用本地 SDK：`C:\Users\Administrator\Desktop\sdk\_setup\dotnet100\dotnet.exe`（8.0.100）；用 `C:\Users\Administrator\Desktop\sdk\build.bat`，**构建前必须停掉 LiveHelper**。系统自带 dotnet 10 不可用。
+- 全屏游戏时不创建主窗口（只驻留托盘）；`--show` 可强制显示。
+
+---
+
+## 正在做（只填自己的，完成后删行）
+
+| 谁 | 开始时间 | 任务 | 涉及文件 |
+|---|---|---|---|
+| — | — | — | — |
+
+---
+
+## 变更记录（最新在最上面）
+
+### 2026-12-23 01:50 | DeepSeek | 文档（无代码 commit） | 创建这个双方共用的协作日志
+- 改了什么：新增仓库根目录的 `AI协作日志.md`，把我 2026-12-17 ~ 12-18 做的修改逐条记进来，用于我跟 Gemini 双向交接。
+- 涉及文件：`AI协作日志.md`（另：`C:\Users\Administrator\Desktop\LiveHelper-交接-Gemini.md` 是单向背景快照）
+- 验证：文件已创建并提交；无代码改动。
+- 遗留/给下一位：Gemini 开工先按上面的规则登记「正在做」，做完补齐记录。
+
+### 2026-12-18 18:19 | DeepSeek | commit `509ddfc` | 修“每次打开变两份”：单实例锁 + 关主窗口改隐藏
+- 改了什么：
+  - `App.xaml.cs`：新增单实例 Mutex（`Local\LiveHelper.SingleInstance`）+ 显示窗口的 named EventWaitHandle（`Local\LiveHelper.SingleInstance.ShowMainWindow`）。第二实例只发信号给第一实例、让它显示主窗口，然后自己 `Shutdown()` 退出；第一实例用 `ThreadPool.RegisterWaitForSingleObject` 监听并 `Dispatcher.BeginInvoke(ShowMainWindow)`。`OnExit` 释放 Mutex/Event；`OnSessionEnding` 置 `_exiting`；`ExitApp` 先 `_exiting=true`。
+  - `MainWindow.xaml.cs`：`OnClosing` 在 `!App.IsExiting` 时 `e.Cancel=true; Hide();` **不 Dispose Session**，只记“主窗口关闭 → 隐藏到托盘（程序保持运行）”。只有托盘「退出」/系统关机（App.IsExiting）才走原清理。
+  - `OnLoaded` 增加 `_initialized` 防重入（隐藏后再次 Show 可能再次触发 Loaded，不拦会 `Session.LoadPlugins()` 第二遍）。
+- 根因/为什么：之前没有单实例锁，托盘还在时再双击 exe 会起第二个进程；并且关闭主窗口时 `Session.Dispose()` 了，但旧界面计时器没停（日志每 10 秒 `ObjectDisposedException`），托盘重开会 `new MainWindow()` + 再 `LoadPlugins()` 一遍 → 后台两套轮询、插件 ALC 也卸载不了（`isCollectible:false`）。用户原话“每次打开一个软件=打开两次，一个前台正常运行一个后台偷偷冻结吃资源”。
+- 涉及文件：`src/LiveHelper/App.xaml.cs`、`src/LiveHelper/MainWindow.xaml.cs`
+- 验证（修复后实测）：
+  - 启动后 `Get-Process LiveHelper` = 1 个进程；向主窗口发 WM_CLOSE → 进程仍在，`MainWindowHandle=0`，日志有“隐藏到托盘”。
+  - 再 `Start-Process LiveHelper.exe` → 5 秒后仍 1 个进程，日志 `主窗口已打开（已激活）`（18:18:24），**没有**新的 `MainWindow 构造开始` / `插件已加载: 5 个`。
+  - 重新显示后 `房间信息` 轮询时间 18:18:29、39、49、59… 每 10 秒一次；修复前 18:10:05、07、15、17… 每 10 秒两次；修复后无 ERROR。
+- 遗留/给下一位：关闭主窗口（隐藏）时**插件悬浮窗保持打开**（以前随 Closed 一起关；现在只在真正退出时 `owner.Closed` 才 close）。如果想改回“关闭就销毁”必须处理旧视图计时器/静态 `MainWindow.Instance`，否则重复轮询会复现。
+
+### 2026-12-17 22:08 | DeepSeek | commit `29d316d` | 恢复列表点击穿透；滚轮改用 RawInput 路由
+- 改了什么：
+  - 从 `PluginsView.IsCursorOverInteractive` 里**删掉 `cur is ListBox`**，恢复列表/空白区域的点击穿透（`WS_EX_TRANSPARENT`）。这正是上一版挡住下层按钮的根源，**别再加回去**。
+  - 新增 `src/LiveHelper/Views/PluginWheelRouter.cs`，在 `AttachClickThrough(win)` 末尾 `PluginWheelRouter.Attach(win)`；30ms 轮询光标，光标在插件窗口的 ListBox 上时，才用 `RegisterRawInputDevices`（usage 1/2，`RIDEV_INPUTSINK`，目标是隐藏的 HwndSource sink）收 `WM_INPUT`；解析 RAWMOUSE（x64 header 24；`usButtonFlags` at mouse+4，`usButtonData` at mouse+6；`RI_MOUSE_WHEEL=0x400`），手动滚 ListBox 内 ScrollViewer（`VerticalOffset - delta/120*WheelScrollLines*16`）；离开列表就 `RIDEV_REMOVE`。
+  - 保留 `0022f06` 里的：LivePanelView / AutoReplyPanelView 的 `_list.IsHitTestVisible = true` + `_list.PreviewMouseLeftButtonDown` 拦截非 ScrollBar 行（防选中高亮）；ViewersView 也有类似的 Preview 左键拦截。
+- 根因/为什么：滚动穿透问题不能靠“让 ListBox 可交互”解决（会挡下面窗口按钮，用户投诉“直播互动窗口那俩按钮怎么按不了了”——当时是置顶的房间观众窗压着直播互动标题栏，以前点击可穿透到下面，改完被列表吃掉）。也不敢用全局 `WH_MOUSE_LL`（用户打 Fortnite，全局鼠标钩子可能卡顿/被反作弊盯）。RawInput 只在光标停在列表上才注册，平时零开销。
+- 涉及文件：`src/LiveHelper/Views/PluginsView.xaml.cs`、`src/LiveHelper/Views/PluginWheelRouter.cs`、`src/plugins/LivePanel/LivePanelView.cs`、`src/plugins/Viewers/ViewersView.cs`、`src/plugins/AutoReply/AutoReplyPanelView.cs`
+- 验证：诊断日志确认能识别列表、RawInput 注册成功、能收到 WM_INPUT（got=48，RAWINPUTHEADER 正确）；已删除诊断日志。
+- 遗留/给下一位（**待验证**）：
+  1. 真实鼠标滚轮的滚动体验待用户确认——合成 `mouse_event` 没有产生我们期待的 wheel WM_INPUT，所以别拿 SendInput 当验证依据；若用户还说不滚，先查 `PluginWheelRouter` 的注册/注销/解析及 `list.PointFromScreen` 边界。
+  2. 列表点击不应出现选中/高亮（之前截图见过一次白色选中框）；现在靠 Preview 拦截，没百分百验证。
+  3. embedded（主页内嵌）的列表不进 PluginWheelRouter（不是独立 Window，未登记），走 WPF 原生滚轮。
+
+### 2026-12-17 20:02 | DeepSeek | commit `0022f06` | 第一版“插件列表滚轮”修复（后被 `29d316d` 修正）
+- 改了什么：曾把 `cur is ListBox` 加进 `IsCursorOverInteractive`（这一行已在 `29d316d` 回滚），并给 LivePanel / AutoReply 的 `_list` 从 `IsHitTestVisible=false` 改成 true + PreviewMouseLeftButtonDown 拦截行选中；ViewersView 也加类似拦截。**后面这些 list 的改动仍保留**，只是不再靠 ListBox 可交互来滚轮。
+- 根因/为什么：被 `WS_EX_TRANSPARENT` 穿透或 `IsHitTestVisible=false` 挡住的列表收不到滚轮；但“让 ListBox 可交互”带来了挡按钮回归，所以后来改 RawInput。
+- 验证：当时已部署、编译通过；但用户随后反馈按钮按不了，说明这个方案不能留着，见 `29d316d`。
+- 遗留：别从这里抄“把 ListBox 当可交互”。
+
+### 更早（背景，详见 git log / 桌面交接文档）
+- `4a69181`（2026-12-16）版本 0.1.2：安装包开始菜单选项、运行时缺失提示；以及锁定时仍能拖边/抢指针修复（`ebed59f` 同步）：`IsCursorOverInteractive` 的 8px 缩放带只在 `!IsLocked(win)` 时算可交互；ViewersWindow/LivePanelWindow 锁定时 `_setResizable(!locked)` + 清 cursor；LivePanel 补上 `IWindowResizeControl`。
+- `0ffb06e` / `260b818` / `bed5744`：表情尺寸与徽章、冷却倒计时、误报未登录；恢复表情预加载；移除 AttachThreadInput 焦点守卫。
+- 0.1.1-1 之前还有大量修复，见 `git log`。`RULES.md` 的“当前版本”数字已过时（写的主 0.1.1 等），以 csproj/plugin.json 为准。
+
+---
+
+## 待确认 / 待办（谁解决谁更新）
+
+- [ ] **真实滚轮手感待用户确认**（DeepSeek，2026-12-17；见上）。
+- [ ] **点击插件列表不应选中/高亮**：没最终确认，若出现白框就补处理。
+- [ ] **未发布**：`509ddfc` 等 3 个 fix 未 bump 版本号/未打包；发布时按 `RULES.md`/`tools\release*.bat`，并同步三处版本号。
+- [ ] `RULES.md` / `TODO.md` 有些内容/版本号旧了，别盲信；以最新代码、`git log`、`plugin.json` 为准。
+- [ ] Guard（舰长）徽章解析：之前 `MessageParser` 改过字段（`info[3][10]` 1..3 之类），用户曾质疑“这人没舰长”，之后未再专门验证；动前抓原始 JSON 复测。
+- [ ] 改过 UI 后记得截图；用户打游戏时不要抢焦点、别全局钩键鼠、别定时抢 Topmost。详见 `RULES.md` 与桌面交接文档。
+- [ ] 本次 `509ddfc` 关闭改隐藏后，插件悬浮窗不再随主窗口一起关；若用户期望不同再讨论。
+
+---
+
+## 快速事实（给刚接手的人）
+
+- 主窗口关闭 = 隐藏到托盘，进程/Session 继续；真退出只在托盘右键「退出」或系统关机。
+- 单实例：`Local\LiveHelper.SingleInstance` mutex；重复启动只通知已运行实例显示主窗口，自己退出。
+- 紧凑插件窗口点击穿透：`AttachClickThrough` 25ms 轮询；`IsCursorOverInteractive` 只认 Button/TextBox/PasswordBox/ComboBox/Slider/Thumb/ScrollBar 或 `Tag=="interactive"`（**不认 ListBox**）。标题栏未锁定时 `Tag="interactive"`，锁定时去掉；底部输入区 `Tag="interactive"`；8px 缩放带只有 `!IsLocked` 才可交互。
+- 锁定 = `Topmost=true` 且不能拖，窗口边缘不再吃鼠标/不能缩放；`X`/设置按钮 `IsHitTestVisible=false`（不灰），锁定按钮始终可点。
+- 日志：`%LOCALAPPDATA%\LiveHelper\logs\YYYY-MM-DD.log`。验证 UI 可以 Win32 `PrintWindow(hwnd, hdc, 2)` 截图；按 `RULES.md`：改完必须编译 + 实测 + 提交。
