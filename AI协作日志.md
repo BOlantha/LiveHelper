@@ -34,10 +34,10 @@
 ## 最新状态
 
 - 仓库：`C:\Users\Administrator\Desktop\sdk\LiveHelper`　分支 `main`
-- 当前 HEAD：`93ef34e`（2026-12-23 +0800；下一次更新后以 `git log --oneline -3` 为准），工作区干净
+- 当前 HEAD：`d9c98ab`（2026-12-23 +0800；下一次更新后以 `git log --oneline -3` 为准），工作区干净
 - 主程序版本：`0.1.2`（已发布 release，GitHub/Gitee tag `v0.1.2`）
 - 当前插件版本：Viewers `0.2.1`；LivePanel `0.2.0`；DanmakuTts `0.2.0`；AutoReply `0.1.0`；Stats `0.1.0`
-- **未发布**：`0022f06`、`29d316d`、`509ddfc`、`93ef34e` 在 0.1.2 之后、还没 bump 版本号/打包
+- **未发布**：`0022f06`、`29d316d`、`509ddfc`、`93ef34e`、`d9c98ab` 在 0.1.2 之后、还没 bump 版本号/打包
 - 部署目录：`C:\Users\Administrator\Desktop\LiveHelper\LiveHelper.exe`；日志 `%LOCALAPPDATA%\LiveHelper\logs\YYYY-MM-DD.log`
 - 最近一次确认（2026-12-23 凌晨）：没有运行 LiveHelper 进程
 - 构建必须用本地 SDK：`C:\Users\Administrator\Desktop\sdk\_setup\dotnet100\dotnet.exe`（8.0.100）；用 `C:\Users\Administrator\Desktop\sdk\build.bat`，**构建前必须停掉 LiveHelper**。系统自带 dotnet 10 不可用。
@@ -55,6 +55,23 @@
 ---
 
 ## 变更记录（最新在最上面）
+
+### 2026-12-23 02:11 | Gemini | commit `d9c98ab` | 主程序 UI 全面美化（控件模板、暗色标题栏、顶栏状态胶囊、五页视觉升级）
+- 改了什么：
+  - **`ThemeService.cs`**：新增语义表面画刷（`HoverBgBrush`、`PillBgBrush`、`CardAltBgBrush`、`GiftTintBrush`、`GuardTintBrush`、`SuperChatTintBrush`、`DangerTintBrush`、`SuccessTintBrush`、`ControlBgBrush`），同时接入 `DwmSetWindowAttribute(DWMWA_USE_IMMERSIVE_DARK_MODE=20)` 让 Windows 原生标题栏自动跟随深/浅色主题。
+  - **`Styles.xaml`**：自绘圆角矢量 `CheckBox`、新增带滑动动画的 `ToggleSwitch`、新增 `StatusPill`、升级 `PrimaryButton`/`GhostButton`（按下反馈/圆角/hover 描边）、升级 `TextBox`（hover 描边）、升级 `TabButton`（柔和胶囊 hover + 细圆角底线）、升级 `ScrollBar`（6px 命中宽 + hover 变亮）、`Card` 圆角 `10` / 内边距 `20`。
+  - **`MainWindow.xaml(.cs)`**：顶栏改为三栏（左侧品牌标识 `LiveHelper` | 中间页签 | 右侧常驻状态胶囊：`● 已连接/未连接`、`● OBS`、`● 未开播/直播中`），绑定 `ConnectionChanged` / `LiveStatusChanged` / `ObsConnectionChanged` 并用 `SetResourceReference` 自动随主题刷新；退出时解绑。
+  - **`DanmakuView.xaml`**：修复 `SearchHint` 跑到输入框外侧右边的布局 bug（改用 `Grid` 叠放在 `SearchBox` 内部，左侧 `⌕`，右侧 `ClearSearchBtn` 配透明 hover 模板）；升级 `DanmakuList.ItemContainerStyle`（圆角 hover/选中 + 礼物琥珀色、上舰青蓝色、SC 珊瑚红左色条与淡底色）；升级空状态提示。
+  - **`PluginsView.xaml(.cs)`**：每项改成带圆角图标徽标、版本胶囊、运行中/已停用状态胶囊和右侧 `ToggleSwitch` 的卡片行，去掉末尾多余分隔线，顶部补 `已启用 x/y` 计数。
+  - **`SettingsView.xaml(.cs)`**：行为开关改用 `ToggleSwitch` 并统一左右对齐分组行；「保存设置」从数据卡片拆出成为底部常驻操作条，保存设置与复制日志均改用 `SaveToast` 轻提示（2.5s 自动消失，去 `MessageBox`）。
+  - **`StreamView.xaml`**：顶部裸露的「直播间」输入行收进紧凑卡片；删掉与 `▾` 箭头重复的 `AreaDropBtn`（「展开」按钮）。
+  - **`LoginView.xaml(.cs)`**：扫码区套进品牌徽标卡片 `QrCard`，已登录时同步隐藏 `QrCard`（避免残留空标题卡）。
+- 涉及文件：`ThemeService.cs`、`Styles.xaml`、`MainWindow.xaml(.cs)`、`DanmakuView.xaml`、`PluginsView.xaml(.cs)`、`SettingsView.xaml(.cs)`、`StreamView.xaml`、`LoginView.xaml(.cs)`（共 12 个文件）
+- 验证：
+  - `build.bat` Release 构建 + 部署成功：**0 个错误**，`10` 个既有警告（比之前 `12` 个更少），输出 `Done.`。
+  - 实机 DPI 感知 `PrintWindow` 截图核验（`1470x1080`，DPI=144/1.5x）：`登录`（已登录态 + 扫码出错态）、`推流码`、`设置`（顶部及滚到底部）、暗色原生标题栏、顶栏状态胶囊、`ToggleSwitch`、`ScrollBar`、底部常驻保存条视觉均正常且清晰。
+  - 日志核验：5 个插件加载 0 失败，`stream`/`login`/`danmaku`/`plugins`/`settings` 五个页签切换均无 UI 报错；期间出现的 SSL 错误为 B 站瞬时网络波动。
+  - **待用户目视复核**：`弹幕` 页（尤其搜索占位字、有消息时的礼物/上舰/SC 色条）和 `插件` 页（ToggleSwitch 与状态胶囊）因截图脚本期间切页签未单独落盘，请用户打开看一眼效果及浅色主题对比。
 
 ### 2026-12-23 02:01 | Gemini | commit `93ef34e` | 清理两个未使用的 `_topmostTimer` 字段（消除 CS0169）
 - 改了什么：删除 `LivePanelWindow.cs` 和 `ViewersView.cs` 里残留的未使用字段 `private DispatcherTimer _topmostTimer;` 及其注释（此前停用周期性 `SetWindowPos(Topmost)` 后遗留）。
@@ -130,7 +147,8 @@
 - [x] **工作区改动已提交**：Gemini 2026-12-23 通过 WSL `Ubuntu-24.04` 的 `git` 提交为 `93ef34e`。
 - [ ] **真实滚轮手感待用户确认**（DeepSeek 2026-12-17；Gemini 2026-12-23 已修 `AutoReply` 滚轮单位及 `PluginWheelRouter` 边界，commit `93ef34e`，仍待真鼠标确认）。
 - [ ] **点击插件列表不应选中/高亮**：Gemini 2026-12-23 已用 `PanelAppearance.CreatePlainListBoxItemStyle()` 去掉 Aero2 选中/悬停模板并加 `SelectionChanged` 兜底（commit `93ef34e`），待用户实测确认无白框。
-- [ ] **未发布**：`0022f06`、`29d316d`、`509ddfc`、`93ef34e` 未 bump 发布版本号/未打包；发布时按 `RULES.md`/`tools\release*.bat`，并同步三处版本号。
+- [ ] **未发布**：`0022f06`、`29d316d`、`509ddfc`、`93ef34e`、`d9c98ab` 未 bump 发布版本号/未打包；发布时按 `RULES.md`/`tools\release*.bat`，并同步三处版本号。
+- [ ] **UI 美化待目视复核**：`d9c98ab` 中 `弹幕` 页（搜索占位字、礼物/上舰/SC 左色条）、`插件` 页（ToggleSwitch 与状态胶囊）及浅色主题对比待用户打开确认。
 - [x] `RULES.md` / `TODO.md` 过时版本号与待办已同步、`TODO.md` 底部乱码已修复；`LiveHelper.csproj` / `Viewers.csproj` / `ViewerPlugin.cs` 版本三处已对齐（Gemini 2026-12-23，commit `93ef34e`）。
 - [ ] Guard（舰长）徽章解析：之前 `MessageParser` 改过字段（`info[3][10]` 1..3 之类），用户曾质疑“这人没舰长”，之后未再专门验证；动前抓原始 JSON 复测。
 - [ ] 改过 UI 后记得截图；用户打游戏时不要抢焦点、别全局钩键鼠、别定时抢 Topmost。详见 `RULES.md` 与桌面交接文档。
