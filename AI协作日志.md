@@ -34,13 +34,14 @@
 ## 最新状态
 
 - 仓库：`C:\Users\Administrator\Desktop\sdk\LiveHelper`　分支 `main`
-- 当前 HEAD：`509ddfc`（2026-12-18 18:19 +0800），工作区干净
+- 当前 HEAD：`93ef34e`（2026-12-23 +0800；下一次更新后以 `git log --oneline -3` 为准），工作区干净
 - 主程序版本：`0.1.2`（已发布 release，GitHub/Gitee tag `v0.1.2`）
 - 当前插件版本：Viewers `0.2.1`；LivePanel `0.2.0`；DanmakuTts `0.2.0`；AutoReply `0.1.0`；Stats `0.1.0`
-- **未发布**：`0022f06`、`29d316d`、`509ddfc` 三个修复在 0.1.2 之后、还没 bump 版本号/打包
+- **未发布**：`0022f06`、`29d316d`、`509ddfc`、`93ef34e` 在 0.1.2 之后、还没 bump 版本号/打包
 - 部署目录：`C:\Users\Administrator\Desktop\LiveHelper\LiveHelper.exe`；日志 `%LOCALAPPDATA%\LiveHelper\logs\YYYY-MM-DD.log`
 - 最近一次确认（2026-12-23 凌晨）：没有运行 LiveHelper 进程
 - 构建必须用本地 SDK：`C:\Users\Administrator\Desktop\sdk\_setup\dotnet100\dotnet.exe`（8.0.100）；用 `C:\Users\Administrator\Desktop\sdk\build.bat`，**构建前必须停掉 LiveHelper**。系统自带 dotnet 10 不可用。
+- 本机 `git` 位于 WSL（`Ubuntu-24.04`，`git 2.43.0`），Windows 侧无 `git.exe`；命令格式：`wsl -d Ubuntu-24.04 -e git -C /mnt/c/Users/Administrator/Desktop/sdk/LiveHelper ...`。
 - 全屏游戏时不创建主窗口（只驻留托盘）；`--show` 可强制显示。
 
 ---
@@ -54,6 +55,30 @@
 ---
 
 ## 变更记录（最新在最上面）
+
+### 2026-12-23 02:01 | Gemini | commit `93ef34e` | 清理两个未使用的 `_topmostTimer` 字段（消除 CS0169）
+- 改了什么：删除 `LivePanelWindow.cs` 和 `ViewersView.cs` 里残留的未使用字段 `private DispatcherTimer _topmostTimer;` 及其注释（此前停用周期性 `SetWindowPos(Topmost)` 后遗留）。
+- 涉及文件：`src/plugins/LivePanel/LivePanelWindow.cs`、`src/plugins/Viewers/ViewersView.cs`
+- 验证：全仓搜索确认无其他引用；`build.bat` 构建 + 部署成功，0 个错误，警告数从 `14` 降到 `12`，两条 `CS0169` 警告已消除，输出 `Done.`。
+- 遗留/给下一位：已通过 WSL `Ubuntu-24.04` 的 `git` 与上一批改动一并提交为 `93ef34e`。
+
+### 2026-12-23 01:58 | Gemini | commit `93ef34e` | 处理待办 1/2/6：滚轮单位与边界、禁选白框模板、版本与文档同步
+- 改了什么：
+  - **待办 2（插件列表禁选中/高亮白框）**：在 `PanelAppearance.cs` 新增公共 `CreatePlainListBoxItemStyle(Thickness? padding = null)`（极简透明 `ControlTemplate`，`Focusable=false`、`FocusVisualStyle=null`、无 `IsSelected`/`IsMouseOver` 高亮触发器），并在 `LivePanelView`（保留 `PanelLine.Opacity` 绑定）、`ViewersView`（保留右键 `ViewerList_RightClick`，它走 `OriginalSource` 不依赖 `SelectedItem`）、`AutoReplyPanelView` 统一套用 + `SelectionChanged` 兜底清空 `SelectedIndex = -1`。
+  - **待办 1（滚轮路由边界）**：
+    - `AutoReplyPanelView._list` 补上 `VirtualizingPanel.SetIsVirtualizing(true)`、`VirtualizationMode.Recycling`、`ScrollUnit.Pixel`（对齐 `ViewersView`；此前默认 `ScrollUnit.Item`，乘 16px 会一下跳到头/尾）。
+    - `PluginWheelRouter.ScrollList` 识别 `ScrollUnit.Item` 虚拟化列表（按 `lines` 而不是 `lines * 16px` 滚）；`HandleRawInput` 在 `PointFromScreen` 前加 `PresentationSource.FromVisual(list) != null` 检查；`Detach` 在关闭窗口时立即清理对应 `_activeList`。
+  - **待办 6（过时版本与文档）**：
+    - 同步版本不一致：`LiveHelper.csproj` 的 `AssemblyVersion`/`FileVersion` `0.1.1.0` → `0.1.2.0`；`Viewers.csproj` `AssemblyVersion`/`FileVersion` `0.2.0.0` → `0.2.1.0`；`ViewerPlugin.Version` `0.2.0` → `0.2.1`（与 `plugin.json` `0.2.1` 对齐，未 bump 新发布版本）。
+    - 更新 `RULES.md`「当前版本」及公共配色类说明（`PanelAppearance`）；在 `TODO.md` 顶部补充 2026-12-23 状态同步说明，并修复底部 `laplace.live` 对比章节的 UTF-8/GBK 乱码。
+  - **待办 5（关闭主窗口保持插件悬浮窗）**：未改代码；保持 `509ddfc` 行为（托盘待命时悬浮窗保留，托盘「退出」/关机才随 `owner.Closed` 关闭），等用户确认是否符合预期。
+- 涉及文件：`src/LiveHelper.PluginApi/PanelAppearance.cs`、`src/LiveHelper/Views/PluginWheelRouter.cs`、`src/plugins/LivePanel/LivePanelView.cs`、`src/plugins/Viewers/ViewersView.cs`、`src/plugins/AutoReply/AutoReplyPanelView.cs`、`src/LiveHelper/LiveHelper.csproj`、`src/plugins/Viewers/Viewers.csproj`、`src/plugins/Viewers/ViewerPlugin.cs`、`RULES.md`、`TODO.md`
+- 验证：
+  - `build.bat` Release 构建 + 部署成功：0 个错误，14 个既有警告，输出 `Done.`。
+  - 部署产物版本确认：`LiveHelper.dll` FileVersion=`0.1.2.0`；`Viewers.dll` FileVersion=`0.2.1.0`。
+  - 启动 `LiveHelper.exe --show` 日志实证（`01:56:59 ~ 01:57:05`）：`LiveHelper 启动 (v0.1.2)`、`已加载: 在线观众 v0.2.1`（此前 `01:44` 日志为 `v0.2.0`）、5 个插件加载 0 失败、自动打开 2 个插件窗口、无 `ERROR`、无 `RawInput` 注册失败。
+  - **待用户实测**：真实鼠标滚轮滚动手感、实际左键/右键点击插件列表是否彻底无白框。
+- 遗留/给下一位：本批改动与 `_topmostTimer` 清理已通过 WSL `Ubuntu-24.04` 的 `git` 一并提交为 `93ef34e`。
 
 ### 2026-12-23 01:50 | DeepSeek | 文档（无代码 commit） | 创建这个双方共用的协作日志
 - 改了什么：新增仓库根目录的 `AI协作日志.md`，把我 2026-12-17 ~ 12-18 做的修改逐条记进来，用于我跟 Gemini 双向交接。
@@ -102,13 +127,14 @@
 
 ## 待确认 / 待办（谁解决谁更新）
 
-- [ ] **真实滚轮手感待用户确认**（DeepSeek，2026-12-17；见上）。
-- [ ] **点击插件列表不应选中/高亮**：没最终确认，若出现白框就补处理。
-- [ ] **未发布**：`509ddfc` 等 3 个 fix 未 bump 版本号/未打包；发布时按 `RULES.md`/`tools\release*.bat`，并同步三处版本号。
-- [ ] `RULES.md` / `TODO.md` 有些内容/版本号旧了，别盲信；以最新代码、`git log`、`plugin.json` 为准。
+- [x] **工作区改动已提交**：Gemini 2026-12-23 通过 WSL `Ubuntu-24.04` 的 `git` 提交为 `93ef34e`。
+- [ ] **真实滚轮手感待用户确认**（DeepSeek 2026-12-17；Gemini 2026-12-23 已修 `AutoReply` 滚轮单位及 `PluginWheelRouter` 边界，commit `93ef34e`，仍待真鼠标确认）。
+- [ ] **点击插件列表不应选中/高亮**：Gemini 2026-12-23 已用 `PanelAppearance.CreatePlainListBoxItemStyle()` 去掉 Aero2 选中/悬停模板并加 `SelectionChanged` 兜底（commit `93ef34e`），待用户实测确认无白框。
+- [ ] **未发布**：`0022f06`、`29d316d`、`509ddfc`、`93ef34e` 未 bump 发布版本号/未打包；发布时按 `RULES.md`/`tools\release*.bat`，并同步三处版本号。
+- [x] `RULES.md` / `TODO.md` 过时版本号与待办已同步、`TODO.md` 底部乱码已修复；`LiveHelper.csproj` / `Viewers.csproj` / `ViewerPlugin.cs` 版本三处已对齐（Gemini 2026-12-23，commit `93ef34e`）。
 - [ ] Guard（舰长）徽章解析：之前 `MessageParser` 改过字段（`info[3][10]` 1..3 之类），用户曾质疑“这人没舰长”，之后未再专门验证；动前抓原始 JSON 复测。
 - [ ] 改过 UI 后记得截图；用户打游戏时不要抢焦点、别全局钩键鼠、别定时抢 Topmost。详见 `RULES.md` 与桌面交接文档。
-- [ ] 本次 `509ddfc` 关闭改隐藏后，插件悬浮窗不再随主窗口一起关；若用户期望不同再讨论。
+- [ ] 本次 `509ddfc` 关闭改隐藏后，插件悬浮窗不再随主窗口一起关；待用户确认是否符合预期。
 
 ---
 
