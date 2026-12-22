@@ -24,14 +24,12 @@ namespace LiveHelper.Services
 
             try
             {
+                // 清理上一次残留时钟，避免快速连续切页时属性卡住
+                el.BeginAnimation(UIElement.OpacityProperty, null);
                 el.Opacity = 0;
 
-                var translate = el.RenderTransform as TranslateTransform;
-                if (translate == null || el.RenderTransform is not TranslateTransform)
-                {
-                    translate = new TranslateTransform();
-                    el.RenderTransform = translate;
-                }
+                var translate = EnsureTranslateTransform(el);
+                translate.BeginAnimation(TranslateTransform.YProperty, null);
                 translate.Y = offset;
 
                 var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
@@ -58,18 +56,44 @@ namespace LiveHelper.Services
             catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
-        /// <summary>只淡入，不位移（适合整块内容刷新）</summary>
+        /// <summary>只淡入，不位移（适合整块内容或提示刷新）</summary>
         public static void FadeIn(UIElement el, int ms = 140)
         {
             if (el == null) return;
             try
             {
+                el.BeginAnimation(UIElement.OpacityProperty, null);
+                el.Opacity = 0;
                 var anim = new DoubleAnimation
                 {
                     From = 0,
                     To = 1,
                     Duration = Ms(ms),
                     EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
+                el.BeginAnimation(UIElement.OpacityProperty, anim);
+            }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
+        }
+
+        /// <summary>淡出后隐藏（适合 Toast 等轻提示退出，避免硬切）</summary>
+        public static void FadeOutAndCollapse(UIElement el, int ms = 160)
+        {
+            if (el == null || el.Visibility != Visibility.Visible) return;
+            try
+            {
+                var anim = new DoubleAnimation
+                {
+                    From = el.Opacity,
+                    To = 0,
+                    Duration = Ms(ms),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
+                anim.Completed += (_, _) =>
+                {
+                    // 若中途又触发了 FadeIn，此时 Opacity 已回升，不误隐藏
+                    if (el.Opacity <= 0.05)
+                        el.Visibility = Visibility.Collapsed;
                 };
                 el.BeginAnimation(UIElement.OpacityProperty, anim);
             }
@@ -126,6 +150,24 @@ namespace LiveHelper.Services
                 st.BeginAnimation(ScaleTransform.ScaleYProperty, anim);
             }
             catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
+        }
+
+        private static TranslateTransform EnsureTranslateTransform(UIElement el)
+        {
+            if (el.RenderTransform is TranslateTransform tt) return tt;
+            if (el.RenderTransform is TransformGroup tg)
+            {
+                foreach (var child in tg.Children)
+                {
+                    if (child is TranslateTransform existing) return existing;
+                }
+                var added = new TranslateTransform();
+                tg.Children.Add(added);
+                return added;
+            }
+            var created = new TranslateTransform();
+            el.RenderTransform = created;
+            return created;
         }
 
         private static Duration Ms(int ms) => new Duration(TimeSpan.FromMilliseconds(ms));

@@ -163,7 +163,7 @@ namespace LiveHelper.Views
         private void ToastTimer_Tick(object sender, EventArgs e)
         {
             _toastTimer?.Stop();
-            if (SaveToast != null) SaveToast.Visibility = Visibility.Collapsed;
+            if (SaveToast != null) Services.UiMotion.FadeOutAndCollapse(SaveToast, 160);
         }
 
         private static LogLevel ParseLevel(string s) => s?.ToLowerInvariant() switch

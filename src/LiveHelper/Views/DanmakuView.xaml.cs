@@ -113,7 +113,9 @@ namespace LiveHelper.Views
                 return;
             }
 
+            bool wasCollapsed = StreamStatusCard.Visibility != Visibility.Visible;
             StreamStatusCard.Visibility = Visibility.Visible;
+            if (wasCollapsed) Services.UiMotion.FadeIn(StreamStatusCard, 140);
 
             // 时长
             var ts = TimeSpan.FromMilliseconds(h.DurationMs);
@@ -853,7 +855,14 @@ namespace LiveHelper.Views
             if (SearchHint != null)
                 SearchHint.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
             if (ClearSearchBtn != null)
-                ClearSearchBtn.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
+            {
+                var targetVis = has ? Visibility.Visible : Visibility.Collapsed;
+                if (ClearSearchBtn.Visibility != targetVis)
+                {
+                    ClearSearchBtn.Visibility = targetVis;
+                    if (has) Services.UiMotion.FadeIn(ClearSearchBtn, 110);
+                }
+            }
 
             // 防抖 250ms
             _searchTimer ??= new DispatcherTimer

@@ -965,19 +965,30 @@ namespace LivePanel
                 // 每次动画用新的 Transform，避免和上一次的叠加
                 var tt = new TranslateTransform(0, 8);
                 container.RenderTransform = tt;
+                container.Opacity = 0;
+
+                var ease = new System.Windows.Media.Animation.CubicEase
+                {
+                    EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut
+                };
+
+                var fade = new System.Windows.Media.Animation.DoubleAnimation
+                {
+                    From = 0,
+                    To = 1,
+                    Duration = TimeSpan.FromMilliseconds(160),
+                    EasingFunction = ease
+                };
 
                 var slide = new System.Windows.Media.Animation.DoubleAnimation
                 {
                     From = 8,
                     To = 0,
                     Duration = TimeSpan.FromMilliseconds(180),
-                    EasingFunction = new System.Windows.Media.Animation
-                        .CubicEase
-                    {
-                        EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut
-                    }
+                    EasingFunction = ease
                 };
 
+                container.BeginAnimation(UIElement.OpacityProperty, fade);
                 tt.BeginAnimation(TranslateTransform.YProperty, slide);
             }
             catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
