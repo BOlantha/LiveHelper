@@ -88,6 +88,15 @@ namespace LiveHelper.Views
         private static void Detach(Window win)
         {
             Windows.Remove(win);
+            if (_activeList != null)
+            {
+                try
+                {
+                    if (Window.GetWindow(_activeList) == win || PresentationSource.FromVisual(_activeList) == null)
+                        SetActive(null);
+                }
+                catch { SetActive(null); }
+            }
             if (Windows.Count == 0)
             {
                 if (_timer != null) { _timer.Stop(); _timer = null; }
@@ -279,7 +288,9 @@ namespace LiveHelper.Views
                 if ((flags & RI_MOUSE_WHEEL) == 0 || data == 0) return;
 
                 var list = _activeList;
-                if (list != null && list.IsVisible && GetCursorPos(out POINT now))
+                if (list != null && list.IsVisible &&
+                    PresentationSource.FromVisual(list) != null &&
+                    GetCursorPos(out POINT now))
                 {
                     // 光标可能刚移出列表（Poll 还没跑到）；这时不能滚旧列表。
                     Point rel = list.PointFromScreen(new Point(now.X, now.Y));
@@ -299,10 +310,16 @@ namespace LiveHelper.Views
             ScrollViewer sv = FindScrollViewer(list);
             if (sv == null || sv.ScrollableHeight <= 0.5) return;
 
-            // WPF 默认手感：一行 16px，默认一次滚 3 行。
             double lines = SystemParameters.WheelScrollLines;
             if (lines < 1) lines = 1;
-            double target = sv.VerticalOffset - delta / 120.0 * lines * 16.0;
+
+            // 虚拟化列表若使用 ScrollUnit.Item，VerticalOffset 的单位是「条」而非像素，
+            // 不能乘 16px，否则滚一下会直接跳到头/尾。
+            bool itemScroll = sv.CanContentScroll &&
+                              VirtualizingPanel.GetIsVirtualizing(list) &&
+                              VirtualizingPanel.GetScrollUnit(list) == ScrollUnit.Item;
+            double step = itemScroll ? lines : lines * 16.0;
+            double target = sv.VerticalOffset - delta / 120.0 * step;
             target = Math.Max(0.0, Math.Min(sv.ScrollableHeight, target));
             sv.ScrollToVerticalOffset(target);
         }

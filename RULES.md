@@ -45,7 +45,7 @@ git commit -m "改了什么"
 _pal = Palette.Choose(_plugin.Config.ColorScheme);
 ```
 
-`Palette` 在 `src/plugins/Viewers/Palette.cs`，是唯一配色来源。
+`PanelAppearance` 在 `src/LiveHelper.PluginApi/PanelAppearance.cs`（配合 `PluginPalette`），是唯一公共配色/外观来源。
 **禁止**在插件里用 `TryFindResource("TextBrush")` 之类去拿主程序颜色。
 
 ---
@@ -140,12 +140,14 @@ label.Foreground = Comm("TextBrush");  // 另一个来源
 | **大更改**（新功能、大重构、UI 重做） | `0.n` → `0.(n+1).0` | `0.1.1` → `0.2.0` |
 | 小修补（改个颜色、修个 bug） | 第三位 +1 | `0.2.0` → `0.2.1` |
 
-**当前版本：**
+**当前版本（2026-12-23 核对，以 csproj / plugin.json 为准）：**
 
-- 主程序 `LiveHelper`：0.1.1
-- 插件「在线观众」`Viewers`：**0.2.0**
-- 插件「直播互动」`LivePanel`：0.1.1
-- 插件「弹幕朗读」`DanmakuTts`：0.1.1
+- 主程序 `LiveHelper`：`0.1.2`（`0022f06`、`29d316d`、`509ddfc` 及之后改动尚未 bump / 打包）
+- 插件「在线观众」`Viewers`：`0.2.1`
+- 插件「直播互动」`LivePanel`：`0.2.0`
+- 插件「弹幕朗读」`DanmakuTts`：`0.2.0`
+- 插件「关键词提醒」`AutoReply`：`0.1.0`
+- 插件「开播统计」`Stats`：`0.1.0`
 
 **改版本号时必须同步改三处**（缺一处界面上就会显示错版本）：
 

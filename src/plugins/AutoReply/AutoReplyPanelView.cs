@@ -120,6 +120,9 @@ namespace AutoReply
                 Foreground = _pal.TextBrush,
                 FontSize = 12
             };
+            VirtualizingPanel.SetIsVirtualizing(_list, true);
+            VirtualizingPanel.SetVirtualizationMode(_list, VirtualizationMode.Recycling);
+            VirtualizingPanel.SetScrollUnit(_list, ScrollUnit.Pixel);
             ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
             ScrollViewer.SetVerticalScrollBarVisibility(_list, ScrollBarVisibility.Auto);
             // 列表要能接收鼠标，否则滚轮滚不动。
@@ -131,6 +134,11 @@ namespace AutoReply
                 if (e.OriginalSource is DependencyObject d && InScrollBar(d))
                     return;
                 e.Handled = true;
+            };
+            _list.ItemContainerStyle = PanelAppearance.CreatePlainListBoxItemStyle();
+            _list.SelectionChanged += (s, e) =>
+            {
+                if (_list.SelectedIndex != -1) _list.SelectedIndex = -1;
             };
             _list.ItemsSource = _rows;
 

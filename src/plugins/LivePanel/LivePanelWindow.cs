@@ -490,9 +490,6 @@ namespace LivePanel
         /// <summary>当前是否锁定</summary>
         private bool _locked;
 
-        /// <summary>锁定时周期性重新置顶的定时器</summary>
-        private DispatcherTimer _topmostTimer;
-
         /// <summary>
         /// 应用锁定状态。
         ///

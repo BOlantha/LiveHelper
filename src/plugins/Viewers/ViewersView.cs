@@ -119,9 +119,6 @@ private sealed class DragState
 
     private bool _locked;
 
-    /// <summary>锁定时用来周期性重新置顶的定时器</summary>
-    private DispatcherTimer _topmostTimer;
-
     private DragState _drag;
 
     private DispatcherTimer _dragTimer;
@@ -386,6 +383,11 @@ private sealed class DragState
                 FindAncestor<System.Windows.Controls.Primitives.ScrollBar>(d) != null)
                 return;   // 滚动条仍然可以拖
             e.Handled = true;   // 其余区域吞掉，不选中、不高亮
+        };
+        _list.ItemContainerStyle = PanelAppearance.CreatePlainListBoxItemStyle();
+        _list.SelectionChanged += (s, e) =>
+        {
+            if (_list.SelectedIndex != -1) _list.SelectedIndex = -1;
         };
         _list.ItemsSource = _rows;
         _list.ItemTemplate = BuildRowTemplate();

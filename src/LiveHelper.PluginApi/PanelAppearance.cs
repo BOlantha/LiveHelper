@@ -147,5 +147,44 @@ namespace LiveHelper.PluginApi
 
         /// <summary>设置页内容最大宽度（避免拉太宽）</summary>
         public const double ContentMaxWidth = 620;
+
+        /// <summary>
+        /// 无选中/无悬停高亮的 ListBoxItem 样式。
+        ///
+        /// ⚠ 插件跑在独立 AssemblyLoadContext 里，拿不到主程序样式；
+        ///   而且主程序 Styles.xaml 的 ListBoxItem 也没有重写 ControlTemplate，
+        ///   默认 Aero2 模板会在点击/右键/焦点时画出刺眼的白/蓝选中框。
+        ///   统一用极简透明模板，彻底杜绝白框。
+        /// </summary>
+        public static Style CreatePlainListBoxItemStyle(Thickness? padding = null)
+        {
+            var border = new FrameworkElementFactory(typeof(Border));
+            border.SetValue(Border.BackgroundProperty, Brushes.Transparent);
+            border.SetValue(Border.BorderThicknessProperty, new Thickness(0));
+            border.SetValue(Border.PaddingProperty,
+                new TemplateBindingExtension(Control.PaddingProperty));
+            border.SetValue(Border.SnapsToDevicePixelsProperty, true);
+
+            var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+            cp.SetValue(FrameworkElement.HorizontalAlignmentProperty,
+                new TemplateBindingExtension(Control.HorizontalContentAlignmentProperty));
+            cp.SetValue(FrameworkElement.VerticalAlignmentProperty,
+                new TemplateBindingExtension(Control.VerticalContentAlignmentProperty));
+            cp.SetValue(UIElement.SnapsToDevicePixelsProperty,
+                new TemplateBindingExtension(UIElement.SnapsToDevicePixelsProperty));
+            border.AppendChild(cp);
+
+            var tpl = new ControlTemplate(typeof(ListBoxItem)) { VisualTree = border };
+
+            var style = new Style(typeof(ListBoxItem));
+            style.Setters.Add(new Setter(UIElement.FocusableProperty, false));
+            style.Setters.Add(new Setter(FrameworkElement.FocusVisualStyleProperty, null));
+            style.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
+            style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
+            style.Setters.Add(new Setter(Control.PaddingProperty, padding ?? new Thickness(4, 1, 4, 1)));
+            style.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
+            style.Setters.Add(new Setter(Control.TemplateProperty, tpl));
+            return style;
+        }
     }
 }

@@ -429,14 +429,18 @@ namespace LivePanel
             _list.ItemsSource = _lines;
 
             // 每行的透明度绑定到 PanelLine.Opacity，
-            // 新消息从 0 淡入到 1（见 FadeIn）
-            var style = new Style(typeof(ListBoxItem));
+            // 新消息从 0 淡入到 1（见 FadeIn）；同时去掉选中/悬停白框模板
+            var style = PanelAppearance.CreatePlainListBoxItemStyle();
             style.Setters.Add(new Setter(UIElement.OpacityProperty,
                 new System.Windows.Data.Binding(nameof(PanelLine.Opacity))
                 {
                     Mode = System.Windows.Data.BindingMode.OneWay
                 }));
             _list.ItemContainerStyle = style;
+            _list.SelectionChanged += (s, e) =>
+            {
+                if (_list.SelectedIndex != -1) _list.SelectedIndex = -1;
+            };
 
             // 行模板：昵称彩色 + 内容普通色
             // 不显示时间戳 —— 小窗里太占地方
