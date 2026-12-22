@@ -34,10 +34,10 @@
 ## 最新状态
 
 - 仓库：`C:\Users\Administrator\Desktop\sdk\LiveHelper`　分支 `main`
-- 当前 HEAD：`d9c98ab`（2026-12-23 +0800；下一次更新后以 `git log --oneline -3` 为准），工作区干净
+- 当前 HEAD：`516d287`（2026-12-23 +0800；下一次更新后以 `git log --oneline -3` 为准），工作区干净
 - 主程序版本：`0.1.2`（已发布 release，GitHub/Gitee tag `v0.1.2`）
 - 当前插件版本：Viewers `0.2.1`；LivePanel `0.2.0`；DanmakuTts `0.2.0`；AutoReply `0.1.0`；Stats `0.1.0`
-- **未发布**：`0022f06`、`29d316d`、`509ddfc`、`93ef34e`、`d9c98ab` 在 0.1.2 之后、还没 bump 版本号/打包
+- **未发布**：`0022f06`、`29d316d`、`509ddfc`、`93ef34e`、`d9c98ab`、`516d287` 在 0.1.2 之后、还没 bump 版本号/打包
 - 部署目录：`C:\Users\Administrator\Desktop\LiveHelper\LiveHelper.exe`；日志 `%LOCALAPPDATA%\LiveHelper\logs\YYYY-MM-DD.log`
 - 最近一次确认（2026-12-23 凌晨）：没有运行 LiveHelper 进程
 - 构建必须用本地 SDK：`C:\Users\Administrator\Desktop\sdk\_setup\dotnet100\dotnet.exe`（8.0.100）；用 `C:\Users\Administrator\Desktop\sdk\build.bat`，**构建前必须停掉 LiveHelper**。系统自带 dotnet 10 不可用。
@@ -55,6 +55,23 @@
 ---
 
 ## 变更记录（最新在最上面）
+
+### 2026-12-23 02:35 | Gemini | commit `516d287` | 动画系统优化与轻量微交互补齐（90~180ms CubicEase）
+- 改了什么：
+  - **`UiMotion.cs`**：`FadeInUp` / `FadeIn` 开始前清理上一次残留时钟（防快速切页卡住），`EnsureTranslateTransform` 兼容 `TransformGroup` 避免和缩放互相覆盖；新增 `FadeOutAndCollapse`（退出前检查 `Opacity <= 0.05` 防竞态误隐藏）。
+  - **`SettingsView.xaml.cs`**：`SaveToast` 2.5s 到期从直接 `Collapsed` 硬切改为 `UiMotion.FadeOutAndCollapse(SaveToast, 160)`。
+  - **`DanmakuView.xaml.cs`**：`StreamStatusCard` 从隐藏变为显示时、搜索栏 `ClearSearchBtn` 出现时增加 `UiMotion.FadeIn`（仅状态切换时触发，高频刷新不闪）。
+  - **`LivePanelView.cs`**：`AnimateRowSlideIn` 补上 `ListBoxItem` 容器的 `Opacity` 0→1（160ms）淡入，与内部 `PanelLine.Opacity` 叠乘互不冲突。
+  - **`Styles.xaml`**：
+    - `PrimaryButton` / `GhostButton`：`IsPressed` 增加 `btnScale` 轻按压微缩（60ms 到 `0.97`，松开 90ms 弹回 `1.0`）。
+    - `CheckBox`：矢量勾增加 `110ms` `Opacity` + `ScaleTransform(0.7→1.0)` 勾选动画。
+    - `TabButton`：`IsMouseOver` 背景胶囊 110ms 淡入淡出；`IsChecked` 底线增加 `140ms` `Opacity` + `ScaleX(0.4→1.0)` 居中展开过渡。
+    - `ScrollBar`：滑块 `IsMouseOver` 120ms `Opacity` 淡入淡出（`0.28 ↔ 0.65`），`IsDragging` 时切 `AccentBrush` 高亮，避免动画冲突。
+- 涉及文件：`UiMotion.cs`、`Styles.xaml`、`SettingsView.xaml.cs`、`DanmakuView.xaml.cs`、`LivePanelView.cs`
+- 验证：
+  - `build.bat` Release 构建 + 部署成功：0 个错误，12 个既有警告，输出 `Done.`。
+  - 实机启动 `LiveHelper.exe --show` + DPI 感知 `PrintWindow` 截图（`1470x1080`）：`TabButton` 选中底线展开正常、界面无渲染异常；日志 5 个插件全部加载正常、无 `ERROR`、无 XAML/Storyboard 异常。
+  - **待用户交互体验**：按钮按压、CheckBox 勾选、Tab 切换、Toast 淡出、ScrollBar 悬停的动态手感需真机鼠标点击交互确认。
 
 ### 2026-12-23 02:11 | Gemini | commit `d9c98ab` | 主程序 UI 全面美化（控件模板、暗色标题栏、顶栏状态胶囊、五页视觉升级）
 - 改了什么：
