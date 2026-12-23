@@ -56,6 +56,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 01:14 | DeepSeek | commit `02317ea` | 清完剩余低危项（观众多实例广播/头像并发/滚动条点轨/StartInTray）
+- `ViewerPlugin`：改为 `_views` 列表记录全部 ViewersView；`RefreshOpenPanel` 广播 ApplyConfig 到所有视图；`OnUnload` Detach 全部；`ViewersView.OnWindowClosed` 调 `ForgetView(this)`，不再只保留“最新那个”。
+- `ViewerRow`：`AvatarCache.TryGetValue` 放进 lock；`LoadAvatar` 缓存命中时若不在 UI 线程用 `_dispatcher.BeginInvoke` 赋 `Avatar`；`RequestFaceByUid` 拿到 URL 后通过 dispatcher 回 UI 线程再改 `_faceUrl`/`LoadAvatar`。
+- `Styles.xaml` ScrollBar：Track 增加 Decrease/IncreaseRepeatButton（PageUp/PageDown 命令，透明模板，垂直轨道点击可翻页）；`SettingsView` 增加「启动时直接最小化到托盘」ToggleSwitch，绑定 `Config.StartInTray`，Load/Save 都接入。
+- 验证：Release build Done；01:14:11 分区 463、01:14:12 自动初始化完成，PID 5248 运行中。滚动条横向方向仍沿用旧模板（横向滚动条多被禁用；点轨翻页主要验证纵向）。
+- 至此本轮审计里列出的中/低危可修项全部处理过；再往下的只有多 view 语义/设计级重构，不是当前可复现 bug。
+
 ### 2026-12-24 01:10 | DeepSeek | commit `f922c6f` | 清掉剩余低危审计项
 - `StreamView.StartStatusPolling` 已存在但停掉时能重新启动；新增 `OnLeave()`，`MainWindow.ShowView` 离开 stream 页时停 `_statusTimer`（之前离开后仍每 10s 请求房间信息）。
 - `DanmakuView.AutoEmbedPlugins`：只有真的嵌入成功才置 `_autoEmbedded=true`（以前插件还没加载完就置 true，之后进弹幕页不再自动嵌入在线观众）。
