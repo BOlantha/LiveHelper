@@ -89,7 +89,8 @@ private sealed class DragState
 
     private readonly object _lock = new object();
 
-    private bool _fetching;
+        private bool _fetching;
+        private DateTime _lastFetchUtc = DateTime.MinValue;
 
     private bool _subscribed;
 
@@ -1099,6 +1100,14 @@ private sealed class DragState
         {
             return;
         }
+        // 弹幕一活跃，_debounce 会每 1.2s 调一次 RefreshAsync，把在线榜 API 刷成每秒一次。
+        // 统一节流到接近配置的刷新间隔（默认至少 8 秒一次）；定时 Tick / 退出全屏 / 手动 force 可立即刷。
+        if (!force && _lastFetchUtc != DateTime.MinValue)
+        {
+            int refreshMs = Math.Max(5, _plugin.Config.RefreshSeconds) * 1000;
+            int minGapMs = Math.Max(3000, refreshMs - 2000);
+            if ((DateTime.UtcNow - _lastFetchUtc).TotalMilliseconds < minGapMs) return;
+        }
         IPluginContext context = _plugin.Context;
         IViewerService value = ((context != null) ? context.Viewers : null);
         if (value == null)
@@ -1106,6 +1115,7 @@ private sealed class DragState
             return;
         }
         _fetching = true;
+        _lastFetchUtc = DateTime.UtcNow;
         try
         {
             OnlineSnapshotInfo snap = await value.FetchAsync(_plugin.Config.PageSize);
@@ -1131,21 +1141,8 @@ private sealed class DragState
 
             Ui(delegate
             {
-                ApplyRank(((IEnumerable<OnlineViewerInfo>)snap.Viewers).Select((Func<OnlineViewerInfo, OnlineViewerInfo>)((OnlineViewerInfo v) => new OnlineViewerInfo
-                {
-                    Uid = v.Uid,
-                    Name = v.Name,
-                    Face = v.Face,
-                    Score = v.Score,
-                    Rank = v.Rank,
-                    MedalName = v.MedalName,
-                    MedalLevel = v.MedalLevel,
-                    MedalColor = v.MedalColor,
-                    MedalColorStart = v.MedalColorStart,
-                    MedalColorEnd = v.MedalColorEnd,
-                    MedalBorderColor = v.MedalBorderColor,
-                    GuardLevel = v.GuardLevel
-                })).ToList());
+                // ApplyRank 只读这些字段，不必每次刷新都 clone 整份列表 + 重新分配对象
+                ApplyRank(snap.Viewers);
             });
         }
         catch (Exception ex)

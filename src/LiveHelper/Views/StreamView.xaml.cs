@@ -76,6 +76,7 @@ namespace LiveHelper.Views
         private bool _autoInitInProgress;
         private int _autoInitGeneration;
         private int _liveStateGeneration;
+        private DateTime _lastLiveSyncUtc = DateTime.MinValue;
 
         /// <summary>登出/重新登录时调用：下一次进入推流页重新跑完整的自动初始化。</summary>
         public void ResetAutoInit()
@@ -198,6 +199,10 @@ namespace LiveHelper.Views
             int gen = _liveStateGeneration;
             try
             {
+                // 用户快速来回切页签时 OnEnter 每次都发一次 room_info；5 秒内只校准一次。
+                // 之后每 10 秒的 _statusTimer 仍会持续刷新，不影响状态及时性。
+                if ((DateTime.UtcNow - _lastLiveSyncUtc).TotalMilliseconds < 5000) return;
+                _lastLiveSyncUtc = DateTime.UtcNow;
                 var mw = MainWindow.Instance;
                 if (mw?.Session == null) return;
 
