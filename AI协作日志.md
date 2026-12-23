@@ -56,6 +56,24 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 01:03 | DeepSeek | commit `4a7aeaf` | 高位审计项继续修：看门狗竞态/房间信息误判/插件重扫泄漏/Dispose/登录代次/二维码取消
+- 改了什么：
+  - `StreamWatchdog.TryReconnectAsync`：每次 await 后检查 `ct.IsCancellationRequested`/`ExpectLive`，真正 `RestartStreamAsync` 前再查一次；`StreamView` 关闭直播时先 `wd.ExpectLive=false; wd.Stop()` 再 `await StopAllAsync`（失败/异常会恢复看门狗）。修“手动下播时看门狗把 OBS 重新推起来”。
+  - `BiliApi.RoomInfo` 新增 `Success`（只有解析到有效 data 才 true）；`LiveSession.RefreshLiveStatusAsync` 只接受 `info.Success`，修“查询失败当未开播把直播状态/看门狗误停”。
+  - `PluginContext` 把 9 个宿主导入委托存字段，新增 `Detach()` 解绑；`PluginHost.UnloadAll` 清 `_ctxById` 并 Detach；`LiveSession.LoadPlugins` 重新扫描前先 `_plugins?.UnloadAll()`。修“重扫后旧插件事件重复”。
+  - `GoLiveService : IDisposable`（停 _reconnectTimer + 释放 OBS WebSocket）；`LiveSession.Dispose` 设 `_disposed`、停看门狗、GoLive.Dispose；登录复验在循环/await 后检查 `_disposed`。
+  - `BiliApi` 新增 `LastVerifyStale`（校验发出后 `_sessdata` 被换掉则本次结果作废，不写 `_uid/_userName`）；`LiveSession.TryRestoreLoginAsync`/后台复验在 await 后比较 SESSDATA 快照，登录态变了立即丢弃旧结果。修“旧复验清掉用户刚扫码的新账号”。
+  - `LoginService.WaitForLoginAsync` 在 `await PollAsync` 后先检查 `ct.IsCancellationRequested` 才处理结果；`LoginView.StartLogin` 保存本次 `_cts`，取消/替换后不 `CompleteLogin`。修“取消后 in-flight 成功响应仍把旧扫码写盘/登录”。
+  - `DanmakuClient.SafeClose` 不再 `CloseAsync(...).Wait(1000)`，改 `_ws.Abort()`，避免登出/重连卡 UI 1 秒。
+- 涉及文件：`BiliApi.cs`、`LiveSession.cs`、`StreamWatchdog.cs`、`GoLiveService.cs`、`PluginContext.cs`、`PluginHost.cs`、`LoginService.cs`、`DanmakuClient.cs`、`StreamView.xaml.cs`、`LoginView.xaml.cs`
+- 验证：Release build Done；01:02:42 启动 → 01:02:43.487 登录有效 / 43.494 登录恢复 True → 43.779 插件 5 个 → 44.167 分区 463 → 44.745 自动初始化完成；无 ERROR；当前 PID 12112。以上多数是竞态/异常路径，没法用一次启动全覆盖，需真实操作验证。
+- 还没修（中文审计里剩下的 Medium，下一位可接着看）：
+  - `PluginsView` 的 `owner.Closed += win.Close()` 闭包随每个关闭窗口累积；`ResizeStates`/`LockedWindows` 不清理；`OnWindowMouseUp` 的 `st.Win.Content is IWindowResizeControl` 类型判断永远 false → 拖边尺寸最后一段可能不保存。
+  - 设置项 `MinimizeToTray` 无消费点（关窗永远隐藏）；`ApplyAutoStart` 只写 exe 不带 `--tray`（开机弹出主窗口，与“后台静默待命”相反）。
+  - 弹幕页「清空」只 `_lines.Clear()` 不清 `_visible`（列表/计数残留）；`DanmakuView.xaml` 绑定不存在的 `LineSpan.ImageWidth/ImageHeight/ItemMinWidth`。
+  - 推流页 `OnEnter` 每次并发 `_ = LoadAreasAsync()/_ = SyncLiveStateAsync()`，`_autoLoaded=true` 后重进还会 `EnsureConnectedAsync` 与首次 AutoInit 抢 Connect（可能短暂误报连接失败）。
+  - `PluginWheelRouter` 只看插件窗口 Z 序，普通窗口遮挡时会滚到被遮住的插件列表。
+
 ### 2026-12-24 00:56 | DeepSeek | commit `b82b91b` | 全仓审计一轮：修 10 个确定的插件/界面/登录状态 bug
 - 已修（`b82b91b`，改 10 个文件）：
   - `PluginsView.OpenPluginWindow`：把 `TryActivateExisting` 放到 `CreateMainView()` 之前。以前窗口已开着再点「打开」会先 new 一份副本，LivePanel 还会 Cleanup 正在显示的旧视图（冷却失效/拖动解绑），新副本又成孤儿。
