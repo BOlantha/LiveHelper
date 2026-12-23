@@ -455,6 +455,23 @@ namespace LiveHelper
             Current.Shutdown();
         }
 
+        /// <summary>设置里取消「关闭窗口最小化到托盘」后，点 X 走真正退出（释放托盘、清 Session）。</summary>
+        public static void ShutdownFromWindowClose()
+        {
+            _exiting = true;
+            try
+            {
+                if (_tray != null)
+                {
+                    _tray.Visible = false;
+                    _tray.Dispose();
+                    _tray = null;
+                }
+            }
+            catch (Exception ex) { Log.Ignore("App.xaml", "忽略的异常", ex); }
+            try { Dispatcher.CurrentDispatcher.BeginInvoke(new Action(() => Current.Shutdown())); } catch { }
+        }
+
         private static void CenterOnScreen(Window win)
         {
             try

@@ -195,7 +195,7 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid Margin="0,0,6,0" MinWidth="{Binding ItemMinWidth}">
+                                                <Grid Margin="0,0,6,0">
                                                     <!--
                                                         普通文字 / 表情图片 / 徽章，三者互斥。
                                                         用「宽高为 0」控制显隐，不用 Visibility ——
@@ -228,8 +228,8 @@
                                                          本来 160x160 的图缩到 24px 就糊成一片，
                                                          认不出是什么表情。尺寸完全交给 ImageWidth/Height。 -->
                                                     <Image Source="{Binding EmoticonCached}"
-                                                           Width="{Binding ImageWidth}"
-                                                           Height="{Binding ImageHeight}"
+                                                           Width="{Binding EmoticonWidth}"
+                                                           Height="{Binding EmoticonHeight}"
                                                            MaxWidth="30"
                                                            MaxHeight="30"
                                                            Stretch="Uniform"

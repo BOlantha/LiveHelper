@@ -543,11 +543,17 @@ namespace LiveHelper.Views
         {
             // 主窗口关闭时，插件窗口也要跟着关掉
             var owner = Window.GetWindow(this);
+            EventHandler ownerClosed = null;
             if (owner != null)
-                owner.Closed += (s, e) => { try { win.Close(); } catch { } };
+            {
+                ownerClosed = (s, e) => { try { win.Close(); } catch { } };
+                owner.Closed += ownerClosed;
+            }
 
             win.Closed += (s, e) =>
             {
+                // 已关闭的插件窗口不能继续挂在 owner.Closed 的委托链上（否则每开一次就泄漏一份窗口/视图）
+                if (owner != null && ownerClosed != null) owner.Closed -= ownerClosed;
                 OpenPluginWindows.Remove(key);
 
                 try
@@ -887,13 +893,18 @@ namespace LiveHelper.Views
                     var hwnd = new System.Windows.Interop.WindowInteropHelper(win).Handle;
                     var state = new ResizeState
                     {
-                        Win = win,
+                            Win = win,
                         Hwnd = hwnd,
                         MinW = win.MinWidth > 0 ? win.MinWidth : 200,
                         MinH = win.MinHeight > 0 ? win.MinHeight : 150
                     };
 
                     lock (ResizeStates) ResizeStates[hwnd] = state;
+                    win.Closed += (s, e) =>
+                    {
+                        lock (ResizeStates) ResizeStates.Remove(hwnd);
+                        lock (LockedWindows) LockedWindows.Remove(hwnd);
+                    };
 
                     // 整个窗口范围监听（用 Preview 保证先于子控件收到）
                     win.PreviewMouseMove += (s2, e2) => OnWindowMouseMove(win, state, e2);
@@ -1050,8 +1061,10 @@ namespace LiveHelper.Views
             // 缩放走 SetWindowPos，不触发 WPF 的 SizeChanged。
             try
             {
-                if (st.Win.Content is System.Windows.FrameworkElement fe &&
-                    fe is LiveHelper.PluginApi.IWindowResizeControl rc)
+                // Win.Content 是外层 Border host，插件视图在 host.Child；
+                // 以前直接判断 st.Win.Content is IWindowResizeControl 永远 false。
+                if (st.Win.Content is System.Windows.Controls.Border host &&
+                    host.Child is LiveHelper.PluginApi.IWindowResizeControl rc)
                 {
                     rc.OnGeometryChanged();
                 }

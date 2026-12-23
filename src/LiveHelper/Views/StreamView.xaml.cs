@@ -73,6 +73,7 @@ namespace LiveHelper.Views
         }
 
         private bool _autoLoaded;
+        private bool _autoInitInProgress;
 
         /// <summary>登出/重新登录时调用：下一次进入推流页重新跑完整的自动初始化。</summary>
         public void ResetAutoInit()
@@ -152,13 +153,14 @@ namespace LiveHelper.Views
             }
             else
             {
-                // 不是第一次进来 → 只确保弹幕连着，断了自动重连
-                _ = EnsureConnectedAsync();
-
-                // 顺带主动校准一次直播状态：
-                // 弹幕 WS 只在「状态变化」时推送，切页签期间的变化可能漏掉，
-                // 不校准的话按钮文字可能和实际不符。
-                _ = SyncLiveStateAsync();
+                // 不是第一次进来 → 只确保弹幕连着、校准状态。
+                // ⚠ 首次 AutoInitAsync 还在跑时别抢 Connect：ConnectAsync 的并发保护
+                //   会直接返回 IsConnected(false)，EnsureConnectedAsync 会短暂误报“连接失败”。
+                if (!_autoInitInProgress)
+                {
+                    _ = EnsureConnectedAsync();
+                    _ = SyncLiveStateAsync();
+                }
             }
         }
 
@@ -276,6 +278,7 @@ namespace LiveHelper.Views
         {
             var mw = MainWindow.Instance;
             if (mw == null) { _autoLoaded = false; return; }
+            _autoInitInProgress = true;
 
             bool completed = false;
             try
@@ -331,6 +334,7 @@ namespace LiveHelper.Views
             }
             finally
             {
+                _autoInitInProgress = false;
                 if (!completed)
                 {
                     // 失败后允许重试：原来 _autoLoaded 已置 true，切回推流页只走

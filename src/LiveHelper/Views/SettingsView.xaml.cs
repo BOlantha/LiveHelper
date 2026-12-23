@@ -184,7 +184,8 @@ namespace LiveHelper.Views
                     @"Software\Microsoft\Windows\CurrentVersion\Run", writable: true);
                 if (key == null) return;
 
-                if (enable) key.SetValue("LiveHelper", $"\"{exe}\"");
+                // 开机自启必须带 --tray：与设置页文案“随 Windows 登录在后台静默待命”一致
+                if (enable) key.SetValue("LiveHelper", $"\"{exe}\" --tray");
                 else key.DeleteValue("LiveHelper", throwOnMissingValue: false);
             }
             catch (Exception ex)

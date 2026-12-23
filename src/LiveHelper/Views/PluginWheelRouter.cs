@@ -62,6 +62,18 @@ namespace LiveHelper.Views
         [DllImport("user32.dll")]
         private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
 
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RECT { public int Left, Top, Right, Bottom; }
+
         private const uint GW_HWNDNEXT = 2;
 
         private static readonly HashSet<Window> Windows = new HashSet<Window>();
@@ -141,7 +153,18 @@ namespace LiveHelper.Views
             var screen = new Point(pt.X, pt.Y);
             for (IntPtr h = GetTopWindow(IntPtr.Zero); h != IntPtr.Zero; h = GetWindow(h, GW_HWNDNEXT))
             {
-                if (!map.TryGetValue(h, out var win)) continue;
+                if (!IsWindowVisible(h)) continue;
+                if (!GetWindowRect(h, out RECT r)) continue;
+                if (pt.X < r.Left || pt.X > r.Right || pt.Y < r.Top || pt.Y > r.Bottom) continue;
+
+                if (!map.TryGetValue(h, out var win))
+                {
+                    // 普通窗口挡在上面：它不是点击穿透窗，滚轮应该归它，不该滚后面的插件。
+                    // WS_EX_TRANSPARENT 的其它窗口直接跳过（它们对鼠标透明）。
+                    int ex = GetWindowLong(h, -20);
+                    if ((ex & 0x20) != 0) continue;
+                    return null;
+                }
 
                 Point p;
                 try

@@ -669,6 +669,8 @@ namespace LiveHelper.Views
         private void Clear_Click(object sender, RoutedEventArgs e)
         {
             _lines.Clear();
+            _visible.Clear();   // 列表实际绑定的是 _visible；只清 _lines 的话旧消息还留在界面上
+            try { DanmakuList.SelectedItems.Clear(); } catch { }
             EmptyHint.Visibility = Visibility.Visible;
             UpdateStats();
         }

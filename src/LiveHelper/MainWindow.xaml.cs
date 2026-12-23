@@ -461,10 +461,18 @@ namespace LiveHelper
             // 现在改成隐藏，下次打开直接 Show 同一个窗口；只有托盘「退出」才真正清理。
             if (!App.IsExiting)
             {
-                e.Cancel = true;
-                try { Hide(); } catch { }
-                Log.Info("UI", "主窗口关闭 → 隐藏到托盘（程序保持运行）");
-                return;
+                bool minimizeToTray = ConfigService?.Current?.MinimizeToTray != false;
+                if (minimizeToTray)
+                {
+                    e.Cancel = true;
+                    try { Hide(); } catch { }
+                    Log.Info("UI", "主窗口关闭 → 隐藏到托盘（程序保持运行）");
+                    return;
+                }
+
+                // 用户取消了「关闭窗口时最小化到托盘」→ 点 X 等于退出：
+                // 让 App 标记退出并释放托盘，随后走下面的 Session.Dispose 清理，窗口关闭后再 Shutdown。
+                App.ShutdownFromWindowClose();
             }
 
             try
