@@ -144,7 +144,15 @@ namespace LiveHelper.Views
         {
             try
             {
-                MainWindow.Instance?.Session.LoadPlugins();
+                var mw = MainWindow.Instance;
+                if (mw == null) return;
+                // 重扫会卸载旧 host 并解绑旧上下文；旧窗口/旧嵌入里还是旧插件实例，
+                // 不关掉的话再点「打开」只会激活已失效的旧视图。先全部清掉。
+                try { mw.ViewDanmaku?.ResetEmbeddedPlugins(); } catch (Exception ex) { Log.Ignore("UI", "重扫前清理嵌入插件", ex); }
+                var wins = new System.Collections.Generic.List<Window>();
+                foreach (var w in OpenPluginWindows.Values) if (w != null) wins.Add(w);
+                foreach (var w in wins) { try { w.Close(); } catch { } }
+                mw.Session.LoadPlugins();
                 RefreshPluginList();
                 Log.Info("UI", "插件已重新扫描");
             }

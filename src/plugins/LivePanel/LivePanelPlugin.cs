@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -23,6 +24,7 @@ namespace LivePanel
         private IPluginContext _ctx;
         private PanelConfig _config;
         private LivePanelView _view;
+        private readonly List<LivePanelView> _views = new List<LivePanelView>();
 
         /// <summary>供视图访问</summary>
         internal IPluginContext Context => _ctx;
@@ -38,7 +40,10 @@ namespace LivePanel
 
         public void OnUnload()
         {
-            try { _view?.Cleanup(); } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
+            foreach (var v in _views.ToArray())
+                try { v.Cleanup(); } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
+            _views.Clear();
+            _view = null;
             _ctx?.Log("直播互动插件已卸载");
         }
 
@@ -63,10 +68,16 @@ namespace LivePanel
             //   用户选的方案完全失效（用户反馈「改配色没反应」）。
             //
             //   新建实例、旧的自己 Detach，状态互不污染。
-            try { _view?.Cleanup(); } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
-
             _view = new LivePanelView(this);
+            _views.Add(_view);
             return _view;
+        }
+
+        internal void ForgetView(LivePanelView view)
+        {
+            _views.Remove(view);
+            if (ReferenceEquals(_view, view))
+                _view = _views.Count > 0 ? _views[_views.Count - 1] : null;
         }
 
         /// <summary>
@@ -74,8 +85,11 @@ namespace LivePanel
         /// </summary>
         internal void RefreshOpenPanel()
         {
-            try { _view?.ApplyConfig(); }
-            catch (Exception ex) { _ctx?.LogError("刷新面板失败: " + ex.Message); }
+            foreach (var v in _views.ToArray())
+            {
+                try { v.ApplyConfig(); }
+                catch (Exception ex) { _ctx?.LogError("刷新面板失败: " + ex.Message); }
+            }
         }
     }
 

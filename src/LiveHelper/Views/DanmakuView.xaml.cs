@@ -1433,6 +1433,13 @@ namespace LiveHelper.Views
 
             Log.Info("UI", "嵌入面板已关闭");
         }
+
+        /// <summary>插件重新扫描前：关掉所有嵌入面板并允许下次进入弹幕页再次自动嵌入。</summary>
+        public void ResetEmbeddedPlugins()
+        {
+            CloseEmbed_Click(null, null);
+            _autoEmbedded = false;
+        }
     }
 
     /// <summary>桥接，避免循环引用</summary>

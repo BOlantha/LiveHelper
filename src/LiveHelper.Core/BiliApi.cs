@@ -284,6 +284,8 @@ namespace LiveHelper.Core
             }
             catch (Exception ex)
             {
+                // 请求期间用户登出/换了账号：异常结果同样作废（否则会把旧快照写回去）
+                if (!string.Equals(authAtStart, _sessdata)) LastVerifyStale = true;
                 LastVerifyError = ex;
                 Log.Error("Login", "校验登录失败", ex);
                 return false;

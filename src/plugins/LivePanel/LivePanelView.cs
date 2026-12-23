@@ -1427,6 +1427,7 @@ namespace LivePanel
             catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
 
             Cleanup();
+            _plugin.ForgetView(this);
         }
 
         // ── 主题 ─────────────────────────────

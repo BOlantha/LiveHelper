@@ -966,6 +966,7 @@ namespace LiveHelper.Views
 
                 if (ok)
                 {
+                    mw.Session.MarkLiveStopped();
                     _isLive = false;
                     _liveStartTime = null;
 

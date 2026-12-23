@@ -96,6 +96,17 @@ namespace LiveHelper.Core
         public bool IsLive { get; private set; }
 
         /// <summary>
+        /// 本地已确认下播（StopAllAsync 成功）时清掉会话级直播状态并通知订阅者。
+        /// 否则下次进入推流页会凭缓存的 IsLive=true 又把看门狗 ExpectLive 置回 true。
+        /// </summary>
+        public void MarkLiveStopped()
+        {
+            if (!IsLive) return;
+            IsLive = false;
+            try { LiveStatusChanged?.Invoke(false); } catch (Exception ex) { Log.Ignore("Session", "广播下播状态", ex); }
+        }
+
+        /// <summary>
         /// 主动查一次直播间的真实开播状态。
         ///
         /// 弹幕 WS 只在状态「变化」时推送，连上时如果已经开播就收不到。
@@ -163,12 +174,15 @@ namespace LiveHelper.Core
             bool ok = await _api.VerifyLoginAsync();
             if (!ok)
             {
-                if (_api.LastVerifyStale) return true;   // 校验期间用户已换了新登录态，别动它
+                // 校验期间用户已登出/换了新账号：别动当前登录态，返回它此刻真实的登录状态
+                if (_api.LastVerifyStale) return _api.IsLoggedIn;
                 if (_api.LastVerifyError != null && login.Uid > 0)
                 {
                     // ⚠ 网络/TLS 异常 ≠ 登录态失效。之前这里直接 return false，
                     //   19:59 一次 SSL 握手失败把用户踢回了扫码登录页。
                     Log.Warn("Session", "登录校验遇到网络异常，先用本地保存的登录态继续运行");
+                    // 再确认一次没有被用户改过登录态，才恢复旧快照
+                    if (!string.Equals(_api.SESSDATA, login.SessData)) return _api.IsLoggedIn;
                     _api.SetAuth(login.SessData, login.BiliJct, login.Uid, login.UserName);
                     StartLoginRecheck();
                     return true;
