@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Windows.Threading;
 using LiveHelper.PluginApi;
 
 namespace Stats
@@ -23,6 +24,7 @@ namespace Stats
 
         private SessionStat _session;
         private readonly object _lock = new();
+        private DispatcherTimer _onlineTimer;
 
         /// <summary>当前这一分钟正在累积的数据</summary>
         private MinuteStat _current;
@@ -59,6 +61,11 @@ namespace Stats
             _ctx.EnterReceived += OnEnter;
             _ctx.RoomConnected += OnRoomConnected;
             _ctx.LiveStateChanged += OnLiveStateChanged;
+
+            // 之前 NoteOnline 全仓没人调用，PeakOnline 永远 0。插件自己定时采样在线人数。
+            _onlineTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+            _onlineTimer.Tick += OnOnlineTick;
+            _onlineTimer.Start();
 
             _ctx.Log($"开播统计已加载（存文件={_config.SaveToFile}）");
         }
@@ -107,6 +114,8 @@ namespace Stats
 
         public void OnUnload()
         {
+            try { if (_onlineTimer != null) { _onlineTimer.Stop(); _onlineTimer.Tick -= OnOnlineTick; } } catch { }
+            _onlineTimer = null;
             try
             {
                 _ctx.DanmakuReceived -= OnDanmaku;
@@ -123,6 +132,17 @@ namespace Stats
         }
 
         // ── 事件 ─────────────────────────────
+
+        private void OnOnlineTick(object sender, EventArgs e)
+        {
+            try
+            {
+                if (_ctx == null || !_config.Enabled) return;
+                if (!_ctx.IsLive && _session == null) return;
+                NoteOnline(_ctx.LastOnlineCount);
+            }
+            catch (Exception ex) { _ctx?.LogIgnore("采样在线人数", ex); }
+        }
 
         private void OnRoomConnected(object sender, long roomId)
         {

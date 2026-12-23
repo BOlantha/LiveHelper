@@ -1407,6 +1407,14 @@ namespace LiveHelper.Views
             {
                 Log.Info("UI", $"收到直播状态变化: {(isLive ? "开播" : "下播")}");
 
+                // 弹幕页可能正在看别人的房间：它的 live=false 不代表「我家直播下播了」。
+                // 本机正在直播时，只接受来自自家房间的状态事件，别把自家看门狗停掉/解锁。
+                if (_isLive && _roomId > 0 && mw.Session.ConnectedRoomId != _roomId)
+                {
+                    Log.Info("UI", $"忽略非本房间({mw.Session.ConnectedRoomId})的直播状态事件（本房间 {_roomId}）");
+                    return;
+                }
+
                 // 按钮上的文字跟着「直播间真实状态」走，
                 // 这样即使是在另一台电脑开的播，这边也能看到「直播中」。
                 UpdateLiveLabelText();
