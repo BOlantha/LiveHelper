@@ -34,12 +34,12 @@
 ## 最新状态
 
 - 仓库：`C:\Users\Administrator\Desktop\sdk\LiveHelper`　分支 `main`
-- 当前 HEAD：`516d287`（2026-12-23 +0800；下一次更新后以 `git log --oneline -3` 为准），工作区干净
+- 当前 HEAD：`c735167`（2026-12-24 00:34 +0800；下一次更新后以 `git log --oneline -3` 为准），工作区干净
 - 主程序版本：`0.1.2`（已发布 release，GitHub/Gitee tag `v0.1.2`）
 - 当前插件版本：Viewers `0.2.1`；LivePanel `0.2.0`；DanmakuTts `0.2.0`；AutoReply `0.1.0`；Stats `0.1.0`
-- **未发布**：`0022f06`、`29d316d`、`509ddfc`、`93ef34e`、`d9c98ab`、`516d287` 在 0.1.2 之后、还没 bump 版本号/打包
+- **未发布**：`0022f06`、`29d316d`、`509ddfc`、`93ef34e`、`d9c98ab`、`516d287`、`c735167` 在 0.1.2 之后、还没 bump 版本号/打包
 - 部署目录：`C:\Users\Administrator\Desktop\LiveHelper\LiveHelper.exe`；日志 `%LOCALAPPDATA%\LiveHelper\logs\YYYY-MM-DD.log`
-- 最近一次确认（2026-12-23 凌晨）：没有运行 LiveHelper 进程
+- 最近一次确认（2026-12-24 00:33）：LiveHelper 正在运行（PID 21856，本机部署含 c735167）
 - 构建必须用本地 SDK：`C:\Users\Administrator\Desktop\sdk\_setup\dotnet100\dotnet.exe`（8.0.100）；用 `C:\Users\Administrator\Desktop\sdk\build.bat`，**构建前必须停掉 LiveHelper**。系统自带 dotnet 10 不可用。
 - 本机 `git` 位于 WSL（`Ubuntu-24.04`，`git 2.43.0`），Windows 侧无 `git.exe`；命令格式：`wsl -d Ubuntu-24.04 -e git -C /mnt/c/Users/Administrator/Desktop/sdk/LiveHelper ...`。
 - 全屏游戏时不创建主窗口（只驻留托盘）；`--show` 可强制显示。
@@ -55,6 +55,27 @@
 ---
 
 ## 变更记录（最新在最上面）
+
+### 2026-12-24 00:34 | DeepSeek | commit `c735167` | 修“掉登录”和扫码登录后获取东西慢（SSL 被误判 + 扫码没写回 UID）
+- 现象：12-23 19:59 启动时登录恢复把用户踢回扫码页；20:00:08 扫码成功后，直到 20:00:50 退出都没有“自动初始化完成”，弹幕反复连上又断（20:00:27~20:00:49 每 2~3 秒一次 `WebSocket 已连接` → `remote party closed ... without completing the close handshake`）。用户说“掉登录，然后第二次进程序登进去获取东西特别慢”。
+- 根因（不是 Gemini 的 UI 改动；他的 diff 没动登录/网络代码）：
+  1. `BiliApi.VerifyLoginAsync` 把**所有异常**（HTTP/SSL/超时）都 catch 成 `false`；`LiveSession.TryRestoreLoginAsync` 拿到 false 一律当作“本地登录态已失效”。19:59:21.925→19:59:27.173 日志 `校验登录失败 | HttpRequestException: The SSL connection could not be established` 紧接 `本地登录态已失效` / `登录恢复: False`。同一分钟 B 站其它接口、百度 TTS、弹幕 WS 也 SSL 失败/连不上（19:59:32 登录失败、获取分区 SSL、获取房间信息 SSL）；而且 20:00:56 重启后同一份 cookie `登录有效: Par4mix`，说明凭据根本没失效，是当时网络异常。
+  2. **老 bug（从初始提交就在）**：`LoginView.CompleteLogin → LiveSession.ApplyLogin` 只 `_api.SetAuth(sess, biliJct)`，没有把扫码返回的 UID 写回 `BiliApi._uid`。`IsLoggedIn` 要求 `_sessdata 非空 && _uid > 0`，所以扫码后 `IsLoggedIn` 还是 false → `StreamView.OnEnter` 不进首次 `AutoInitAsync` 分支（`!_autoLoaded && IsLoggedIn`），弹幕以 uid=0 匿名连、`LiveWriter.CanWrite=false`（发送不能用）；要退出重启走 `TryRestoreLoginAsync` 校验后才会好。用户说的“获取东西特别慢”就是这个。
+  3. 次要：`StreamService.GetAreasAsync` 异常时返回空列表；`StreamView` 只在 `_areas == null` 时重拉（失败后是空 list，不是 null），所以一次网络异常后分区列表永远停在 0 个，要重启才恢复。
+- 改了什么：
+  - `BiliApi.cs`：新增 `LastVerifyError`（Exception，null = 服务器明确返回未登录）；`SetAuth` 增加可选 `uid`/`userName` 并同步写回 `_uid`/`_userName`；`VerifyLoginAsync` 开始时清空、catch 时记录异常。
+  - `LiveSession.cs`：`TryRestoreLoginAsync` 先把本地保存的 `login.Uid/UserName` 一起 SetAuth；Verify 返回 false 时——如果 `LastVerifyError != null && login.Uid > 0`，认为是网络异常，写日志“登录校验遇到网络异常，先用本地保存的登录态继续运行”，并保持本地登录态 `return true`（不弹扫码）；只有服务器明确返回未登录/失效（无异常）才 `_api.SetAuth("","")` 并 return false。`ApplyLogin` 增加 `long uid = 0` 参数，`_api.SetAuth(sess, jct, uid, userName)`，并把 LoginView 调用改成传 `r.Uid`。
+  - `StreamView.xaml.cs`：`_areas == null || _areas.Count == 0` 都触发 `LoadAreasAsync()`（`OnEnter` 和 `AutoInitAsync` 两处）。
+- 涉及文件：`src/LiveHelper.Core/BiliApi.cs`、`src/LiveHelper.Core/LiveSession.cs`、`src/LiveHelper/Views/LoginView.xaml.cs`、`src/LiveHelper/Views/StreamView.xaml.cs`
+- 验证：
+  - `build.bat` Release 成功（Done.）。
+  - 正常启动：00:32:01.483 Application 启动 → 00:32:02.517 `登录有效` / 02.523 `登录恢复: True` → 00:32:03.084 分区列表 463 → 00:32:03.697 自动初始化完成（2.2s）。
+  - **网络异常模拟**：启动前设 `HTTPS_PROXY=http://127.0.0.1:9`（不存在的代理）→ 00:32:31.298 `校验登录失败 | 由于目标计算机积极拒绝 127.0.0.1:9` → 00:32:31.299 `登录校验遇到网络异常，先用本地保存的登录态继续运行` + `登录恢复: True` + 5 个插件已加载；没有再出现“本地登录态已失效/登录恢复 False”。随后正常重启（清掉临时 env）00:33:02 `登录有效` True，分区 463，自动初始化完成。
+  - **ApplyLogin 修复的离线检查**（`_tmp/apicheck` 临时 console，引用 LiveHelper.Core）：`before ApplyLogin: IsLoggedIn=False Uid=0` → `ApplyLogin(..., "Par4mix", 296855210)` → `after ApplyLogin: IsLoggedIn=True Uid=296855210`；cookie.dat 前后 hash 一致、config 已还原（备份 `%TEMP%\lh_cfg_before_apicheck.json` / `lh_cookie_before_apicheck.dat`）。
+- 遗留/给下一位：
+  - **真实扫码登录后的完整流程我还没让用户手测**（没法替用户扫码）；但离线 check 证明 `ApplyLogin` 现在把 uid 写出了，逻辑上 `IsLoggedIn=True` 后 `OnEnter` 会走首次 AutoInit。
+  - SSL 错误是外部网络造成的（同一秒多个域名都有 SSL 失败，现在网络测试正常）。若再次大面积 SSL，看是否开了加速器/代理。
+  - 当前 app 仍在运行（PID 21856）；部署版本是 c735167。
 
 ### 2026-12-23 02:35 | Gemini | commit `516d287` | 动画系统优化与轻量微交互补齐（90~180ms CubicEase）
 - 改了什么：
