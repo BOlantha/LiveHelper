@@ -56,6 +56,15 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 02:28 | DeepSeek | commits `7296ed1` + `7f48657` | 发布准备：版本 0.2.0，修打包脚本，补内置插件同步与 TTS 依赖
+- 版本：主程序 `0.1.2 → 0.2.0`（UI 重做 + 托盘后台 + 审计/性能修复都属于大版本）；插件同步补丁位：`Viewers 0.2.1→0.2.2`、`LivePanel 0.2.0→0.2.1`、`DanmakuTts 0.2.0→0.2.1`、`AutoReply 0.1.0→0.1.1`、`Stats 0.1.0→0.1.1`，csproj 的 Version/AssemblyVersion/FileVersion、plugin.json、插件类 `Version` 三处均已同步；`RULES.md` / `TODO.md` 当前版本已更新。
+- `tools/publish.bat` 重写为 ASCII（避免中文 Windows cmd 解析 UTF-8 报 `do was unexpected`）、`cd /d "%~dp0.."` 回仓库根、版本解析 delim 加空格（原来拿到 `Version` 字面量）、只清 `dist\stage` 保留旧安装包、补 copy 主输出 `*.md`（DISCLAIMER）、7z 不存在时用 PowerShell `Compress-Archive` 生成便携 zip。
+- 重要发布 bug（启动 stage exe 验证时发现）：程序从 `%LOCALAPPDATA%\LiveHelper\plugins` 加载，但安装包只放 `{app}\plugins`，新装无内置插件、升级一直加载旧插件（实测启动日志还是 0.1.0/0.2.0 旧版本）。`AppPaths.EnsureCreated()` 新增 `SyncBundledPlugins()`：启动时把 `AppContext.BaseDirectory\plugins\<内置名>` 的 `*.dll` + `plugin.json` 复制到用户插件目录，保留 `config.json`/sessions；内置名固定 5 个。`publish.bat` 同时把 `System.Speech.dll` 复制进 `stage\plugins\DanmakuTts`（原先只随主 bin，插件 ALC 看不到）。
+- 最终产物（`7f48657` 构建）：
+  - `dist\LiveHelper-0.2.0-setup.exe` 58.0 MB，SHA256 `5F1D4B42BE1971D44B85A55976C6828B1B131A3830FE86FAD7424F8B727ECEF9`
+  - `dist\LiveHelper-0.2.0-portable.zip` 0.8 MB，29 entries，SHA256 `D360B1C8A058FFE615A886BF8926845E2555748DE6A310A1E671D358DC605CE7`
+  - `stage\LiveHelper.dll` FileVersion=0.2.0.0，ProductVersion=0.2.0+7f48657…；5 个插件 dll FileVersion 与 plugin.json 一致；TTS System.Speech.dll、DISCLAIMER.md 均在 stage/zip。
+- 验证：启动 `dist\stage\LiveHelper.exe --show`（02:24:34）日志：登录恢复 True，`已加载: 关键词提醒 v0.1.1 / 弹幕朗读 v0.2.1 / 直播互动 v0.2.1 / 开播统计 v0.1.1 / 在线观众 v0.2.2`，插件 5 个，分区 463，自动初始化完成，无 ERROR；`%LOCALAPPDATA%\LiveHelper\plugins` 的 plugin.json 与 TTS System.Speech.dll 已同步为新版本。未执行 GitHub/Gitee 发布（等用户明天发）。
 ### 2026-12-24 01:54 | DeepSeek | commit `39c7b27` | 性能优化：观众榜刷新节流 + 去克隆 + 房间状态查询合并
 - `ViewersView.RefreshAsync`：之前每次弹幕触发的 _debounce(1.2s) 都可能调一次在线榜 API；新增 `_lastFetchUtc`，非 force 的刷新间隔至少 `max(3000ms, RefreshSeconds*1000-2000ms)`（默认 8s），定时 Tick/退出全屏/force 不受影响。活跃聊天时在线榜 API 频率从约 1.2s/次 降到 ≥8s/次。去掉每次刷新为每个 Viewer 重新 new OnlineViewerInfo 的整表克隆（ApplyRank 只读）。
 - `StreamView.SyncLiveStateAsync`：快速来回切页签时每次 OnEnter 都发一次 room_info；新增 5 秒内只校准一次（`_lastLiveSyncUtc`），之后每 10s 的 _statusTimer 继续刷新。

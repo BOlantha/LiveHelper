@@ -1,7 +1,7 @@
 # LiveHelper 待办（历史记录，实时状态请看 `AI协作日志.md`）
 
-> **2026-12-23 状态同步**：本文件保留 2026-12-05 ~ 12-08 的历史待办与设计调研；部分旧项已解决：
-> - 主程序已发布至 `0.1.2`（`Viewers` `0.2.1`、`LivePanel` `0.2.0`、`DanmakuTts` `0.2.0`、`AutoReply` `0.1.0`、`Stats` `0.1.0`）。
+> **2026-12-24 状态同步**：本文件保留 2026-12-05 ~ 12-08 的历史待办与设计调研；部分旧项已解决：
+> - 主程序已打包待发布 `0.2.0`（`Viewers` `0.2.2`、`LivePanel` `0.2.1`、`DanmakuTts` `0.2.1`、`AutoReply` `0.1.1`、`Stats` `0.1.1`）；上次已发布的是 `0.1.2`。产物在 `dist\LiveHelper-0.2.0-setup.exe` 与 `dist\LiveHelper-0.2.0-portable.zip`。
 > - `App.StartFocusGuard` 已彻底停用（见 `App.xaml.cs`）；`MainWindow` 焦点诊断日志默认关闭（需配置 `DiagnoseFocus: true` 才会输出）。
 > - 锁定后关闭/设置按钮 `IsHitTestVisible=false`（不灰）、缩放边锁定时穿透（`ebed59f`）、不透明度 Slider、`ApplyConfig()` 刷新、`Styles.xaml` 排版尺寸与 `PanelAppearance` 统一均已落地。
 > - 实时协作状态、近期修复与当前待办以 [AI协作日志.md](AI协作日志.md) 为准。
