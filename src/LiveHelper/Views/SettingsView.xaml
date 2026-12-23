@@ -65,6 +65,17 @@
 
                         <Grid Margin="0,0,0,14">
                             <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="启动时直接最小化到托盘" FontSize="13.5"/>
+                                <TextBlock Text="启动后只驻留托盘，不弹出主窗口" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <CheckBox x:Name="StartInTrayBox" Style="{StaticResource ToggleSwitch}"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,14"/>
+
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="全屏时暂停在线观众刷新" FontSize="13.5"/>
                                 <TextBlock Text="打游戏时减少后台请求与开销" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
                             </StackPanel>
@@ -172,4 +183,3 @@
         </Border>
     </Grid>
 </UserControl>
-

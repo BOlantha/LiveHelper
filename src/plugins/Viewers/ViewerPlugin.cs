@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -23,6 +24,7 @@ namespace Viewers
         private IPluginContext _ctx;
         private ViewerConfig _config;
         private ViewersView _view;
+        private readonly List<ViewersView> _views = new List<ViewersView>();
 
         internal IPluginContext Context => _ctx;
         internal ViewerConfig Config => _config;
@@ -37,7 +39,10 @@ namespace Viewers
 
         public void OnUnload()
         {
-            try { _view?.Stop(); } catch { }
+            foreach (var v in _views.ToArray())
+                try { v.Detach(); } catch { }
+            _views.Clear();
+            _view = null;
             _ctx?.Log("在线观众插件已卸载");
         }
 
@@ -69,8 +74,16 @@ namespace Viewers
             // （可能同时存在多个实例：独立窗口一个、弹幕页嵌入一个，
             //   这里只记最新的那个，配置刷新也主要影响它。）
             var view = new ViewersView(this);
+            _views.Add(view);
             _view = view;
             return view;
+        }
+
+        internal void ForgetView(ViewersView view)
+        {
+            _views.Remove(view);
+            if (ReferenceEquals(_view, view))
+                _view = _views.Count > 0 ? _views[_views.Count - 1] : null;
         }
 
         internal void SaveConfig()
@@ -87,13 +100,13 @@ namespace Viewers
         /// </summary>
         internal void RefreshOpenPanel()
         {
-            try
+            foreach (var v in _views.ToArray())
             {
-                _view?.ApplyConfig();
-            }
-            catch (Exception ex)
-            {
-                _ctx?.LogError("刷新面板失败: " + ex.Message);
+                try { v.ApplyConfig(); }
+                catch (Exception ex)
+                {
+                    _ctx?.LogError("刷新面板失败: " + ex.Message);
+                }
             }
         }
 

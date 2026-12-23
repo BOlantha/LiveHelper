@@ -53,6 +53,7 @@ namespace LiveHelper.Views
 
             AutoStartBox.IsChecked = c.AutoStart;
             MinimizeToTrayBox.IsChecked = c.MinimizeToTray;
+            StartInTrayBox.IsChecked = c.StartInTray;
             PauseOnFullscreenBox.IsChecked = c.PauseViewersOnFullscreen;
             MaxLinesBox.Text = c.MaxDanmakuLines.ToString();
             LogKeepBox.Text = c.LogKeepDays.ToString();
@@ -123,6 +124,7 @@ namespace LiveHelper.Views
 
             c.AutoStart = AutoStartBox.IsChecked == true;
             c.MinimizeToTray = MinimizeToTrayBox.IsChecked == true;
+            c.StartInTray = StartInTrayBox.IsChecked == true;
             c.PauseViewersOnFullscreen = PauseOnFullscreenBox.IsChecked == true;
 
             if (int.TryParse(MaxLinesBox.Text, out int max) && max > 100)

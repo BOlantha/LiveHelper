@@ -372,9 +372,19 @@ public sealed class ViewerRow : INotifyPropertyChanged
 
     private void LoadAvatar(string url)
     {
-        if (AvatarCache.TryGetValue(url, out var value))
+        ImageSource cached = null;
+        lock (AvatarCache)
         {
-            Avatar = value;
+            AvatarCache.TryGetValue(url, out cached);
+        }
+        if (cached != null)
+        {
+            // 缓存命中也要回 UI 线程赋值：RequestFaceByUid 会在 Task.Run 里调这里
+            Dispatcher d0 = _dispatcher;
+            if (d0 != null && !d0.CheckAccess())
+                d0.BeginInvoke(new Action(() => Avatar = cached));
+            else
+                Avatar = cached;
             return;
         }
         ViewerRow self = this;
@@ -471,8 +481,10 @@ public sealed class ViewerRow : INotifyPropertyChanged
                 string text = await _faceResolver(self.Uid);
                 if (!string.IsNullOrEmpty(text))
                 {
-                    self._faceUrl = text;
-                    self.LoadAvatar(text);
+                    Dispatcher d = self._dispatcher;
+                    Action apply = () => { self._faceUrl = text; self.LoadAvatar(text); };
+                    if (d != null) d.BeginInvoke(apply);
+                    else apply();
                 }
             }
             catch

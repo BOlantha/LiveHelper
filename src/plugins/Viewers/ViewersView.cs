@@ -1668,6 +1668,7 @@ private sealed class DragState
         //   会通过 OnSomeoneActive 重新启动 _debounce → 关闭的窗口继续刷在线榜。
         //   Detach() 里会 Stop() 并退订全部事件、_subscribed=false。
         Detach();
+        _plugin.ForgetView(this);
     }
 
     private FrameworkElementFactory BuildOutlinedText(string bindingPath, double size, Brush fill, Thickness? margin)
