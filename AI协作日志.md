@@ -56,6 +56,11 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 01:42 | DeepSeek | commit `2e11fff` | 修在线峰值采样 + 隔离别人房间 live 事件
+- `StatsPlugin` 新增 5s 一次 `DispatcherTimer` 调 `NoteOnline(_ctx.LastOnlineCount)`（只在直播中或有当前场次时），OnUnload 停表退订；PeakOnline 不再是 0。
+- `StreamView` 的 LiveStatusChanged 处理器：当本机正在直播且 `Session.ConnectedRoomId != _roomId` 时忽略状态事件（弹幕页看别人房间不再停自家看门狗）。
+- 还没修：--tray 后台不初始化（需拆 MainWindow.OnLoaded）；AutoInit 旧代次在 FillOwnRoom/FetchStreamKey/Connect 内部先副作用后检查（需把代次/CT 传入 helper）。
+
 ### 2026-12-24 01:39 | DeepSeek | commit `86697d5` | 修掉 13 条高危里的 9 条
 - Core：`MainWindow` 的 LiveBlocked 先 `Watchdog.ExpectLive=false; Stop()`；`GoLiveService.EmergencyStopStreamAsync` 纳入 `_streamGate`；`StopAllAsync` 返回 `(Ok, ObsStopped, Message)`，停 OBS 后再查 active，`ObsConnected=false`/未停成功会如实提示“已下播但 OBS 未确认停止”（StreamView 按新三元组显示，只有 B站下播成功才清本地 live 状态）；`VerifyLoginAsync` `/nav code!=0`（-352/-412/-509 等）写入 `LastVerifyError` 当“暂不确定”，不再当未登录；`ConnectAsync` 加 `_connectGeneration`，Disconnect/Logout 自增，await 后与 StartAsync 后检查旧代次/丢弃新建连接，ConnectionChanged 回调也按代次过滤；开播 LIVE 事件复位 `_blockNotified`。
 - UI/插件：`DanmakuView.CloseEmbed` 先 `OnWindowClosed`（_embedded 仍 true 跳过保存）再 `SetEmbeddedMode(false)`；Viewers `SetEmbeddedMode(true)` 不再把 `_pinned=false` 写回 Config.PinToTop（删掉整个改配置的块）；Viewers/LivePanel OnWindowClosed 的 AutoOpen 置 false 加 `! _embedded` 条件；`StreamView.ResetAutoInit` 清 RoomIdBox/AddressBox/CodeBox/TitleBox/Cover、_roomId、_selectedArea/_pendingAreaId、并 `MarkLiveStopped()`；`OpenFaceAuth` 探测直接成功分支补齐 `_isLive=true`/按钮/锁定/看门狗；`AutoReplyPlugin.TryReply` 改 `async void` 并 `await SendDanmakuAsync`，>40 字截断，失败日志并清 `_lastSend`。
