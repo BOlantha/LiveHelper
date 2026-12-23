@@ -56,6 +56,16 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 01:39 | DeepSeek | commit `86697d5` | 修掉 13 条高危里的 9 条
+- Core：`MainWindow` 的 LiveBlocked 先 `Watchdog.ExpectLive=false; Stop()`；`GoLiveService.EmergencyStopStreamAsync` 纳入 `_streamGate`；`StopAllAsync` 返回 `(Ok, ObsStopped, Message)`，停 OBS 后再查 active，`ObsConnected=false`/未停成功会如实提示“已下播但 OBS 未确认停止”（StreamView 按新三元组显示，只有 B站下播成功才清本地 live 状态）；`VerifyLoginAsync` `/nav code!=0`（-352/-412/-509 等）写入 `LastVerifyError` 当“暂不确定”，不再当未登录；`ConnectAsync` 加 `_connectGeneration`，Disconnect/Logout 自增，await 后与 StartAsync 后检查旧代次/丢弃新建连接，ConnectionChanged 回调也按代次过滤；开播 LIVE 事件复位 `_blockNotified`。
+- UI/插件：`DanmakuView.CloseEmbed` 先 `OnWindowClosed`（_embedded 仍 true 跳过保存）再 `SetEmbeddedMode(false)`；Viewers `SetEmbeddedMode(true)` 不再把 `_pinned=false` 写回 Config.PinToTop（删掉整个改配置的块）；Viewers/LivePanel OnWindowClosed 的 AutoOpen 置 false 加 `! _embedded` 条件；`StreamView.ResetAutoInit` 清 RoomIdBox/AddressBox/CodeBox/TitleBox/Cover、_roomId、_selectedArea/_pendingAreaId、并 `MarkLiveStopped()`；`OpenFaceAuth` 探测直接成功分支补齐 `_isLive=true`/按钮/锁定/看门狗；`AutoReplyPlugin.TryReply` 改 `async void` 并 `await SendDanmakuAsync`，>40 字截断，失败日志并清 `_lastSend`。
+- 验证：Release build Done；01:39:18 分区 463 / 自动初始化完成，PID 28836。大部分为异常/竞态路径未真机演练。
+- **仍没修（这 13 条里的 4 条）**：
+  1. `--tray`/StartInTray 启动只创建托盘，不创建 MainWindow → LiveSession/登录/弹幕/插件/看门狗都不启动（需把后台会话初始化从 MainWindow.OnLoaded 拆出来）。
+  2. AutoInit 的旧代次任务在 helper 内部先写 UI/Config/取码/Connect，调用方之后才检查 gen（已在 caller 之间加校验和 Reset 清 UI，但 `FillOwnRoomAsync`/`FetchStreamKeyAsync`/`ConnectAsync` 内部的副作用还没传代次/CT，仍可能旧账号写回）。
+  3. 弹幕页看别人房间会把共享 `Session.Config.RoomId`/`Session.IsLive` 改掉 → 自家直播的 StreamView 收到 LiveStatusChanged(false) 停自己看门狗；需房间级状态或只处理自己房间的事件。
+  4. `StatsPlugin.NoteOnline` 无调用 → PeakOnline 恒 0；需在直播场次期间定时采样 `_ctx.LastOnlineCount`（并在 OnUnload 停）。
+
 ### 2026-12-24 01:33 | DeepSeek | commit `fb42e3b` | 三路复审发现 15 条高危；先修了点击崩+关键词旧内容
 - `fb42e3b`：LivePanel/AutoReply/Viewers 的 `PreviewMouseLeftButtonDown` 里 `InScrollBar` 对 `Run`（非 Visual）调 `VisualTreeHelper.GetParent` 会抛异常弹全局错误框 → 包 try/catch；`AutoReplyPanelView` `VirtualizationMode.Recycling → Standard`（Inlines 只在 Loaded 写一次，回收容器会复显上条内容）。
 - **本轮复审发现但还没修的高危**（详见本轮对话/下一位请读；优先处理）：
