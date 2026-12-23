@@ -268,8 +268,9 @@ namespace LiveHelper.Views
         private async Task AutoInitAsync()
         {
             var mw = MainWindow.Instance;
-            if (mw == null) return;
+            if (mw == null) { _autoLoaded = false; return; }
 
+            bool completed = false;
             try
             {
                 SetStatus("正在初始化直播间…");
@@ -284,6 +285,7 @@ namespace LiveHelper.Views
                 if (string.IsNullOrEmpty(room))
                 {
                     SetStatus("未找到你的直播间，请手动填写房间号", true);
+                    _autoLoaded = false;
                     return;
                 }
 
@@ -312,12 +314,49 @@ namespace LiveHelper.Views
 
                 SetStatus($"已就绪：{info.Title}", false);
                 Log.Info("UI", $"自动初始化完成: 房间={realRoom} 标题={info.Title}");
+                completed = true;
+                _autoInitRetries = 0;
             }
             catch (Exception ex)
             {
                 Log.Error("UI", "自动初始化失败", ex);
                 SetStatus("初始化失败: " + ex.Message, true);
             }
+            finally
+            {
+                if (!completed)
+                {
+                    // 失败后允许重试：原来 _autoLoaded 已置 true，切回推流页只走
+                    // EnsureConnected，不会重新初始化；网络恢复也得重启，像卡死一样。
+                    _autoLoaded = false;
+                    if (_autoInitRetries < 2)
+                    {
+                        _autoInitRetries++;
+                        _ = ScheduleAutoInitRetryAsync();
+                    }
+                }
+            }
+        }
+
+        private bool _autoInitRetryScheduled;
+        private int _autoInitRetries;
+
+        /// <summary>自动初始化失败（常见于网络抖动）后隔几秒自动重试，最多两次。</summary>
+        private async Task ScheduleAutoInitRetryAsync()
+        {
+            if (_autoInitRetryScheduled) return;
+            _autoInitRetryScheduled = true;
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(4));
+                var mw = MainWindow.Instance;
+                if (!_autoLoaded && mw?.Session?.IsLoggedIn == true)
+                {
+                    _autoLoaded = true;
+                    _ = AutoInitAsync();
+                }
+            }
+            finally { _autoInitRetryScheduled = false; }
         }
 
         /// <summary>把接口拿到的信息填进界面</summary>

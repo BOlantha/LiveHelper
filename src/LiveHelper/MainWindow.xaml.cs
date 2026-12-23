@@ -17,6 +17,7 @@ namespace LiveHelper
         private readonly Action<bool, string> _connectionHandler;
         private readonly Action<bool> _liveStatusHandler;
         private readonly Action<bool> _obsStatusHandler;
+        private readonly Action _loginExpiredHandler;
         private bool _initialized;
 
         public MainWindow()
@@ -141,6 +142,12 @@ namespace LiveHelper
             _obsStatusHandler = obsOk => Dispatcher.BeginInvoke(new Action(() => UpdateObsPill(obsOk)));
             if (Session.GoLive != null)
                 Session.GoLive.ObsConnectionChanged += _obsStatusHandler;
+
+            _loginExpiredHandler = () => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try { OnLoginLost(); } catch (Exception ex) { Log.Ignore("App", "登录失效后切回登录页", ex); }
+            }));
+            Session.LoginExpired += _loginExpiredHandler;
 
             UpdateRoomPill(false, null);
             UpdateObsPill(Session.GoLive?.ObsConnected == true);
@@ -456,6 +463,7 @@ namespace LiveHelper
                 Session.LiveStatusChanged -= _liveStatusHandler;
                 if (Session.GoLive != null)
                     Session.GoLive.ObsConnectionChanged -= _obsStatusHandler;
+                Session.LoginExpired -= _loginExpiredHandler;
                 ConfigService.Save();
                 DisconnectAll();
                 Session.Dispose();

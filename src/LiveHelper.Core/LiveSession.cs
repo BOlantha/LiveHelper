@@ -66,6 +66,8 @@ namespace LiveHelper.Core
         /// <summary>直播间被封禁或切断（推流已失去意义）</summary>
         public event Action<LiveAlertParser.BlockInfo> LiveBlocked;
         public event Action<bool, string> ConnectionChanged;
+        /// <summary>后台复验确认登录态真的失效（不是网络异常）时触发；UI 应回到登录页。</summary>
+        public event Action LoginExpired;
 
         /// <summary>成功连上直播间（参数为真实房间号），断开重连也会触发</summary>
         public event Action<long> RoomConnected;
@@ -164,6 +166,7 @@ namespace LiveHelper.Core
                     //   19:59 一次 SSL 握手失败把用户踢回了扫码登录页。
                     Log.Warn("Session", "登录校验遇到网络异常，先用本地保存的登录态继续运行");
                     _api.SetAuth(login.SessData, login.BiliJct, login.Uid, login.UserName);
+                    StartLoginRecheck();
                     return true;
                 }
 
@@ -176,6 +179,54 @@ namespace LiveHelper.Core
             _config.Current.LastUserName = _api.UserName;
             _config.Save();
             return true;
+        }
+
+        private int _loginRechecking;
+
+        /// <summary>
+        /// 网络异常时先用本地登录态启动了，过一会儿在后台复验：
+        ///  - 网络恢复了且登录有效 → 补记用户名即可；
+        ///  - 服务器明确说已失效 → 清掉内存登录态并通知 UI 回登录页；
+        ///  - 仍是网络异常 → 继续用本地登录态（不误踢）。
+        /// </summary>
+        private void StartLoginRecheck()
+        {
+            if (Interlocked.Exchange(ref _loginRechecking, 1) == 1) return;
+            _ = RecheckLoginAfterNetworkErrorAsync();
+        }
+
+        private async Task RecheckLoginAfterNetworkErrorAsync()
+        {
+            try
+            {
+                int[] delays = { 5, 10, 20 };
+                foreach (int seconds in delays)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(seconds));
+                    if (!_api.IsLoggedIn) return;     // 用户已退出 / 切了账号
+
+                    bool ok = await _api.VerifyLoginAsync();
+                    if (ok)
+                    {
+                        _config.Current.LastUserName = _api.UserName;
+                        _config.Save();
+                        Log.Info("Session", "后台复验：登录态有效");
+                        return;
+                    }
+
+                    if (_api.LastVerifyError == null)
+                    {
+                        // 服务器明确返回未登录：这次是真的失效了
+                        _api.SetAuth("", "");
+                        Log.Warn("Session", "后台复验确认登录态已失效，切回登录页");
+                        try { LoginExpired?.Invoke(); } catch { }
+                        return;
+                    }
+                }
+                Log.Warn("Session", "后台复验仍遇网络异常，继续使用本地登录态");
+            }
+            catch (Exception ex) { Log.Ignore("Session", "后台复验登录态异常", ex); }
+            finally { Interlocked.Exchange(ref _loginRechecking, 0); }
         }
 
         public void ApplyLogin(string sessData, string biliJct, string userName = "", long uid = 0)
