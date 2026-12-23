@@ -74,12 +74,17 @@ namespace LiveHelper.Views
 
         private bool _autoLoaded;
         private bool _autoInitInProgress;
+        private int _autoInitGeneration;
+        private int _liveStateGeneration;
 
         /// <summary>登出/重新登录时调用：下一次进入推流页重新跑完整的自动初始化。</summary>
         public void ResetAutoInit()
         {
+            _autoInitGeneration++;
             _autoLoaded = false;
             _autoInitRetries = 0;
+            _autoInitInProgress = false;
+            _autoInitRetryScheduled = false;
         }
 
         public void OnEnter()
@@ -172,6 +177,7 @@ namespace LiveHelper.Views
         /// </summary>
         private async Task SyncLiveStateAsync()
         {
+            int gen = _liveStateGeneration;
             try
             {
                 var mw = MainWindow.Instance;
@@ -190,6 +196,7 @@ namespace LiveHelper.Views
 
                 // 用 room（已含兜底值），不能传 _roomId —— 首次进入时它还是 0
                 await mw.Session.RefreshLiveStatusAsync(room);
+                if (gen != _liveStateGeneration) return;   // 请求期间用户已点下播：旧结果丢弃
 
                 bool realLive = mw.Session.IsLive;
 
@@ -278,6 +285,7 @@ namespace LiveHelper.Views
         {
             var mw = MainWindow.Instance;
             if (mw == null) { _autoLoaded = false; return; }
+            int gen = _autoInitGeneration;
             _autoInitInProgress = true;
 
             bool completed = false;
@@ -289,6 +297,7 @@ namespace LiveHelper.Views
                 if (string.IsNullOrWhiteSpace(RoomIdBox.Text) || _roomId <= 0)
                 {
                     await FillOwnRoomAsync();
+                    if (gen != _autoInitGeneration) return;
                 }
 
                 string room = RoomIdBox.Text?.Trim();
@@ -303,24 +312,29 @@ namespace LiveHelper.Views
                 if (_areas == null || _areas.Count == 0)
                 {
                     await LoadAreasAsync();
+                    if (gen != _autoInitGeneration) return;
                 }
 
                 // 3) 查真实房间号 + 拉信息
                 var (realRoom, _) = await mw.Session.Api.GetRealRoomAsync(room);
+                if (gen != _autoInitGeneration) return;
                 _roomId = realRoom;
 
                 var info = await mw.Session.Api.GetRoomInfoAsync(realRoom);
+                if (gen != _autoInitGeneration) return;
                 ApplyRoomInfo(info);
 
                 // 4) 建立弹幕连接（后台）
                 if (!mw.Session.IsConnected)
                 {
                     bool ok = await mw.Session.ConnectAsync(room);
+                    if (gen != _autoInitGeneration) return;
                     if (ok) mw.Session.StartViewerPolling(realRoom);
                 }
 
                 // 5) 自动获取推流码
                 await FetchStreamKeyAsync();
+                if (gen != _autoInitGeneration) return;
 
                 SetStatus($"已就绪：{info.Title}", false);
                 Log.Info("UI", $"自动初始化完成: 房间={realRoom} 标题={info.Title}");
@@ -329,21 +343,25 @@ namespace LiveHelper.Views
             }
             catch (Exception ex)
             {
+                if (gen != _autoInitGeneration) return;   // 已登出/换账号：旧任务失败别改新状态
                 Log.Error("UI", "自动初始化失败", ex);
                 SetStatus("初始化失败: " + ex.Message, true);
             }
             finally
             {
-                _autoInitInProgress = false;
-                if (!completed)
+                if (gen == _autoInitGeneration)
                 {
-                    // 失败后允许重试：原来 _autoLoaded 已置 true，切回推流页只走
-                    // EnsureConnected，不会重新初始化；网络恢复也得重启，像卡死一样。
-                    _autoLoaded = false;
-                    if (_autoInitRetries < 2)
+                    _autoInitInProgress = false;
+                    if (!completed)
                     {
-                        _autoInitRetries++;
-                        _ = ScheduleAutoInitRetryAsync();
+                        // 失败后允许重试：原来 _autoLoaded 已置 true，切回推流页只走
+                        // EnsureConnected，不会重新初始化；网络恢复也得重启，像卡死一样。
+                        _autoLoaded = false;
+                        if (_autoInitRetries < 2)
+                        {
+                            _autoInitRetries++;
+                            _ = ScheduleAutoInitRetryAsync();
+                        }
                     }
                 }
             }
@@ -356,10 +374,12 @@ namespace LiveHelper.Views
         private async Task ScheduleAutoInitRetryAsync()
         {
             if (_autoInitRetryScheduled) return;
+            int gen = _autoInitGeneration;
             _autoInitRetryScheduled = true;
             try
             {
                 await Task.Delay(TimeSpan.FromSeconds(4));
+                if (gen != _autoInitGeneration) return;
                 var mw = MainWindow.Instance;
                 if (!_autoLoaded && mw?.Session?.IsLoggedIn == true)
                 {
@@ -367,7 +387,7 @@ namespace LiveHelper.Views
                     _ = AutoInitAsync();
                 }
             }
-            finally { _autoInitRetryScheduled = false; }
+            finally { if (gen == _autoInitGeneration) _autoInitRetryScheduled = false; }
         }
 
         /// <summary>把接口拿到的信息填进界面</summary>
@@ -966,6 +986,7 @@ namespace LiveHelper.Views
 
                 if (ok)
                 {
+                    _liveStateGeneration++;
                     mw.Session.MarkLiveStopped();
                     _isLive = false;
                     _liveStartTime = null;

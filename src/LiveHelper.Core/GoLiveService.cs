@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace LiveHelper.Core
@@ -32,6 +33,7 @@ namespace LiveHelper.Core
     {
         private readonly StreamService _stream;
         private ObsWebSocket _obs;
+        private readonly SemaphoreSlim _streamGate = new SemaphoreSlim(1, 1);
 
         /// <summary>用户手动断开过（这种情况下不再自动重连）</summary>
         private bool _userDisconnected;
@@ -354,14 +356,21 @@ namespace LiveHelper.Core
         /// <summary>停止推流并下播</summary>
         public async Task<(bool Ok, string Message)> StopAllAsync(long roomId)
         {
-            if (ObsConnected)
+            // 与 RestartStreamAsync 共用同一把门：如果看门狗正在自动重推，
+            // 下播必须等它彻底退出后再执行，不能在它后面被 StartStream 重新推起来。
+            await _streamGate.WaitAsync();
+            try
             {
-                try { await _obs.StopStreamAsync(); }
-                catch (Exception ex) { Log.Warn("GoLive", "停止 OBS 推流失败: " + ex.Message); }
-            }
+                if (ObsConnected)
+                {
+                    try { await _obs.StopStreamAsync(); }
+                    catch (Exception ex) { Log.Warn("GoLive", "停止 OBS 推流失败: " + ex.Message); }
+                }
 
-            var (ok, msg) = await _stream.StopLiveAsync(roomId);
-            return (ok, msg);
+                var (ok, msg) = await _stream.StopLiveAsync(roomId);
+                return (ok, msg);
+            }
+            finally { _streamGate.Release(); }
         }
 
         /// <summary>
@@ -468,27 +477,39 @@ namespace LiveHelper.Core
         }
 
         /// <summary>重新开始推流（断线恢复用）</summary>
-        public async Task RestartStreamAsync()
+        public async Task RestartStreamAsync(CancellationToken ct = default)
         {
-            if (!await EnsureObsAsync())
-                throw new InvalidOperationException("OBS 未连接");
-
-            var (active, _) = await _obs.GetStreamStatusAsync();
-            if (active)
+            await _streamGate.WaitAsync(ct);
+            try
             {
-                await _obs.StopStreamAsync();
+                ct.ThrowIfCancellationRequested();
+                if (!await EnsureObsAsync())
+                    throw new InvalidOperationException("OBS 未连接");
+                ct.ThrowIfCancellationRequested();
 
-                // 等真的停下来，再继续
-                for (int i = 0; i < 10; i++)
+                var (active, _) = await _obs.GetStreamStatusAsync();
+                ct.ThrowIfCancellationRequested();
+                if (active)
                 {
-                    await Task.Delay(400);
-                    var (still, _) = await _obs.GetStreamStatusAsync();
-                    if (!still) break;
-                }
-            }
+                    await _obs.StopStreamAsync();
+                    ct.ThrowIfCancellationRequested();
 
-            await _obs.StartStreamAsync();
-            Log.Info("GoLive", "已重新开始推流");
+                    // 等真的停下来，再继续
+                    for (int i = 0; i < 10; i++)
+                    {
+                        await Task.Delay(400, ct);
+                        ct.ThrowIfCancellationRequested();
+                        var (still, _) = await _obs.GetStreamStatusAsync();
+                        if (!still) break;
+                    }
+                }
+
+                // 真正开始推之前最后确认没被取消（用户点了下播）
+                ct.ThrowIfCancellationRequested();
+                await _obs.StartStreamAsync();
+                Log.Info("GoLive", "已重新开始推流");
+            }
+            finally { _streamGate.Release(); }
         }
     }
 }

@@ -240,10 +240,14 @@ namespace LiveHelper.Core
             {
                 ct.ThrowIfCancellationRequested();
                 if (!ExpectLive) return;
-                await _goLive.RestartStreamAsync();
+                await _goLive.RestartStreamAsync(ct);
                 if (ct.IsCancellationRequested || !ExpectLive) return;
                 AutoReconnected?.Invoke("推流已自动恢复");
                 _reconnectCount = 0;     // 成功了就重置计数
+            }
+            catch (OperationCanceledException)
+            {
+                return;   // 用户下播/看门狗停止：不算重连失败
             }
             catch (System.Net.WebSockets.WebSocketException)
             {

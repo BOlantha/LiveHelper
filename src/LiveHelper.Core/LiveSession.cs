@@ -94,6 +94,7 @@ namespace LiveHelper.Core
         /// 弹幕页顶栏那个状态条就是读这个。
         /// </summary>
         public bool IsLive { get; private set; }
+        private int _liveStateGeneration;
 
         /// <summary>
         /// 本地已确认下播（StopAllAsync 成功）时清掉会话级直播状态并通知订阅者。
@@ -101,6 +102,7 @@ namespace LiveHelper.Core
         /// </summary>
         public void MarkLiveStopped()
         {
+            _liveStateGeneration++;   // 让在途 RefreshLiveStatusAsync 的旧 live=true 响应作废
             if (!IsLive) return;
             IsLive = false;
             try { LiveStatusChanged?.Invoke(false); } catch (Exception ex) { Log.Ignore("Session", "广播下播状态", ex); }
@@ -118,10 +120,12 @@ namespace LiveHelper.Core
 
             try
             {
+                int gen = _liveStateGeneration;
                 var info = await _api.GetRoomInfoAsync(roomId);
                 // ⚠ 请求失败时 GetRoomInfoAsync 返回的对象 LiveStatus 也是默认 0；
                 //   必须看 Success，否则会把“查询失败”当“未开播”，误停直播状态/看门狗。
                 if (info == null || !info.Success) return;
+                if (gen != _liveStateGeneration) return;   // 期间本地已下播：旧响应不能把状态改回直播中
 
                 bool live = info.IsLive;
 
