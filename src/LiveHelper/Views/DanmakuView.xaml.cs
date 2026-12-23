@@ -255,6 +255,7 @@ namespace LiveHelper.Views
             {
                 var plugins = mw.Session?.Plugins?.Plugins;
                 if (plugins == null) return;
+                bool embedded = false;
 
                 foreach (var p in plugins)
                 {
@@ -271,10 +272,13 @@ namespace LiveHelper.Views
                     if (!isViewers) continue;
 
                     EmbedPluginQuiet(p);
+                    embedded = true;
                     break;
                 }
 
-                _autoEmbedded = true;
+                // 插件可能还没加载完（例如登录校验还没回来）；这时不要提前标记“已嵌入过”，
+                // 否则插件之后加载完再进弹幕页也不会自动嵌入。只有真的嵌入成功才置 true。
+                if (embedded) _autoEmbedded = true;
             }
             catch (Exception ex)
             {

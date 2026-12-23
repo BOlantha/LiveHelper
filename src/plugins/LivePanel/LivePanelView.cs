@@ -43,8 +43,27 @@ namespace LivePanel
             if (_bottomBar != null)
                 _bottomBar.Visibility = embedded ? Visibility.Collapsed : Visibility.Visible;
 
-            // 嵌入时去掉自己的窗口外观（主程序提供底板）
-            ApplyBackgroundOpacity();
+            // 嵌入了要跟随主程序主题，独立窗口要按用户选择的配色 —— 模式变了必须重算！
+            // 以前只 ApplyBackgroundOpacity，_pal 还是构造时（未嵌入）的配色；
+            // 主程序浅色 + 插件深色方案时会出现白字浮在浅色底上。
+            try
+            {
+                _pal = ChoosePalette();
+                ApplyBackgroundOpacity();
+                RebuildColors();
+                if (_list != null) _list.ItemTemplate = BuildLineTemplate();
+                if (_frame != null)
+                {
+                    if (embedded) _frame.Effect = null;
+                    else _frame.Effect = new System.Windows.Media.Effects.DropShadowEffect
+                    {
+                        Color = Colors.Black, BlurRadius = 12, ShadowDepth = 0,
+                        Opacity = _pal.IsDark ? 0.45 : 0.22,
+                        RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance
+                    };
+                }
+            }
+            catch (Exception ex) { _ctx?.LogIgnore("切换嵌入模式外观", ex); }
 
             _ctx?.Log(embedded
                 ? "直播互动：进入嵌入模式（隐藏标题栏和发送框）"

@@ -55,6 +55,21 @@ namespace LiveHelper.Views
                 ResetCrop();
                 Redraw();
             };
+            Stage.SizeChanged += (s, e) =>
+            {
+                if (_source == null || _imageRect.IsEmpty || _imageRect.Width <= 0) return;
+                var old = _imageRect;
+                var next = ComputeImageRect();
+                if (next.IsEmpty) return;
+                // 保持选框在图片内的相对位置/比例，窗口缩放后不会错位
+                _crop = new Rect(
+                    next.X + (_crop.X - old.X) / old.Width * next.Width,
+                    next.Y + (_crop.Y - old.Y) / old.Height * next.Height,
+                    _crop.Width / old.Width * next.Width,
+                    _crop.Height / old.Height * next.Height);
+                _imageRect = next;
+                Redraw();
+            };
         }
 
         // ── 加载 ──────────────────────────────

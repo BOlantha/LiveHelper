@@ -1446,7 +1446,11 @@ namespace LiveHelper.Views
                 /// <summary>开始轮询直播状态（每 15 秒）</summary>
         private void StartStatusPolling()
         {
-            if (_statusTimer != null) return;
+            if (_statusTimer != null)
+            {
+                if (!_statusTimer.IsEnabled) _statusTimer.Start();
+                return;
+            }
 
             _statusTimer = new System.Windows.Threading.DispatcherTimer
             {
@@ -1466,6 +1470,12 @@ namespace LiveHelper.Views
                 catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
             };
             _statusTimer.Start();
+        }
+
+        /// <summary>离开推流页：停掉 10 秒一次的直播状态轮询（回来 OnEnter 会重新启动）。</summary>
+        public void OnLeave()
+        {
+            try { _statusTimer?.Stop(); } catch { }
         }
 
 

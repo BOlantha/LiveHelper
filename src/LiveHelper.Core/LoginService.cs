@@ -37,8 +37,19 @@ namespace LiveHelper.Core
     /// </summary>
     public sealed class LoginService
     {
+        // 多个 LoginService 实例共用同一个 HttpClient，避免每次 new 留下未释放的 handler/socket
+        private static readonly HttpClient SharedHttp = CreateSharedHttp();
         private readonly HttpClient _http;
         private readonly string _cookieFile;
+
+        private static HttpClient CreateSharedHttp()
+        {
+            var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            http.DefaultRequestHeaders.Add("User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+            http.DefaultRequestHeaders.Add("Referer", "https://www.bilibili.com/");
+            return http;
+        }
 
         // 轮询状态码
         private const int CodeSuccess = 0;
@@ -48,11 +59,7 @@ namespace LiveHelper.Core
 
         public LoginService(string cookieFile = null)
         {
-            // 默认 100 秒太长，网络抖动时会卡住界面很久
-            _http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            _http.DefaultRequestHeaders.Add("User-Agent",
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
-            _http.DefaultRequestHeaders.Add("Referer", "https://www.bilibili.com/");
+            _http = SharedHttp;
             _cookieFile = cookieFile ?? AppPaths.CookieFile;
         }
 

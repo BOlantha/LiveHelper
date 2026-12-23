@@ -274,6 +274,11 @@ namespace LiveHelper
                 try { ViewDanmaku.OnLeave(); }
                 catch (Exception ex) { Log.Ignore("UI", "离开弹幕页", ex); }
             }
+            if (tag != "stream")
+            {
+                try { ViewStream.OnLeave(); }
+                catch (Exception ex) { Log.Ignore("UI", "离开推流页", ex); }
+            }
 
             // 页面切换动画：淡入 + 从下方轻推上来（8px / 150ms）
             // 只作用于刚显示的那个页面，别的页已经 Collapsed 了
