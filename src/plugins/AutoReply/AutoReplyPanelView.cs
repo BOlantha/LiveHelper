@@ -121,7 +121,8 @@ namespace AutoReply
                 FontSize = 12
             };
             VirtualizingPanel.SetIsVirtualizing(_list, true);
-            VirtualizingPanel.SetVirtualizationMode(_list, VirtualizationMode.Recycling);
+            // 行内 Run 是命令式写入的，容器回收复用不会重建 Inlines → 会显示上一条内容
+            VirtualizingPanel.SetVirtualizationMode(_list, VirtualizationMode.Standard);
             VirtualizingPanel.SetScrollUnit(_list, ScrollUnit.Pixel);
             ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
             ScrollViewer.SetVerticalScrollBarVisibility(_list, ScrollBarVisibility.Auto);
@@ -131,8 +132,12 @@ namespace AutoReply
             _list.Focusable = false;
             _list.PreviewMouseLeftButtonDown += (s, e) =>
             {
-                if (e.OriginalSource is DependencyObject d && InScrollBar(d))
-                    return;
+                try
+                {
+                    if (e.OriginalSource is DependencyObject d && InScrollBar(d))
+                        return;
+                }
+                catch { /* Run 不是 Visual，防全局异常 */ }
                 e.Handled = true;
             };
             _list.ItemContainerStyle = PanelAppearance.CreatePlainListBoxItemStyle();

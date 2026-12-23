@@ -379,9 +379,13 @@ private sealed class DragState
         // 不能简单设 IsHitTestVisible=false —— 那样滚轮事件也收不到，列表演示就滚不动了。
         _list.PreviewMouseLeftButtonDown += (s, e) =>
         {
-            if (e.OriginalSource is DependencyObject d &&
-                FindAncestor<System.Windows.Controls.Primitives.ScrollBar>(d) != null)
-                return;   // 滚动条仍然可以拖
+            try
+            {
+                if (e.OriginalSource is DependencyObject d &&
+                    FindAncestor<System.Windows.Controls.Primitives.ScrollBar>(d) != null)
+                    return;   // 滚动条仍然可以拖
+            }
+            catch { /* Run 不是 Visual，防全局异常 */ }
             e.Handled = true;   // 其余区域吞掉，不选中、不高亮
         };
         _list.ItemContainerStyle = PanelAppearance.CreatePlainListBoxItemStyle();

@@ -430,8 +430,12 @@ namespace LivePanel
 
             _list.PreviewMouseLeftButtonDown += (s, e) =>
             {
-                if (e.OriginalSource is DependencyObject d && InScrollBar(d))
-                    return;   // 滚动条仍然可以拖
+                try
+                {
+                    if (e.OriginalSource is DependencyObject d && InScrollBar(d))
+                        return;   // 滚动条仍然可以拖
+                }
+                catch { /* OriginalSource 可能是 Run（非 Visual），不能让它爆到全局异常 */ }
                 e.Handled = true;   // 其余区域不选中、不高亮
             };
 
