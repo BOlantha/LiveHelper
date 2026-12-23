@@ -73,6 +73,51 @@ namespace LiveHelper.Core
                     "程序启动时会自动扫描加载。\r\n",
                     System.Text.Encoding.UTF8);
             }
+
+            SyncBundledPlugins();
+        }
+
+        /// <summary>随安装包发布的内置插件名（与发布目录 plugins\&lt;Name&gt; 对应）</summary>
+        private static readonly string[] BuiltInPluginNames =
+        {
+            "Viewers", "LivePanel", "DanmakuTts", "AutoReply", "Stats"
+        };
+
+        /// <summary>
+        /// 把程序目录 plugins\&lt;内置名&gt; 的 DLL 和 plugin.json 同步到用户插件目录。
+        ///
+        /// ⚠ 程序实际从 %LOCALAPPDATA%\LiveHelper\plugins 加载，而安装包只把
+        ///   stage\plugins 放到安装目录 —— 不在这里同步的话：
+        ///     · 新装用户根本没有内置插件；
+        ///     · 升级用户一直加载旧版插件的 DLL/plugin.json。
+        ///   只覆盖 .dll 和 plugin.json，config.json 与 sessions 等用户数据原样保留。
+        /// </summary>
+        private static void SyncBundledPlugins()
+        {
+            try
+            {
+                string bundledRoot = Path.Combine(AppContext.BaseDirectory, "plugins");
+                if (!Directory.Exists(bundledRoot)) return;
+
+                foreach (string name in BuiltInPluginNames)
+                {
+                    string src = Path.Combine(bundledRoot, name);
+                    if (!Directory.Exists(src)) continue;
+
+                    string dst = Path.Combine(PluginsDir, name);
+                    Directory.CreateDirectory(dst);
+                    foreach (string file in Directory.GetFiles(src))
+                    {
+                        string fn = Path.GetFileName(file);
+                        if (!fn.Equals("plugin.json", StringComparison.OrdinalIgnoreCase) &&
+                            !fn.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        try { File.Copy(file, Path.Combine(dst, fn), true); }
+                        catch (Exception ex) { Log.Warn("App", $"同步内置插件 {name}/{fn} 失败: {ex.Message}"); }
+                    }
+                }
+            }
+            catch (Exception ex) { Log.Warn("App", "同步内置插件失败: " + ex.Message); }
         }
 
         /// <summary>某个插件自己的数据目录</summary>

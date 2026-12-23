@@ -79,6 +79,8 @@ for %%P in (Viewers LivePanel DanmakuTts AutoReply Stats) do (
 if exist "src\plugins\readme.txt" (
     xcopy "src\plugins\readme.txt" "%STAGE%\plugins\" /Y /Q >nul 2>&1
 )
+REM DanmakuTts loads System.Speech from its own plugin folder (not the app dir)
+if exist "%MAINBIN%\System.Speech.dll" if exist "%STAGE%\plugins\DanmakuTts" xcopy "%MAINBIN%\System.Speech.dll" "%STAGE%\plugins\DanmakuTts\" /Y /Q >nul 2>&1
 
 echo [4/5] Copy docs...
 if exist README.md xcopy README.md "%STAGE%\" /Y /Q >nul 2>&1
