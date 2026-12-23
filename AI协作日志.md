@@ -56,6 +56,18 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 01:22 | DeepSeek | commit `2492c17` | 复审（audit-followup）修复 4 项
+- `LivePanelPlugin`：跟 Viewers 一样改为 `_views` 列表；`CreatePanel()` 不再 `_view?.Cleanup()`（嵌入新建会 Cleanup 正在显示的独立窗口）；`RefreshOpenPanel` 广播所有存活视图；`OnUnload` 清理全部；`LivePanelView.OnWindowClosed` 调 `ForgetView(this)`。
+- `Rescan_Click`：`LoadPlugins` 前调用 `ViewDanmaku.ResetEmbeddedPlugins()`（关嵌入并 `_autoEmbedded=false`）并遍历 `OpenPluginWindows.Values` 关闭所有旧窗口，避免重扫后旧窗口还激活（旧 context 已 Detach）。
+- `BiliApi.VerifyLoginAsync` catch 里也检查 `authAtStart != _sessdata` 设 `LastVerifyStale=true`；`TryRestoreLoginAsync` stale 时返回 `_api.IsLoggedIn`（真实当前状态，不再误返回 true），异常兜底 SetAuth 前再确认 SESSDATA 没被换。
+- `LiveSession.MarkLiveStopped()`：下播成功时清 `IsLive=false` 并通知 LiveStatusChanged(false)；`StreamView` 下播成功后调用，避免 `OnEnter` 凭缓存 IsLive=true 再武装看门狗。
+- 验证：Release build Done；01:22:47 分区 463 / 自动初始化完成，PID 30392。其余复审发现仍待处理，见下。
+- **仍待处理的复审高危**：
+  1. 下播成功到 WS 回 LIVE=0 之间/旧 `SyncLiveStateAsync` 请求在途，仍可能用旧的 live=true 响应重新改 `_isLive`/`ExpectLive`；需要 live generation 或本地 stop 时间戳：await 回来的 Sync 结果若 generation 变了就丢弃，OnEnter 不要只凭缓存 Session.IsLive 起看门狗（目前只补了 MarkLiveStopped 处理本地已清的情况）。
+  2. `StreamWatchdog.TryReconnectAsync` 进入 `RestartStreamAsync` 后取消不了（Restart 不接受 ct、内部 StartStreamAsync 无最后检查）；StopAllAsync 完成后旧 restart 仍可能把 OBS 推起来。需要给 restart 传 ct + 共享 semaphore/generation 串行化 stop/restart。
+  3. `StreamView.ResetAutoInit` 仅重置标志，没有 generation/取消在途 AutoInit；快速登出→再登录时可能并行两套自动初始化/旧任务回填旧账号数据、finally 把新任务的 _autoLoaded 置 false。需要 init generation/CTS。
+  4. 接下来需要真实手测：重扫时窗口/嵌入清理、直播互动独立+嵌入、下播期间快速切页、扫码等待中取消/后台复验并发。
+
 ### 2026-12-24 01:14 | DeepSeek | commit `02317ea` | 清完剩余低危项（观众多实例广播/头像并发/滚动条点轨/StartInTray）
 - `ViewerPlugin`：改为 `_views` 列表记录全部 ViewersView；`RefreshOpenPanel` 广播 ApplyConfig 到所有视图；`OnUnload` Detach 全部；`ViewersView.OnWindowClosed` 调 `ForgetView(this)`，不再只保留“最新那个”。
 - `ViewerRow`：`AvatarCache.TryGetValue` 放进 lock；`LoadAvatar` 缓存命中时若不在 UI 线程用 `_dispatcher.BeginInvoke` 赋 `Avatar`；`RequestFaceByUid` 拿到 URL 后通过 dispatcher 回 UI 线程再改 `_faceUrl`/`LoadAvatar`。
