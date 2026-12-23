@@ -74,6 +74,13 @@ namespace LiveHelper.Views
 
         private bool _autoLoaded;
 
+        /// <summary>登出/重新登录时调用：下一次进入推流页重新跑完整的自动初始化。</summary>
+        public void ResetAutoInit()
+        {
+            _autoLoaded = false;
+            _autoInitRetries = 0;
+        }
+
         public void OnEnter()
         {
             var mw = MainWindow.Instance;
@@ -841,7 +848,10 @@ namespace LiveHelper.Views
             try
             {
                 SetStatus("正在开播…");
-                LiveStateBtn.Content = "开播中…";
+                // ⚠ 只改文字，不能覆盖 Content —— Content 是包含 ObsDot + LiveStateText
+                //   的 StackPanel；覆盖成字符串后 LiveStateText 脱离可视树，之后
+                //   SetLiveButtonState 再改 LiveStateText 也不会显示，按钮永远停在开播中。
+                if (LiveStateText != null) LiveStateText.Text = "开播中…";
 
                 var res = await mw.Session.GoLive.GoLiveAsync(
                     _roomId, areaId, TitleBox.Text?.Trim(), autoPush: true);

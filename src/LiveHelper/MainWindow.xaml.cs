@@ -384,6 +384,11 @@ namespace LiveHelper
         {
             UpdateTabStates(true);
 
+            // 换了/重新登录了账号：允许重新走一遍首次自动初始化。
+            // 否则上一次登录已经把 _autoLoaded 置 true，登出再扫码回来时只跑
+            // EnsureConnected 不会拉标题/分区/推流码。
+            ViewStream.ResetAutoInit();
+
             // 登录后自动把自己的直播间号填上 —— 用户不用去翻
             _ = AutoFillOwnRoomAsync();
 
@@ -429,7 +434,12 @@ namespace LiveHelper
         public void OnLoginLost()
         {
             UpdateTabStates(false);
+            ViewStream.ResetAutoInit();
             DisconnectAll();
+            // 后台复验发现登录失效时，LoginView 还停在“已登录”那套界面上；
+            // 必须切回扫码区并清掉旧二维码，否则 OnEnter 看到 QrImage.Source 非空
+            // 也不会重新生成二维码。
+            ViewLogin.ShowLoggedOut();
             SwitchTab("login");
         }
 

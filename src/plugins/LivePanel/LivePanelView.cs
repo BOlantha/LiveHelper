@@ -823,13 +823,18 @@ namespace LivePanel
         // ── 订阅消息 ──────────────────────────
 
         private bool _subscribed;
+        private EventHandler<DanmakuMessage> _onDanmaku;
+        private EventHandler<GiftMessage> _onGift;
+        private EventHandler<GuardMessage> _onGuard;
+        private EventHandler<SuperChatMessage> _onSuperChat;
+        private EventHandler<EnterMessage> _onEnter;
 
         private void Subscribe()
         {
             if (_subscribed) return;
             _subscribed = true;
 
-            _ctx.DanmakuReceived += (s, m) => Ui(() =>
+            _onDanmaku = (s, m) => Ui(() =>
             {
                 Add(new PanelLine
                 {
@@ -840,8 +845,9 @@ namespace LivePanel
                     Emoticons = m.Emoticons
                 });
             });
+            _ctx.DanmakuReceived += _onDanmaku;
 
-            _ctx.GiftReceived += (s, m) => Ui(() =>
+            _onGift = (s, m) => Ui(() =>
             {
                 if (!_plugin.Config.ShowGift) return;
                 Add(new PanelLine
@@ -852,8 +858,9 @@ namespace LivePanel
                     Text = $"送出 {m.GiftName} ×{m.Count}"
                 });
             });
+            _ctx.GiftReceived += _onGift;
 
-            _ctx.GuardReceived += (s, m) => Ui(() =>
+            _onGuard = (s, m) => Ui(() =>
             {
                 if (!_plugin.Config.ShowGuard) return;
                 Add(new PanelLine
@@ -864,8 +871,9 @@ namespace LivePanel
                     Text = $"开通 {m.GuardName}"
                 });
             });
+            _ctx.GuardReceived += _onGuard;
 
-            _ctx.SuperChatReceived += (s, m) => Ui(() =>
+            _onSuperChat = (s, m) => Ui(() =>
             {
                 if (!_plugin.Config.ShowSuperChat) return;
                 Add(new PanelLine
@@ -876,8 +884,9 @@ namespace LivePanel
                     Text = $"[¥{m.Price}] {m.Text}"
                 });
             });
+            _ctx.SuperChatReceived += _onSuperChat;
 
-            _ctx.EnterReceived += (s, m) => Ui(() =>
+            _onEnter = (s, m) => Ui(() =>
             {
                 if (!_plugin.Config.ShowEnter) return;
                 Add(new PanelLine
@@ -888,6 +897,7 @@ namespace LivePanel
                     Text = "进入直播间"
                 });
             });
+            _ctx.EnterReceived += _onEnter;
         }
 
         private void Ui(Action a)
@@ -1332,6 +1342,22 @@ namespace LivePanel
 
         public void Cleanup()
         {
+            // ⚠ 窗口关闭必须退订！只停自己计时器不够：PluginContext 还拿着这个视图的
+            //   5 个事件委托，关闭后每条弹幕仍会进 Add/_lines/滚动，开几次就叠加几份。
+            if (_subscribed)
+            {
+                try
+                {
+                    if (_onDanmaku != null) _ctx.DanmakuReceived -= _onDanmaku;
+                    if (_onGift != null) _ctx.GiftReceived -= _onGift;
+                    if (_onGuard != null) _ctx.GuardReceived -= _onGuard;
+                    if (_onSuperChat != null) _ctx.SuperChatReceived -= _onSuperChat;
+                    if (_onEnter != null) _ctx.EnterReceived -= _onEnter;
+                }
+                catch (Exception ex) { _ctx?.LogIgnore("退订直播互动事件", ex); }
+                _subscribed = false;
+            }
+            try { _hintTimer?.Stop(); } catch { }
             try { _cooldownTimer?.Dispose(); } catch { }
             _cooldownTimer = null;
             try { _scrollTimer?.Stop(); } catch { }

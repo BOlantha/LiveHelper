@@ -63,6 +63,19 @@ namespace DanmakuTts
 
         public void OnUnload()
         {
+            // 插件卸载必须退订全部事件，否则 PluginContext 还拿着 OnDanmaku 等委托，
+            // 卸载后照样往已清空的队列加内容。
+            try
+            {
+                _ctx.DanmakuReceived -= OnDanmaku;
+                _ctx.GiftReceived -= OnGift;
+                _ctx.GuardReceived -= OnGuard;
+                _ctx.SuperChatReceived -= OnSuperChat;
+                _ctx.EnterReceived -= OnEnter;
+                _ctx.RoomConnected -= OnRoomConnected;
+            }
+            catch (Exception ex) { _ctx?.LogIgnore("退订弹幕朗读事件", ex); }
+
             try { _worker?.Dispose(); } catch { }
 
             lock (_lock) _queue.Clear();

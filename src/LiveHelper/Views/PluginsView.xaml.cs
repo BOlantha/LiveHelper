@@ -358,6 +358,14 @@ namespace LiveHelper.Views
 
             try
             {
+                string key = KeyOf(plugin);
+
+                // ⚠ 先判重再 CreateMainView！
+                //   以前是反过来：窗口已经开着时再点「打开」/嵌入，会先 new 一个副本来
+                //   LivePanelPlugin.CreatePanel() 里还会 Cleanup 正在显示的那个旧实例
+                //   （冷却计时器被 dispose、拖动被解绑、订阅丢失），然后新副本又没人用。
+                if (TryActivateExisting(key, plugin.DisplayName)) return;
+
                 object view = plugin.Instance.CreateMainView();
                 Log.Info("UI", $"  CreateMainView 返回: {(view == null ? "null" : view.GetType().Name)}");
 
@@ -366,11 +374,6 @@ namespace LiveHelper.Views
                     MessageBox.Show("该插件没有主界面", plugin.DisplayName ?? "插件");
                     return;
                 }
-
-                string key = KeyOf(plugin);
-
-                // 已经开着就激活，不重复创建
-                if (TryActivateExisting(key, plugin.DisplayName)) return;
 
                 DetachFromParent(view as System.Windows.FrameworkElement);
 

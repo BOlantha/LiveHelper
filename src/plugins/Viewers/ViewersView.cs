@@ -506,7 +506,6 @@ private sealed class DragState
                 await RefreshAsync();
             }
         };
-        _timer.Start();
     }
 
     private FrameworkElement BuildTitleBar()
@@ -1665,7 +1664,10 @@ private sealed class DragState
         catch
         {
         }
-        Stop();
+        // ⚠ 不能只 Stop 定时器：_subscribed 还保持 true，之后任意弹幕事件
+        //   会通过 OnSomeoneActive 重新启动 _debounce → 关闭的窗口继续刷在线榜。
+        //   Detach() 里会 Stop() 并退订全部事件、_subscribed=false。
+        Detach();
     }
 
     private FrameworkElementFactory BuildOutlinedText(string bindingPath, double size, Brush fill, Thickness? margin)

@@ -114,6 +114,7 @@ namespace Stats
                 _ctx.SuperChatReceived -= OnSuperChat;
                 _ctx.EnterReceived -= OnEnter;
                 _ctx.RoomConnected -= OnRoomConnected;
+                _ctx.LiveStateChanged -= OnLiveStateChanged;
             }
             catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
 

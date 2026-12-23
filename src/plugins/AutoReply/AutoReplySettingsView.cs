@@ -140,12 +140,12 @@ namespace AutoReply
 
             for (int i = 0; i < _plugin.Config.Rules.Count; i++)
             {
-                var editor = new RuleEditor(_plugin.Config.Rules[i], _pal, i,
+                var rule = _plugin.Config.Rules[i];
+                var editor = new RuleEditor(rule, _pal, i,
                     () =>
                     {
-                        // 删除
-                        if (i < _plugin.Config.Rules.Count)
-                            _plugin.Config.Rules.RemoveAt(i);
+                        // 删除当前这一条：不要捕获循环变量 i（循环结束后 i==Count，永远删不掉）
+                        _plugin.Config.Rules.Remove(rule);
                         ReloadRules();
                     });
                 _editors.Add(editor);

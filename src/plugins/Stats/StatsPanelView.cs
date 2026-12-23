@@ -254,7 +254,8 @@ namespace Stats
         public void OnWindowClosed()
         {
             try { _timer.Stop(); } catch { }
-            try { _plugin.EndSession(); } catch { }
+            // ⚠ 关闭统计窗口只是关 UI，不是下播！真正结束场次只交给
+            //   LiveStateChanged(false) / 设置页「结束本场」/ OnUnload。
         }
 
         public void SetEmbeddedMode(bool embedded)

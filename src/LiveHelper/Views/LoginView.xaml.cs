@@ -215,13 +215,25 @@ namespace LiveHelper.Views
                 return;
 
             mw.Session.Logout();
+            ShowLoggedOut();
+            mw.OnLoginLost();
+            StartLogin();
+        }
+
+        /// <summary>
+        /// 把界面切回扫码区（清掉已登录界面和旧二维码）。
+        /// 手动退出登录 / 后台复验确认登录失效时都会调用。
+        /// </summary>
+        public void ShowLoggedOut()
+        {
+            try { _cts?.Cancel(); } catch { }
             if (QrCard != null) QrCard.Visibility = Visibility.Visible;
             QrContainer.Visibility = Visibility.Visible;
             StatusText.Visibility = Visibility.Visible;
+            QrOverlay.Visibility = Visibility.Visible;
+            RefreshButton.Visibility = Visibility.Collapsed;
             LoggedInPanel.Visibility = Visibility.Collapsed;
             QrImage.Source = null;
-            mw.OnLoginLost();
-            StartLogin();
         }
 
         /// <summary>把 URL 生成二维码位图（不依赖外部库，用 B 站自己的接口不方便，这里用简易占位）</summary>
