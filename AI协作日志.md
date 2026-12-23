@@ -56,6 +56,14 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 01:25 | DeepSeek | commit `a2119d9` | 处理复审剩余三条竞态：AutoInit 代次、直播状态代次、看门狗 restart/下播串行
+- `StreamView.AutoInitAsync`：捕获 `_autoInitGeneration`，每次 await 后校验；旧代次任务直接退出，finally / catch 不再写 `_autoInitInProgress/_autoLoaded`、不再排重试；`ResetAutoInit` 自增代次并清 `_autoInitInProgress/_autoInitRetryScheduled`；`ScheduleAutoInitRetryAsync` 也带代次，旧代次不触发新初始化也不清标志。
+- `LiveSession`：新增 `_liveStateGeneration`，`MarkLiveStopped()` 自增；`RefreshLiveStatusAsync` 在 await 前记代次，返回后若已变化直接丢弃（旧 live=true 响应不能在下播后再改回直播中）。
+- `StreamView`：新增 `_liveStateGeneration`；下播 ok 时先自增并 `MarkLiveStopped()`；`SyncLiveStateAsync` 捕获代次，`await RefreshLiveStatusAsync` 后若变了直接 return，不会再把 `_isLive=true`/`wd.ExpectLive=true` 重新武装。
+- `GoLiveService`：新增 `SemaphoreSlim _streamGate`，`StopAllAsync` 与 `RestartStreamAsync(CancellationToken ct=default)` 串行化；`RestartStreamAsync` 在 EnsureObs/GetStatus/Stop/Delay/StartStreamAsync 前逐处 `ct.ThrowIfCancellationRequested`；如果 Stop 正在等 restart 释放 gate，restart 被 Watchdog.Stop 取消 token 就会退出，StopAll 随后才停 OBS。
+- `StreamWatchdog.TryReconnectAsync` 调 `RestartStreamAsync(ct)`，新增 catch OperationCanceledException 静默返回。
+- 验证：Release build Done；01:25:22 分区 463 / 01:25:23 自动初始化完成，PID 20148；无 ERROR。竞态路径仍未真机演练（快速登出再登录、下播与 Sync 并发、看门狗重连中点下播）。
+
 ### 2026-12-24 01:22 | DeepSeek | commit `2492c17` | 复审（audit-followup）修复 4 项
 - `LivePanelPlugin`：跟 Viewers 一样改为 `_views` 列表；`CreatePanel()` 不再 `_view?.Cleanup()`（嵌入新建会 Cleanup 正在显示的独立窗口）；`RefreshOpenPanel` 广播所有存活视图；`OnUnload` 清理全部；`LivePanelView.OnWindowClosed` 调 `ForgetView(this)`。
 - `Rescan_Click`：`LoadPlugins` 前调用 `ViewDanmaku.ResetEmbeddedPlugins()`（关嵌入并 `_autoEmbedded=false`）并遍历 `OpenPluginWindows.Values` 关闭所有旧窗口，避免重扫后旧窗口还激活（旧 context 已 Detach）。
