@@ -56,6 +56,24 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 00:56 | DeepSeek | commit `b82b91b` | 全仓审计一轮：修 10 个确定的插件/界面/登录状态 bug
+- 已修（`b82b91b`，改 10 个文件）：
+  - `PluginsView.OpenPluginWindow`：把 `TryActivateExisting` 放到 `CreateMainView()` 之前。以前窗口已开着再点「打开」会先 new 一份副本，LivePanel 还会 Cleanup 正在显示的旧视图（冷却失效/拖动解绑），新副本又成孤儿。
+  - `LivePanelView.Subscribe`：5 个消息事件改成字段委托，`Cleanup()` 里退订并 `_subscribed=false`，同时停 `_hintTimer`。以前关闭窗口后每条弹幕仍进已关闭视图。
+  - `ViewersView`：InitTimers 不再构造函数里 `_timer.Start()`（否则被丢弃的新副本也在永久轮询）；`OnWindowClosed()` 改为 `Detach()`（停表+退订），以前只 Stop，事件还会把 _debounce 启动。
+  - `StatsPanelView.OnWindowClosed`：删掉 `EndSession()`（关统计窗≠下播，以前会把一场直播切成多段）；`StatsPlugin.OnUnload` 补退 `LiveStateChanged`。
+  - `TtsPlugin.OnUnload`：补退 Danmaku/Gift/Guard/SuperChat/Enter/RoomConnected 六个事件（以前卸载后还会进队列）。
+  - `AutoReplySettingsView.ReloadRules`：删除回调不再捕获循环变量 i，改为捕获当前 rule 对象 `Rules.Remove(rule)`（以前永远删不掉）。
+  - `StreamView.OneClickGoLiveAsync`：`LiveStateBtn.Content = "开播中…"` 会把包含 ObsDot/LiveStateText 的 StackPanel 整个换掉，之后文字再也显示不出来；改为只改 `LiveStateText.Text`。
+  - `MainWindow.OnLoginSuccess/OnLoginLost` 调 `ViewStream.ResetAutoInit()`（登出再登录会重置 `_autoLoaded`，重新拉标题/分区/推流码）；`LoginView.ShowLoggedOut()` 清旧二维码和已登录面板，并由 `OnLoginLost` 调用（后台复验失效时以前 LoginView 还显示已登录界面、QrImage.Source 非空不再生成新码）。
+- 验证：Release build Done.；00:56:43 启动 → 00:56:44.304 登录有效 / 44.317 登录恢复 True → 44.852 分区 463 → 00:56:45.461 自动初始化完成，无 ERROR；当前 PID 12320。
+- 审计报告中**尚未修**、需要下一位重点看的（Core 审计）：
+  - `StreamWatchdog`/`GoLiveService.StopAllAsync`：手动下播时看门狗可能仍按 ExpectLive=true 在 `stopLive` 最长 10s 的等待期间 `RestartStreamAsync()` 把 OBS 重新推起来（`StreamWatchdog.cs:208-235`、`GoLiveService.cs:346-355`）。
+  - `BiliApi.GetRoomInfoAsync` 失败时返回默认 LiveStatus=0，`LiveSession.RefreshLiveStatusAsync` 当“未开播”，会把正在直播的界面/看门狗误停（`BiliApi.cs:313-357`、`LiveSession.cs:103-123`）。
+  - `LiveSession.LoadPlugins()` 重新扫描时直接 `new PluginHost` 覆盖旧 host，旧 `PluginContext` 在 LiveSession 上的订阅从不解绑 → 每重扫一次弹幕/朗读/统计重复触发（`LiveSession.cs:645-658`、`PluginContext.cs:27-42`、`PluginHost.cs:334-344`）。
+  - `LiveSession.Dispose` 没停 `Watchdog`、`GoLive` reconnection timer、登录复验任务；`DanmakuClient.SafeClose` 在 UI 线程 `.Wait(1000)` 可冻结 UI。
+  - 后台登录复验没有 generation/token：旧请求返回可能会清掉用户刚扫码的新账号（尚未处理）；`LoginService.PollAsync` 不接收 CancellationToken，取消后 in-flight 成功响应仍会 CompleteLogin（`LoginService.cs:80-85,149-165`、`LoginView.xaml.cs:138-144`）。
+
 ### 2026-12-24 00:43 | DeepSeek | commit `bff7eaa` | 审计补漏：网络异常缓存登录后后台复验；自动初始化失败可重试
 - 为什么（审 c735167 时发现的漏洞）：
   1. `TryRestoreLoginAsync` 在 Verify 抛异常时直接信本地 `Uid` 返回 true，但**永远不会再找服务器确认**：如果本地 cookie 刚好真的失效，界面会一直当已登录；服务端返回未登录也没人发现。
