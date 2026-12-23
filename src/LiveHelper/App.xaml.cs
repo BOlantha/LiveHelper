@@ -109,7 +109,21 @@ namespace LiveHelper
 
             if (startInTray)
             {
-                Log.Info("App", "启动模式：仅托盘（不创建窗口）");
+                Log.Info("App", "启动模式：仅托盘（后台初始化，不显示窗口）");
+                try
+                {
+                    // 不 Show()，但构造 MainWindow 并执行后台初始化：登录恢复、插件加载、
+                    // 首次自动初始化照跑；否则“开机自启/后台静默待命”会什么都不启动。
+                    _mainWindow = new MainWindow();
+                    Current.MainWindow = _mainWindow;
+                    _mainWindow.Closed += (s, e) =>
+                    {
+                        _mainWindow = null;
+                        Log.Info("App", "主窗口已关闭，程序继续在托盘运行");
+                    };
+                    _ = _mainWindow.InitializeBackendInTrayAsync();
+                }
+                catch (Exception ex) { Log.Error("App", "托盘后台初始化失败", ex); }
                 return;
             }
 

@@ -19,6 +19,8 @@ namespace LiveHelper
         private readonly Action<bool> _obsStatusHandler;
         private readonly Action _loginExpiredHandler;
         private bool _initialized;
+        private bool _trayMode;
+        private bool _trayInitCompleted;
 
         public MainWindow()
         {
@@ -173,7 +175,17 @@ namespace LiveHelper
         {
             // 关主窗口只是隐藏；再次从托盘打开会重新触发 Loaded。
             // 不拦住的话会再 Session.LoadPlugins() 一次，插件就真的装两遍了。
-            if (_initialized) return;
+            if (_initialized)
+            {
+                // 托盘启动时已在后台初始化完：现在用户首次把窗口打开，才恢复自动打开的插件窗口
+                if (_trayMode && _trayInitCompleted)
+                {
+                    _trayMode = false;
+                    try { ViewPlugins.RestoreAutoOpenPlugins(); }
+                    catch (Exception ex) { Log.Warn("UI", "恢复自动打开插件失败: " + ex.Message); }
+                }
+                return;
+            }
             _initialized = true;
 
             Log.Info("UI", "窗口已加载，开始初始化");
@@ -217,6 +229,55 @@ namespace LiveHelper
             {
                 Log.Error("UI", "初始化失败", ex);
                 SwitchTab("login");
+            }
+        }
+
+        /// <summary>
+        /// 托盘/开机自启模式的后台初始化：不显示窗口，但把登录恢复、插件加载、
+        /// 推流页首次自动初始化都跑起来（原来 OnAppStartup 只建托盘就直接 return，
+        /// 结果“后台静默待命”实际什么也没启动）。
+        /// </summary>
+        public async System.Threading.Tasks.Task InitializeBackendInTrayAsync()
+        {
+            if (_initialized) return;
+            _initialized = true;
+            _trayMode = true;
+            try
+            {
+                Log.Info("UI", "托盘模式：开始后台初始化（不显示窗口）");
+                bool restored = await Session.TryRestoreLoginAsync();
+                Log.Info("UI", $"登录恢复: {restored}");
+                try
+                {
+                    Session.LoadPlugins();
+                    Log.Info("UI", $"插件已加载: {Session.Plugins?.Plugins.Count ?? 0} 个");
+                }
+                catch (Exception ex) { Log.Error("UI", "插件加载失败", ex); }
+                ViewPlugins.RefreshPluginList();
+
+                if (restored)
+                {
+                    TabStream.IsChecked = true;
+                    _currentTag = "stream";
+                    ShowView("stream");
+                }
+                else
+                {
+                    TabLogin.IsChecked = true;
+                    _currentTag = "login";
+                    ShowView("login");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("UI", "托盘后台初始化失败", ex);
+            }
+            _trayInitCompleted = true;
+            if (_trayMode && IsVisible)
+            {
+                _trayMode = false;
+                try { ViewPlugins.RestoreAutoOpenPlugins(); }
+                catch (Exception ex) { Log.Warn("UI", "恢复自动打开插件失败: " + ex.Message); }
             }
         }
 

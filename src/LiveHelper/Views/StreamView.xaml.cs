@@ -314,7 +314,7 @@ namespace LiveHelper.Views
                 // 1) 拿到自己的房间号
                 if (string.IsNullOrWhiteSpace(RoomIdBox.Text) || _roomId <= 0)
                 {
-                    await FillOwnRoomAsync();
+                    await FillOwnRoomAsync(gen);
                     if (gen != _autoInitGeneration) return;
                 }
 
@@ -351,7 +351,7 @@ namespace LiveHelper.Views
                 }
 
                 // 5) 自动获取推流码
-                await FetchStreamKeyAsync();
+                await FetchStreamKeyAsync(false, gen);
                 if (gen != _autoInitGeneration) return;
 
                 SetStatus($"已就绪：{info.Title}", false);
@@ -474,7 +474,7 @@ namespace LiveHelper.Views
         }
 
         /// <summary>自动填入自己账号的直播间号</summary>
-        private async Task FillOwnRoomAsync()
+        private async Task FillOwnRoomAsync(int gen = -1)
         {
             var mw = MainWindow.Instance;
             if (mw == null || mw.Session.Uid <= 0) return;
@@ -483,6 +483,7 @@ namespace LiveHelper.Views
             {
                 string json = await mw.Session.Api.GetStringAsync(
                     $"https://api.live.bilibili.com/room/v1/Room/getRoomInfoOld?mid={mw.Session.Uid}");
+                if (gen >= 0 && gen != _autoInitGeneration) return;   // 旧账号任务：结果作废，不写控件/配置
 
                 using var doc = System.Text.Json.JsonDocument.Parse(json);
                 if (doc.RootElement.GetProperty("code").GetInt32() != 0) return;
@@ -502,7 +503,7 @@ namespace LiveHelper.Views
             }
             catch (Exception ex)
             {
-                Log.Warn("UI", "自动获取房间号失败: " + ex.Message);
+                if (gen < 0 || gen == _autoInitGeneration) Log.Warn("UI", "自动获取房间号失败: " + ex.Message);
             }
         }
 
@@ -571,7 +572,7 @@ namespace LiveHelper.Views
         /// force=true ：用户明确点「重新获取」时用。
         /// 返回是否成功。
         /// </summary>
-        private async Task<bool> FetchStreamKeyAsync(bool force = false)
+        private async Task<bool> FetchStreamKeyAsync(bool force = false, int gen = -1)
         {
             var mw = MainWindow.Instance;
             if (mw == null || _roomId <= 0) return false;
@@ -587,6 +588,7 @@ namespace LiveHelper.Views
             {
                 SetStatus("查询推流码…");
                 var key = await mw.Session.Stream.GetStreamKeyAsync(_roomId, force);
+                if (gen >= 0 && gen != _autoInitGeneration) return false;   // 旧账号任务：不写推流码/状态
 
                 if (key.Success)
                 {
@@ -602,6 +604,7 @@ namespace LiveHelper.Views
             }
             catch (Exception ex)
             {
+                if (gen >= 0 && gen != _autoInitGeneration) return false;
                 Log.Error("UI", "获取推流码异常", ex);
                 SetStatus("获取推流码失败: " + ex.Message, true);
                 return false;
