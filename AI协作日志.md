@@ -56,6 +56,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 01:33 | DeepSeek | commit `fb42e3b` | 三路复审发现 15 条高危；先修了点击崩+关键词旧内容
+- `fb42e3b`：LivePanel/AutoReply/Viewers 的 `PreviewMouseLeftButtonDown` 里 `InScrollBar` 对 `Run`（非 Visual）调 `VisualTreeHelper.GetParent` 会抛异常弹全局错误框 → 包 try/catch；`AutoReplyPanelView` `VirtualizationMode.Recycling → Standard`（Inlines 只在 Loaded 写一次，回收容器会复显上条内容）。
+- **本轮复审发现但还没修的高危**（详见本轮对话/下一位请读；优先处理）：
+  - Core：封禁应急停推流可能被看门狗重推，且未走 `_streamGate`；`StopAllAsync` 以 stopLive 成功当整体成功，OBS 未停/未连时也报“已结束直播”；`/nav` 非零业务码（-352/-412/-509）被当凭据失效；`ConnectAsync` 无取消/代次，登出后在途连接仍会建立；`_blockNotified` 永不复位，同进程第二次封禁不会再触发。
+  - UI：`--tray`/StartInTray 早退只创建托盘，LiveSession/插件/弹幕根本没启动（后台待命是空的）；同进程换账号沿用旧账号房间/推流码/标题/封面；旧代次 AutoInit 在 await 返回后仍先产生副作用（FillOwnRoom/FetchStreamKey/Connect）再被丢弃；弹幕页看别的房间把自家直播状态误判为下播；人脸认证探测直接开播成功后未设 `_isLive`/按钮/看门狗。
+  - 插件：嵌入视图 `OnWindowClosed` 发生在 `SetEmbeddedMode(false)` 之后，会把主窗口几何/AutoOpen 写进插件配置并在嵌入时清 PinToTop；`Stats.NoteOnline` 全仓无调用 → 在线峰值恒 0；`AutoReply` 回复发送失败被 `_ = SendDanmakuAsync` 静默吞掉，>40 字必失败。
+
 ### 2026-12-24 01:25 | DeepSeek | commit `a2119d9` | 处理复审剩余三条竞态：AutoInit 代次、直播状态代次、看门狗 restart/下播串行
 - `StreamView.AutoInitAsync`：捕获 `_autoInitGeneration`，每次 await 后校验；旧代次任务直接退出，finally / catch 不再写 `_autoInitInProgress/_autoLoaded`、不再排重试；`ResetAutoInit` 自增代次并清 `_autoInitInProgress/_autoInitRetryScheduled`；`ScheduleAutoInitRetryAsync` 也带代次，旧代次不触发新初始化也不清标志。
 - `LiveSession`：新增 `_liveStateGeneration`，`MarkLiveStopped()` 自增；`RefreshLiveStatusAsync` 在 await 前记代次，返回后若已变化直接丢弃（旧 live=true 响应不能在下播后再改回直播中）。
