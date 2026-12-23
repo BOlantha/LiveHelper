@@ -56,6 +56,15 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 01:10 | DeepSeek | commit `f922c6f` | 清掉剩余低危审计项
+- `StreamView.StartStatusPolling` 已存在但停掉时能重新启动；新增 `OnLeave()`，`MainWindow.ShowView` 离开 stream 页时停 `_statusTimer`（之前离开后仍每 10s 请求房间信息）。
+- `DanmakuView.AutoEmbedPlugins`：只有真的嵌入成功才置 `_autoEmbedded=true`（以前插件还没加载完就置 true，之后进弹幕页不再自动嵌入在线观众）。
+- `CoverCropWindow`：`Stage.SizeChanged` 时按新 `_imageRect` 等比缩放 `_crop` 并 `Redraw()`（以前窗口拖大后选框/裁剪坐标错位）。
+- `LoginService`：多个实例共用静态 `HttpClient`（超时、UA、Referer 不变），不再每次 new 留下未释放的 handler/socket。
+- `LivePanelView.SetEmbeddedMode`：模式切换时重算 `_pal=ChoosePalette()`、`RebuildColors()`、重建行模板，并按嵌入/独立设置 `_frame.Effect`（以前嵌入浅色主界面仍用独立窗口深色配色的白字）。
+- 验证：Release build Done；01:09 启动成功，“自动初始化完成 房间=10316378”；PID 8356 运行中；未逐项手测交互。
+- 剩余仍未修（更低优先）：`ViewerPlugin._view` 只保留最新实例导致配置刷新只作用到最新视图；`ViewerRow.AvatarCache` 无锁读与后台线程 UpdateProperty；`DanmakuView`/插件多个 view 的 OnLeave 细节；ScrollBar 点 Track 不翻页；`Settings` 的 `StartInTray` 无 UI。
+
 ### 2026-12-24 01:07 | DeepSeek | commit `34fc58f` | 中危审计项修复（窗口泄漏/尺寸保存/托盘开关/弹幕清空/推流并发/滚轮Z序）
 - 已修（`34fc58f`，8 个文件）：
   - `PluginsView`：`WireWindowLifetime` 保存 `ownerClosed` 并在插件窗口关闭时 `owner.Closed -=`；`AttachResizeHitTest` 注册 `win.Closed` 移除 `ResizeStates`/`LockedWindows` 中的 hwnd；`OnWindowMouseUp` 改为 `(st.Win.Content as Border)?.Child is IWindowResizeControl`（原判断永远 false，拖边最后一段尺寸不保存）。
