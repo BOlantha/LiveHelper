@@ -12,6 +12,7 @@ namespace LiveHelper.Core
     public sealed class LiveSession : IDisposable
     {
         private readonly ConfigService _config;
+        private volatile bool _disposed;
         private readonly AudioPlayer _player;
         private LiveWriter _writer;
         private BiliApi _api;
@@ -107,7 +108,9 @@ namespace LiveHelper.Core
             try
             {
                 var info = await _api.GetRoomInfoAsync(roomId);
-                if (info == null) return;
+                // ⚠ 请求失败时 GetRoomInfoAsync 返回的对象 LiveStatus 也是默认 0；
+                //   必须看 Success，否则会把“查询失败”当“未开播”，误停直播状态/看门狗。
+                if (info == null || !info.Success) return;
 
                 bool live = info.IsLive;
 
@@ -160,6 +163,7 @@ namespace LiveHelper.Core
             bool ok = await _api.VerifyLoginAsync();
             if (!ok)
             {
+                if (_api.LastVerifyStale) return true;   // 校验期间用户已换了新登录态，别动它
                 if (_api.LastVerifyError != null && login.Uid > 0)
                 {
                     // ⚠ 网络/TLS 异常 ≠ 登录态失效。之前这里直接 return false，
@@ -202,10 +206,15 @@ namespace LiveHelper.Core
                 int[] delays = { 5, 10, 20 };
                 foreach (int seconds in delays)
                 {
+                    string authSnapshot = _api.SESSDATA;
                     await Task.Delay(TimeSpan.FromSeconds(seconds));
-                    if (!_api.IsLoggedIn) return;     // 用户已退出 / 切了账号
+                    if (_disposed || !_api.IsLoggedIn ||
+                        !string.Equals(authSnapshot, _api.SESSDATA)) return;   // 已释放 / 退出 / 切了账号
 
                     bool ok = await _api.VerifyLoginAsync();
+                    if (_disposed) return;
+                    if (_api.LastVerifyStale ||
+                        !string.Equals(authSnapshot, _api.SESSDATA)) return;   // 期间换了登录态，结果作废
                     if (ok)
                     {
                         _config.Current.LastUserName = _api.UserName;
@@ -644,6 +653,9 @@ namespace LiveHelper.Core
         }
         public void LoadPlugins()
         {
+            // 重新扫描时先卸载旧 host，退订旧 PluginContext 的转发事件，
+            // 否则会叠加：重复的弹幕朗读/统计/窗口回调。
+            try { _plugins?.UnloadAll(); } catch { }
             _plugins = new PluginHost(id => new PluginContext(id, this))
             {
                 ConfigService = _config      // 让启用状态能落盘
@@ -705,6 +717,9 @@ namespace LiveHelper.Core
 
         public void Dispose()
         {
+            _disposed = true;
+            try { Watchdog.ExpectLive = false; Watchdog.Stop(); } catch { }
+            try { GoLive?.Dispose(); } catch { }
             StopViewerPolling();
             Disconnect();
             _plugins?.UnloadAll();

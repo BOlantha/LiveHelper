@@ -14,6 +14,16 @@ namespace LiveHelper.Core
         private readonly string _pluginId;
         private readonly LiveSession _session;
         private readonly string _dataDir;
+        private Action<DanmakuMessage> _hDanmaku;
+        private Action<GiftMessage> _hGift;
+        private Action<GuardMessage> _hGuard;
+        private Action<SuperChatMessage> _hSuperChat;
+        private Action<EnterMessage> _hEnter;
+        private Action<System.Collections.Generic.List<OnlineViewerInfo>> _hRank;
+        private Action _hWatched;
+        private Action<long> _hRoomConnected;
+        private Action<bool> _hLiveStatus;
+        private bool _detached;
 
         public PluginContext(string pluginId, LiveSession session)
         {
@@ -24,22 +34,52 @@ namespace LiveHelper.Core
             catch (Exception ex) { LiveHelper.Core.Log.Ignore("Core", "创建插件数据目录", ex); }
 
             // 宿主事件 → 插件事件
-            _session.DanmakuReceived += m => Safe(DanmakuReceived, m);
-            _session.GiftReceived += m => Safe(GiftReceived, m);
-            _session.GuardReceived += m => Safe(GuardReceived, m);
-            _session.SuperChatReceived += m => Safe(SuperChatReceived, m);
-            _session.EnterReceived += m => Safe(EnterReceived, m);
-            _session.OnlineRankUpdated += list => Safe(OnlineRankUpdated, list);
-            _session.WatchedChanged += () =>
+            _hDanmaku = m => Safe(DanmakuReceived, m);
+            _hGift = m => Safe(GiftReceived, m);
+            _hGuard = m => Safe(GuardReceived, m);
+            _hSuperChat = m => Safe(SuperChatReceived, m);
+            _hEnter = m => Safe(EnterReceived, m);
+            _hRank = list => Safe(OnlineRankUpdated, list);
+            _hWatched = () =>
             {
                 if (IsPaused) return;
                 try { WatchedCountChanged?.Invoke(this, EventArgs.Empty); }
                 catch (Exception ex) { LiveHelper.Core.Log.Warn("Plugin", "人数变化通知插件失败: " + ex.Message); }
             };
-            _session.RoomConnected += room => Safe(RoomConnected, room);
+            _hRoomConnected = room => Safe(RoomConnected, room);
 
             // 开播 / 下播
-            _session.LiveStatusChanged += live => Safe(LiveStateChanged, live);
+            _hLiveStatus = live => Safe(LiveStateChanged, live);
+
+            _session.DanmakuReceived += _hDanmaku;
+            _session.GiftReceived += _hGift;
+            _session.GuardReceived += _hGuard;
+            _session.SuperChatReceived += _hSuperChat;
+            _session.EnterReceived += _hEnter;
+            _session.OnlineRankUpdated += _hRank;
+            _session.WatchedChanged += _hWatched;
+            _session.RoomConnected += _hRoomConnected;
+            _session.LiveStatusChanged += _hLiveStatus;
+        }
+
+        /// <summary>卸载时从 LiveSession 上解绑这个插件上下文的转发委托（幂等）。</summary>
+        public void Detach()
+        {
+            if (_detached) return;
+            _detached = true;
+            try
+            {
+                _session.DanmakuReceived -= _hDanmaku;
+                _session.GiftReceived -= _hGift;
+                _session.GuardReceived -= _hGuard;
+                _session.SuperChatReceived -= _hSuperChat;
+                _session.EnterReceived -= _hEnter;
+                _session.OnlineRankUpdated -= _hRank;
+                _session.WatchedChanged -= _hWatched;
+                _session.RoomConnected -= _hRoomConnected;
+                _session.LiveStatusChanged -= _hLiveStatus;
+            }
+            catch (Exception ex) { LiveHelper.Core.Log.Ignore("Core", "插件上下文退订失败", ex); }
         }
 
         public event EventHandler<DanmakuMessage> DanmakuReceived;

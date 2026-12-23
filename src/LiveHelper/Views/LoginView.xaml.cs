@@ -135,8 +135,12 @@ namespace LiveHelper.Views
                 QrOverlay.Visibility = Visibility.Collapsed;
                 StatusText.Text = "等待扫码…";
 
+                var thisCts = _cts;
                 var result = await _loginService.WaitForLoginAsync(key,
-                    r => Dispatcher.Invoke(() => UpdateStatus(r)), _cts.Token);
+                    r => Dispatcher.Invoke(() => UpdateStatus(r)), thisCts.Token);
+
+                // 二维码这轮已经被取消/替换（比如后台复验失效、重新生成）→ 丢弃旧结果
+                if (thisCts.IsCancellationRequested || !ReferenceEquals(_cts, thisCts)) return;
 
                 if (result.State == QrLoginState.Success)
                 {

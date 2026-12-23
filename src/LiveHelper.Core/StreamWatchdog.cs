@@ -214,6 +214,9 @@ namespace LiveHelper.Core
 
         private async Task TryReconnectAsync(CancellationToken ct)
         {
+            ct.ThrowIfCancellationRequested();
+            if (!ExpectLive) return;
+
             // 至少间隔 10 秒才重连一次，避免刷屏
             if ((DateTime.Now - _lastReconnect).TotalSeconds < 10) return;
 
@@ -221,6 +224,9 @@ namespace LiveHelper.Core
 
             // 再确认一次：可能是采样抖动，实际上还在推
             var (stillActive, _, _, _, _, _, _) = await _goLive.QueryHealthAsync();
+            // await 期间用户可能已经点了「关闭直播」并 Stop 了看门狗；旧 tick 不能再把 OBS 推起来
+            ct.ThrowIfCancellationRequested();
+            if (!ExpectLive) return;
             if (stillActive)
             {
                 Log.Info("Watchdog", "复检发现仍在推流，忽略本次误判");
@@ -232,7 +238,10 @@ namespace LiveHelper.Core
 
             try
             {
+                ct.ThrowIfCancellationRequested();
+                if (!ExpectLive) return;
                 await _goLive.RestartStreamAsync();
+                if (ct.IsCancellationRequested || !ExpectLive) return;
                 AutoReconnected?.Invoke("推流已自动恢复");
                 _reconnectCount = 0;     // 成功了就重置计数
             }

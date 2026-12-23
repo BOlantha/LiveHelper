@@ -339,7 +339,15 @@ namespace LiveHelper.Core
                 try { p.Instance.OnUnload(); }
                 catch (Exception ex) { Log.Error("Plugin", $"{p.DisplayName} 清理失败", ex); }
             }
+            // onUnload 里插件只退订自己的事件；PluginContext 在 LiveSession 上
+            // 的转发 lambda 也必须解绑，否则重扫后旧上下文会一直转发事件。
+            foreach (var ctx in _ctxById.Values)
+            {
+                try { (ctx as PluginContext)?.Detach(); }
+                catch (Exception ex) { Log.Ignore("Plugin", "解绑插件上下文失败", ex); }
+            }
             _plugins.Clear();
+            _ctxById.Clear();
             _contexts.Clear();
         }
     }

@@ -46,6 +46,8 @@ namespace LiveHelper.Core
         /// 调用方据此区分「登录失效」和「网络不好」。
         /// </summary>
         public Exception LastVerifyError { get; private set; }
+        /// <summary>校验请求发出后登录态被用户换过（扫码/登出），本次结果已过期、不得写回。</summary>
+        public bool LastVerifyStale { get; private set; }
 
         public void SetAuth(string sessdata, string csrf, long uid = 0, string userName = "")
         {
@@ -255,9 +257,17 @@ namespace LiveHelper.Core
         public async Task<bool> VerifyLoginAsync()
         {
             LastVerifyError = null;
+            LastVerifyStale = false;
+            string authAtStart = _sessdata;
             try
             {
                 var json = await GetStringAsync("https://api.bilibili.com/x/web-interface/nav");
+                if (!string.Equals(authAtStart, _sessdata))
+                {
+                    LastVerifyStale = true;
+                    Log.Info("Login", "登录校验结果已过期（登录态已变化），忽略");
+                    return false;
+                }
                 using var doc = JsonDocument.Parse(json);
                 var root = doc.RootElement;
 
@@ -283,6 +293,8 @@ namespace LiveHelper.Core
         /// <summary>直播间当前信息（标题、封面、分区、开播状态）</summary>
         public sealed class RoomInfo
         {
+            /// <summary>是否真的拿到了服务器的房间信息；失败/异常时保持 false（LiveStatus 的 0 不能当“未开播”）</summary>
+            public bool Success { get; set; }
             public long RoomId { get; set; }
             public long Uid { get; set; }
             public string Title { get; set; } = "";
@@ -327,6 +339,7 @@ namespace LiveHelper.Core
                 }
 
                 var d = root.GetProperty("data");
+                info.Success = true;
                 info.Uid = GetLong(d, "uid");
                 info.Title = GetStr(d, "title");
                 info.UserCover = GetStr(d, "user_cover");

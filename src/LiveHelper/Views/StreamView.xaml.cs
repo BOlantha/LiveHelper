@@ -945,6 +945,16 @@ namespace LiveHelper.Views
 
             _busy = true;
             LiveStateBtn.IsEnabled = false;
+            // ⚠ 必须在发停止请求之前就让看门狗「不再期望直播」并停止。
+            //   否则 StopAllAsync 等 B 站 stopLive（最长 10s）期间，看门狗 tick
+            //   发现 OBS 已停但 ExpectLive 仍为 true → 调 RestartStreamAsync 又把 OBS 推起来。
+            var wd = mw.Session.Watchdog;
+            bool wasExpecting = wd != null && wd.ExpectLive;
+            if (wd != null)
+            {
+                wd.ExpectLive = false;
+                if (wd.Running) wd.Stop();
+            }
             try
             {
                 var (ok, msg) = await mw.Session.GoLive.StopAllAsync(_roomId);
@@ -955,19 +965,26 @@ namespace LiveHelper.Views
                     _isLive = false;
                     _liveStartTime = null;
 
-                    // 先停监控，再改按钮，避免 watchdog 还在跑时又被判成「中断」
-                    var wd = mw.Session.Watchdog;
-                    wd.ExpectLive = false;
-                    wd.Stop();
-
                     SetLiveButtonState(false);
                     ApplyLiveMode(false);
+                }
+                else if (wasExpecting && wd != null)
+                {
+                    // 下播失败：恢复看门狗
+                    wd.ExpectLive = true;
+                    if (!wd.Running) wd.Start();
                 }
             }
             catch (Exception ex)
             {
                 Log.Error("UI", "关闭直播失败", ex);
                 SetStatus("关闭失败: " + ex.Message, true);
+                // 下播失败：恢复看门狗（刚才为防重推已经停了）
+                if (wasExpecting && wd != null)
+                {
+                    wd.ExpectLive = true;
+                    if (!wd.Running) wd.Start();
+                }
             }
             finally
             {

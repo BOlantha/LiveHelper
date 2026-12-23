@@ -253,9 +253,10 @@ namespace LiveHelper.Core
         {
             try
             {
-                if (_ws != null && _ws.State == WebSocketState.Open)
-                    _ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "", CancellationToken.None)
-                       .Wait(1000);
+                // ⚠ 不能在调用线程（可能是 WPF UI 线程）同步等 CloseAsync 握手：
+                //   服务器不回 close 时会卡最多 1 秒（用户反馈登出/重连“卡一下”）。
+                //   直接 Abort 立即切掉，Dispose 负责释放。
+                if (_ws != null) _ws.Abort();
             }
             catch (Exception ex) { Log.Ignore("Core", "忽略的异常", ex); }
             finally

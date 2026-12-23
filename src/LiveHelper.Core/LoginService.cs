@@ -157,6 +157,9 @@ namespace LiveHelper.Core
                     Log.Warn("Login", "轮询异常: " + ex.Message);
                 }
 
+                // await 期间被取消（登出/登录失效/重新生成二维码）：在途的成功响应也不作数
+                if (ct.IsCancellationRequested) break;
+
                 onProgress?.Invoke(last);
 
                 if (last.State == QrLoginState.Success ||

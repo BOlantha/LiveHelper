@@ -28,7 +28,7 @@ namespace LiveHelper.Core
     ///
     /// 这样用户只需要点一次按钮，不用手动改 OBS 配置、也不用重启 OBS。
     /// </summary>
-    public sealed class GoLiveService
+    public sealed class GoLiveService : IDisposable
     {
         private readonly StreamService _stream;
         private ObsWebSocket _obs;
@@ -67,6 +67,15 @@ namespace LiveHelper.Core
         public GoLiveService(StreamService stream)
         {
             _stream = stream ?? throw new ArgumentNullException(nameof(stream));
+        }
+
+        /// <summary>Session.Dispose 时停掉 OBS 重连定时器并释放 OBS WebSocket。</summary>
+        public void Dispose()
+        {
+            try { _reconnectTimer?.Stop(); _reconnectTimer?.Dispose(); } catch { }
+            _reconnectTimer = null;
+            try { _obs?.DisposeAsync().AsTask().Wait(500); } catch { }
+            _obs = null;
         }
 
         /// <summary>OBS 是否已连接</summary>
