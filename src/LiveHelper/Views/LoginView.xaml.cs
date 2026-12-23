@@ -193,7 +193,7 @@ namespace LiveHelper.Views
                 UserName = r.UserName
             });
 
-            mw.Session.ApplyLogin(r.SessData, r.BiliJct, r.UserName);
+            mw.Session.ApplyLogin(r.SessData, r.BiliJct, r.UserName, r.Uid);
             Log.Info("Login", $"登录成功: {r.UserName}");
 
             ShowLoggedIn(r.UserName, r.Uid);

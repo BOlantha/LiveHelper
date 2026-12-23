@@ -151,11 +151,25 @@ namespace LiveHelper.Core
             var login = new LoginService().Load();
             if (login == null) return false;
 
-            _api.SetAuth(login.SessData, login.BiliJct);
+            // 先把本地保存的 UID/昵称一起装进 API：
+            //  - 校验成功时 VerifyLoginAsync 会用服务器数据覆盖；
+            //  - 校验遇到网络异常时还能维持已登录状态，不能当成“掉登录”。
+            _api.SetAuth(login.SessData, login.BiliJct, login.Uid, login.UserName);
             bool ok = await _api.VerifyLoginAsync();
             if (!ok)
             {
+                if (_api.LastVerifyError != null && login.Uid > 0)
+                {
+                    // ⚠ 网络/TLS 异常 ≠ 登录态失效。之前这里直接 return false，
+                    //   19:59 一次 SSL 握手失败把用户踢回了扫码登录页。
+                    Log.Warn("Session", "登录校验遇到网络异常，先用本地保存的登录态继续运行");
+                    _api.SetAuth(login.SessData, login.BiliJct, login.Uid, login.UserName);
+                    return true;
+                }
+
+                // 服务器明确返回未登录/凭据失效：清掉内存里的登录状态（本地凭据保留，重新扫码后可覆盖）
                 Log.Warn("Session", "本地登录态已失效");
+                _api.SetAuth("", "");
                 return false;
             }
 
@@ -164,9 +178,13 @@ namespace LiveHelper.Core
             return true;
         }
 
-        public void ApplyLogin(string sessData, string biliJct, string userName = "")
+        public void ApplyLogin(string sessData, string biliJct, string userName = "", long uid = 0)
         {
-            _api.SetAuth(sessData, biliJct);
+            // ⚠ 扫码成功后必须把 UID 一起写进 BiliApi。
+            //   原来这里只 SetAuth(会话, csrf)，_uid 仍是 0 → IsLoggedIn 一直是 false：
+            //   自动初始化不跑、弹幕按匿名身份连、弹幕发送 CanWrite 为 false，
+            //   必须退出程序重新校验登录才正常（用户反馈过的“扫码后获取东西特别慢”）。
+            _api.SetAuth(sessData, biliJct, uid, userName ?? "");
             if (!string.IsNullOrEmpty(userName)) _config.Current.LastUserName = userName;
             _config.Save();
         }

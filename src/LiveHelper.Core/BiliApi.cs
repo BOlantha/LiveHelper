@@ -41,10 +41,18 @@ namespace LiveHelper.Core
         public string UserName => _userName;
         public bool IsLoggedIn => !string.IsNullOrEmpty(_sessdata) && _uid > 0;
 
-        public void SetAuth(string sessdata, string csrf)
+        /// <summary>
+        /// 最近一次 VerifyLoginAsync 是否因网络/TLS 等异常失败（null = 服务器明确返回了未登录）。
+        /// 调用方据此区分「登录失效」和「网络不好」。
+        /// </summary>
+        public Exception LastVerifyError { get; private set; }
+
+        public void SetAuth(string sessdata, string csrf, long uid = 0, string userName = "")
         {
             _sessdata = sessdata ?? "";
             _csrf = csrf ?? "";
+            _uid = uid;
+            _userName = userName ?? "";
         }
 
         private void ApplyCookie(System.Net.Http.HttpRequestMessage req)
@@ -246,6 +254,7 @@ namespace LiveHelper.Core
         /// </summary>
         public async Task<bool> VerifyLoginAsync()
         {
+            LastVerifyError = null;
             try
             {
                 var json = await GetStringAsync("https://api.bilibili.com/x/web-interface/nav");
@@ -265,6 +274,7 @@ namespace LiveHelper.Core
             }
             catch (Exception ex)
             {
+                LastVerifyError = ex;
                 Log.Error("Login", "校验登录失败", ex);
                 return false;
             }

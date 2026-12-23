@@ -82,7 +82,9 @@ namespace LiveHelper.Views
             if (string.IsNullOrEmpty(RoomIdBox.Text))
                 RoomIdBox.Text = mw.Session.Config.RoomId ?? "";
 
-            if (_areas == null) _ = LoadAreasAsync();
+            // ⚠ 加载失败时 GetAreasAsync 会返回空列表（不是 null）。
+            //   只看 null 的话，一次网络异常后分区列表永远是 0 个，要重启才恢复。
+            if (_areas == null || _areas.Count == 0) _ = LoadAreasAsync();
 
             SubscribeLiveStatus();
             SubscribeWatchdog();
@@ -286,7 +288,7 @@ namespace LiveHelper.Views
                 }
 
                 // 2) 确保分区列表已加载（否则选不中分区）
-                if (_areas == null)
+                if (_areas == null || _areas.Count == 0)
                 {
                     await LoadAreasAsync();
                 }
