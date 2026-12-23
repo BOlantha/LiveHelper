@@ -56,6 +56,12 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 01:45 | DeepSeek | commit `70e6e57` | 修最后两条：托盘后台初始化、AutoInit 代次传入 helper
+- `App` 的 `startInTray` 分支不再直接 return：构造 `MainWindow`（不 Show），`_mainWindow` 赋值并挂 Closed，调用 `InitializeBackendInTrayAsync()`；后者在不显示窗口的情况下执行 TryRestoreLoginAsync、LoadPlugins、RefreshPluginList，并按 restored 调用 `ShowView("stream")`/`ShowView("login")`；`OnLoaded` 的 `_initialized` 分支在窗口首次真正打开时（`_trayMode && _trayInitCompleted`）调用 RestoreAutoOpenPlugins，正常显示插件窗口。
+- `StreamView.FillOwnRoomAsync(int gen=-1)` / `FetchStreamKeyAsync(bool force=false,int gen=-1)`：AutoInit 把当前 `_autoInitGeneration` 传入；在 await 返回后若代次变了直接 return，不写 RoomIdBox/Config.RoomId/推流码/状态。ConnectAsync 已有 Connect 代次 + ResetAutoInit 清理。
+- 验证：Release build Done；以 `--tray` 启动：01:44:28 启动模式仅托盘 → 01:44:29.585 登录有效/登录恢复 True → 01:44:29.773 插件 5 个 → 01:44:30.066 分区 463 → 01:44:30.605 自动初始化完成，窗口标题为空（MainWindow 未显示）；再启动 exe 触发单实例信号，01:44:43.205 主窗口已打开（count 仍 1），并自动打开直播互动/房间观众插件窗口。无 ERROR。
+- 至此第二轮复审的 13 条高危全部有处理（9 条在 86697d5，峰值+房间隔离在 2e11fff，最后两条在 70e6e57）。竞态/异常路径未逐项手测。
+
 ### 2026-12-24 01:42 | DeepSeek | commit `2e11fff` | 修在线峰值采样 + 隔离别人房间 live 事件
 - `StatsPlugin` 新增 5s 一次 `DispatcherTimer` 调 `NoteOnline(_ctx.LastOnlineCount)`（只在直播中或有当前场次时），OnUnload 停表退订；PeakOnline 不再是 0。
 - `StreamView` 的 LiveStatusChanged 处理器：当本机正在直播且 `Session.ConnectedRoomId != _roomId` 时忽略状态事件（弹幕页看别人房间不再停自家看门狗）。
