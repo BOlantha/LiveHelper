@@ -34,10 +34,10 @@
 ## 最新状态
 
 - 仓库：`C:\Users\Administrator\Desktop\sdk\LiveHelper`　分支 `main`
-- 当前 HEAD：`c735167`（2026-12-24 00:34 +0800；下一次更新后以 `git log --oneline -3` 为准），工作区干净
+- 当前 HEAD：`bff7eaa`（2026-12-24 00:43 +0800；下一次更新后以 `git log --oneline -3` 为准），工作区干净
 - 主程序版本：`0.1.2`（已发布 release，GitHub/Gitee tag `v0.1.2`）
 - 当前插件版本：Viewers `0.2.1`；LivePanel `0.2.0`；DanmakuTts `0.2.0`；AutoReply `0.1.0`；Stats `0.1.0`
-- **未发布**：`0022f06`、`29d316d`、`509ddfc`、`93ef34e`、`d9c98ab`、`516d287`、`c735167` 在 0.1.2 之后、还没 bump 版本号/打包
+- **未发布**：`0022f06`、`29d316d`、`509ddfc`、`93ef34e`、`d9c98ab`、`516d287`、`c735167`、`bff7eaa` 在 0.1.2 之后、还没 bump 版本号/打包
 - 部署目录：`C:\Users\Administrator\Desktop\LiveHelper\LiveHelper.exe`；日志 `%LOCALAPPDATA%\LiveHelper\logs\YYYY-MM-DD.log`
 - 最近一次确认（2026-12-24 00:33）：LiveHelper 正在运行（PID 21856，本机部署含 c735167）
 - 构建必须用本地 SDK：`C:\Users\Administrator\Desktop\sdk\_setup\dotnet100\dotnet.exe`（8.0.100）；用 `C:\Users\Administrator\Desktop\sdk\build.bat`，**构建前必须停掉 LiveHelper**。系统自带 dotnet 10 不可用。
@@ -55,6 +55,27 @@
 ---
 
 ## 变更记录（最新在最上面）
+
+### 2026-12-24 00:43 | DeepSeek | commit `bff7eaa` | 审计补漏：网络异常缓存登录后后台复验；自动初始化失败可重试
+- 为什么（审 c735167 时发现的漏洞）：
+  1. `TryRestoreLoginAsync` 在 Verify 抛异常时直接信本地 `Uid` 返回 true，但**永远不会再找服务器确认**：如果本地 cookie 刚好真的失效，界面会一直当已登录；服务端返回未登录也没人发现。
+  2. `StreamView.OnEnter` 在 `_autoLoaded=true` 后调 `_ = AutoInitAsync()`；`AutoInitAsync` 失败 catch 后没有把 `_autoLoaded` 置回 false，也没有重试。一次 SSL/网络异常后：标题/分区/推流码不自动加载，切走切回也走不到 `AutoInitAsync`，只能重启——就是用户体感的“获取东西特别慢/卡死”。
+- 改了什么：
+  - `LiveSession.cs`：新增 `public event Action LoginExpired`；`StartLoginRecheck()` / `RecheckLoginAfterNetworkErrorAsync()`（`_loginRechecking` 防重入）。网络 fallback 后按 5s、10s、20s 后台调用 `VerifyLoginAsync`：
+    - 成功 → 更新 LastUserName 保存，日志“后台复验：登录态有效”；
+    - `LastVerifyError == null`（服务器明确未登录）→ `_api.SetAuth("","")` + `LoginExpired` 事件，UI 回登录页；
+    - 仍网络异常 → 保持本地登录态，最后打 WARN“后台复验仍遇网络异常，继续使用本地登录态”（不再误踢）。
+  - `MainWindow.xaml.cs`：订阅 `Session.LoginExpired`（handler `_loginExpiredHandler` → Dispatcher → `OnLoginLost()` 回登录页）；真退出时解绑。
+  - `StreamView.xaml.cs`：`AutoInitAsync` 加 `completed` 标志；`finally` 里若未完成 → `_autoLoaded=false`；`_autoInitRetries` 最多 2 次自动重试（每次 4s 后 `_autoLoaded=true; _ = AutoInitAsync()`），成功重置计数。用户切回推流页也会因 `_autoLoaded=false` 再次触发。
+- 涉及文件：`src/LiveHelper.Core/LiveSession.cs`、`src/LiveHelper/MainWindow.xaml.cs`、`src/LiveHelper/Views/StreamView.xaml.cs`
+- 验证（继续用坏代理 `HTTPS_PROXY=http://127.0.0.1:9` 模拟断网，Release build Done）：
+  - 00:41:29.774 `校验登录失败 | 127.0.0.1:9 积极拒绝` → 00:41:29.775 `登录校验遇到网络异常，先用本地保存的登录态继续运行` / `登录恢复: True`（没踢登录页）。
+  - 后台复验日志：36.815、48.850、42:10.895 共 3 次 `校验登录失败`，最后 `后台复验仍遇网络异常，继续使用本地登录态`；期间**没有** `登录态已失效 / 登录恢复 False`，事件未误触发。
+  - 自动初始化重试有界：`自动初始化失败` 共 3 次（36.073 初始 + 46.211、56.362 两次 4s 重试），之后不再刷 `自动初始化失败`（count=3，等了 20 秒未增加）。说明失败后会重试且不会无限循环。
+  - 清掉坏代理重启：00:42:48 启动 → 00:42:49.075 `登录有效` / 49.08 `登录恢复: True` → 49.519 分区列表 463 → 00:42:50.103 `自动初始化完成`；当前进程 PID 27740 运行中，无新的 ERROR。
+- 遗留/给下一位：
+  - 真实 QR 扫码后的自动初始化仍待用户手测（前一条已离线证明 `ApplyLogin` 置 UID=True）。
+  - 如果后台复验确认登录失效，`LoginExpired` → `OnLoginLost()` 会切登录页；这条路径没法在真实失效 cookie 上演练（会清除真实 cookie），逻辑上由 `LastVerifyError == null` 分支触发，待观察。
 
 ### 2026-12-24 00:34 | DeepSeek | commit `c735167` | 修“掉登录”和扫码登录后获取东西慢（SSL 被误判 + 扫码没写回 UID）
 - 现象：12-23 19:59 启动时登录恢复把用户踢回扫码页；20:00:08 扫码成功后，直到 20:00:50 退出都没有“自动初始化完成”，弹幕反复连上又断（20:00:27~20:00:49 每 2~3 秒一次 `WebSocket 已连接` → `remote party closed ... without completing the close handshake`）。用户说“掉登录，然后第二次进程序登进去获取东西特别慢”。
