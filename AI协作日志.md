@@ -56,6 +56,17 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 01:07 | DeepSeek | commit `34fc58f` | 中危审计项修复（窗口泄漏/尺寸保存/托盘开关/弹幕清空/推流并发/滚轮Z序）
+- 已修（`34fc58f`，8 个文件）：
+  - `PluginsView`：`WireWindowLifetime` 保存 `ownerClosed` 并在插件窗口关闭时 `owner.Closed -=`；`AttachResizeHitTest` 注册 `win.Closed` 移除 `ResizeStates`/`LockedWindows` 中的 hwnd；`OnWindowMouseUp` 改为 `(st.Win.Content as Border)?.Child is IWindowResizeControl`（原判断永远 false，拖边最后一段尺寸不保存）。
+  - 设置：`ApplyAutoStart` 写 `"exe" --tray`（以前不带参数，开机后 1 秒弹主窗口，和“后台静默待命”文案相反）；`MainWindow.OnClosing` 现在看 `Config.MinimizeToTray`：true 才隐藏到托盘；false 调 `App.ShutdownFromWindowClose()` 标记退出+释放托盘并走容量清理（窗口关闭后 Shutdown），不再无视该开关。
+  - 弹幕页：`Clear_Click` 同时 `_visible.Clear()` 清选中项（以前旧消息/计数残留）；`DanmakuView.xaml` 去掉不存在的 `ItemMinWidth` 绑定，图片宽高改绑 `EmoticonWidth/EmoticonHeight`。
+  - `StreamView`：新增 `_autoInitInProgress`；AutoInit 进行中重进推流页不再并行 `EnsureConnectedAsync/SyncLiveStateAsync`，避免重复 Connect 后误报“连接失败”。
+  - `PluginWheelRouter.FindTopListAt`：按 Z 序遇到光标下第一个可见顶层窗口——若是自己登记的插件窗口才查列；若是其它非 WS_EX_TRANSPARENT 普通窗口立刻返回 null（不再只看插件窗口的 Z 序，普通窗口遮住时不会滚到被遮住的插件列表）。
+- 验证：Release build Done；01:07:18 启动 → 19.227 登录有效/19.233 登录恢复 True → 19.529 插件 5 个 → 19.866 分区 463 → 20.582 自动初始化完成；当前 PID 28652；配置里 MinimizeToTray=true（正常还是隐藏到托盘）。交互场景（重复开关插件窗口/拖边保存/关窗退出）未逐项手测。
+- 仍未修（低优先/未覆盖）：
+  - 设置 `StartInTray` 没有 UI（只用 --tray）；`LoginService` 每次 new HttpClient 未 dispose（可共用静态）；`CoverCropWindow` 只 Loaded 计算 crop 无 SizeChanged；`StreamView._statusTimer` 离开推流页不停（每 10s 房间信息）；`DanmakuView` 插件尚未加载完时点进弹幕页会把 `_autoEmbedded` 置 true；ScrollBar 模板无 Track RepeatButton（点轨道不翻页，仅影响插件窗口）；`Autoreply` 重扫/插件窗口实例等。
+
 ### 2026-12-24 01:03 | DeepSeek | commit `4a7aeaf` | 高位审计项继续修：看门狗竞态/房间信息误判/插件重扫泄漏/Dispose/登录代次/二维码取消
 - 改了什么：
   - `StreamWatchdog.TryReconnectAsync`：每次 await 后检查 `ct.IsCancellationRequested`/`ExpectLive`，真正 `RestartStreamAsync` 前再查一次；`StreamView` 关闭直播时先 `wd.ExpectLive=false; wd.Stop()` 再 `await StopAllAsync`（失败/异常会恢复看门狗）。修“手动下播时看门狗把 OBS 重新推起来”。
