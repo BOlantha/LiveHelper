@@ -155,21 +155,28 @@ namespace AutoReply
             return null;
         }
 
-        private void TryReply(string reply)
+        private async void TryReply(string reply)
         {
             try
             {
                 var w = _ctx.Writer;
                 if (w == null || !w.CanWrite) return;
+                if (string.IsNullOrWhiteSpace(reply)) return;
+                if (reply.Length > 40)
+                {
+                    reply = reply.Substring(0, 40);
+                    _ctx?.Log("自动回复超过 40 字，已截断后发送");
+                }
 
                 // B 站最少 5 秒一条，这里再保守 1 秒，避免撞上限
                 if ((DateTime.Now - _lastSend).TotalSeconds < MinSendGapSeconds) return;
 
                 _lastSend = DateTime.Now;
-                _ = w.SendDanmakuAsync(reply);
+                await w.SendDanmakuAsync(reply);
             }
             catch (Exception ex)
             {
+                _lastSend = DateTime.MinValue;   // 发送失败不要把 6 秒间隔也占掉
                 _ctx?.LogError("自动回复发送失败", ex);
             }
         }

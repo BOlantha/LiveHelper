@@ -1418,10 +1418,12 @@ namespace LiveHelper.Views
                     //   之后即使单独打开窗口，ChoosePalette() 也会走
                     //   「嵌入 → 跟随主程序」分支，用户选的配色永远不生效。
                     //   （这就是「改配色完全没反应」的真正原因）
+                    if (v is IPluginPanel panel) panel.OnWindowClosed();
+
+                    // 先 OnWindowClosed（此时 _embedded 仍为 true，几何/AutoOpen 保存会跳过），
+                    // 再 SetEmbeddedMode(false) 恢复视图配色状态。否则会把主窗口几何写进插件配置。
                     if (v is IEmbeddablePanel emb)
                         emb.SetEmbeddedMode(false);
-
-                    if (v is IPluginPanel panel) panel.OnWindowClosed();
                 }
                 catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
             }

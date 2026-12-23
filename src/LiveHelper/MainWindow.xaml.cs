@@ -114,6 +114,14 @@ namespace LiveHelper
                     // ⚠ 第一件事：停推流。
                     //   直播间都没了还继续推 = 白费带宽和电，
                     //   而且在 B 站那边可能被记为「违规后仍在推」。
+                    // 先让看门狗失效并停止：否则它会在应急停 OBS 的 500ms 空窗里
+                    // 看到「该直播却没在推」→ 又把 OBS 重推起来。
+                    try
+                    {
+                        var wd = Session.Watchdog;
+                        if (wd != null) { wd.ExpectLive = false; wd.Stop(); }
+                    }
+                    catch (Exception ex) { Log.Ignore("UI", "应急停止看门狗", ex); }
                     var (stopped, msg) = await Session.GoLive.EmergencyStopStreamAsync();
 
                     Log.Warn("UI", $"直播间被封禁，应急停推流: {stopped} / {msg}");

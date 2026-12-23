@@ -269,6 +269,7 @@ namespace LiveHelper.Core
 
         public void Logout()
         {
+            _connectGeneration++;
             new LoginService().Clear();
             _api.SetAuth("", "");
             _config.Current.LastUserName = "";
@@ -279,6 +280,7 @@ namespace LiveHelper.Core
         // ── 弹幕 ────────────────────────────────
 
         private int _connecting;   // 防重入：0=空闲 1=正在连接
+        private int _connectGeneration;
 
         /// <summary>
         /// 连接弹幕服务器。
@@ -309,8 +311,11 @@ namespace LiveHelper.Core
                 return IsConnected;
             }
 
+            int gen = 0;
             try
             {
+                // 这次连接的代次：Disconnect/Logout 会自增，旧代次在 await 返回后必须立刻退出
+                gen = ++_connectGeneration;
                 // 连别的房间前先把旧连接关掉
                 if (_danmaku != null)
                 {
@@ -322,11 +327,11 @@ namespace LiveHelper.Core
                 _autoReconnect = true;
                 _reconnectAttempts = 0;
 
-                _config.Current.RoomId = roomId;
-                _config.Save();
-
                 // 发弹幕要用真实房间号
                 var (realRoom, _) = await _api.GetRealRoomAsync(roomId);
+                if (gen != _connectGeneration) { Log.Info("Session", "连接请求已被登出/断开取消"); return false; }
+                _config.Current.RoomId = roomId;
+                _config.Save();
                 _writer.SetRoom(realRoom);
                 _connectedRoom = roomId;
 
@@ -334,6 +339,7 @@ namespace LiveHelper.Core
                 client.JsonReceived += OnJson;
                 client.ConnectionChanged += (ok, msg) =>
                 {
+                    if (gen != _connectGeneration) return;   // 登出/断开后旧连接的回调不算数
                     ConnectionChanged?.Invoke(ok, msg);
                     if (ok)
                     {
@@ -367,10 +373,18 @@ namespace LiveHelper.Core
 
                 _danmaku = client;
                 await client.StartAsync(roomId);
+                if (gen != _connectGeneration)
+                {
+                    Log.Info("Session", "连接在启动期间已被取消，丢弃刚建立的连接");
+                    try { client.Stop(); client.Dispose(); } catch { }
+                    if (ReferenceEquals(_danmaku, client)) _danmaku = null;
+                    return false;
+                }
                 return true;
             }
             catch (Exception ex)
             {
+                if (_disposed || gen != _connectGeneration) return false;   // 登出/断开引起的 Dispose 异常不算连接失败
                 Log.Error("Session", "连接失败", ex);
                 ConnectionChanged?.Invoke(false, ex.Message);
                 return false;
@@ -383,6 +397,7 @@ namespace LiveHelper.Core
 
         public void Disconnect()
         {
+            _connectGeneration++;   // 使在途 ConnectAsync 的 await 返回后失效
             // 主动断开时不自动重连
             _autoReconnect = false;
             try { _reconnectCts?.Cancel(); } catch { }
@@ -555,6 +570,10 @@ namespace LiveHelper.Core
             if (parsed.LiveStatusChanged.HasValue)
             {
                 Log.Info("Session", parsed.LiveStatusChanged.Value ? "收到开播信号" : "收到下播信号");
+
+                // 新的一次开播周期：允许下一次封禁/切断再次触发应急停推流与通知。
+                // 之前 _blockNotified 整个进程只置 true 不复位，第二次封禁就完全被吞掉了。
+                if (parsed.LiveStatusChanged.Value) _blockNotified = false;
 
                 // 先更新状态，再通知订阅者 ——
                 // 订阅者拿到事件后可能会读 IsLive，读了得是新值。

@@ -85,6 +85,24 @@ namespace LiveHelper.Views
             _autoInitRetries = 0;
             _autoInitInProgress = false;
             _autoInitRetryScheduled = false;
+
+            // ⚠ 换账号/登出：清掉上一个账号派生出来的房间/推流码/标题等 UI，
+            //   否则新账号会沿用旧账号的 RoomIdBox（非空且 _roomId>0 会跳过 FillOwnRoom）、
+            //   旧 CodeBox（非空会跳过取流码）→ 操作的是旧账号直播间。
+            _liveStateGeneration++;
+            _isLive = false;
+            _liveStartTime = null;
+            _roomId = 0;
+            _selectedArea = null;
+            _pendingAreaId = 0;
+            RoomIdBox.Text = "";
+            AddressBox.Text = "";
+            CodeBox.Text = "";
+            TitleBox.Text = "";
+            try { if (CoverPreview != null) CoverPreview.Source = null; } catch { }
+            _coverBytes = null;
+            _uploadedCoverUrl = null;
+            try { MainWindow.Instance?.Session?.MarkLiveStopped(); } catch { }
         }
 
         public void OnEnter()
@@ -981,8 +999,8 @@ namespace LiveHelper.Views
             }
             try
             {
-                var (ok, msg) = await mw.Session.GoLive.StopAllAsync(_roomId);
-                SetStatus(msg, !ok);
+                var (ok, obsStopped, msg) = await mw.Session.GoLive.StopAllAsync(_roomId);
+                SetStatus(msg, !ok || !obsStopped);
 
                 if (ok)
                 {
@@ -1253,6 +1271,14 @@ namespace LiveHelper.Views
                 {
                     // 居然直接成功了（可能之前已经认证过）
                     FillStreamInfo(probe.Address, probe.Code);
+                    _isLive = true;
+                    _liveStartTime = DateTime.Now;
+                    SetLiveButtonState(true);
+                    ApplyLiveMode(true);
+                    var wd0 = mw.Session.Watchdog;
+                    wd0.ExpectLive = true;
+                    if (!wd0.Running) wd0.Start();
+                    Log.Info("UI", "人脸认证探测直接开播成功：已同步本机直播状态并启动看门狗");
                     SetStatus("已开播，请把推流码填进 OBS", false);
                     return;
                 }

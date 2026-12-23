@@ -271,7 +271,15 @@ namespace LiveHelper.Core
                 using var doc = JsonDocument.Parse(json);
                 var root = doc.RootElement;
 
-                if (root.GetProperty("code").GetInt32() != 0) return false;
+                int code = root.GetProperty("code").GetInt32();
+                if (code != 0)
+                {
+                    // -352 风控 / -412 限流 / -509 过载 等是服务端临时异常，不能当“凭据失效”；
+                    // 只有 code==0 && isLogin=false 才是明确未登录。
+                    LastVerifyError = new InvalidOperationException("nav 接口返回 code=" + code);
+                    Log.Warn("Login", $"校验登录暂时不可判定: nav code={code}");
+                    return false;
+                }
 
                 var data = root.GetProperty("data");
                 if (!data.TryGetProperty("isLogin", out var il) || il.ValueKind != JsonValueKind.True)

@@ -227,15 +227,8 @@ private sealed class DragState
                 RebuildColors();
             }
         }
-        if (embedded && _pinned)
-        {
-            _pinned = false;
-            Window window = Window.GetWindow(this);
-            if (window != null)
-            {
-                ApplyLockState(window, locked: false);
-            }
-        }
+        // 嵌入/退出嵌入不改用户的持久置顶偏好！这个实例的窗口是主窗口。
+        // 原来 `_pinned=false` 会经属性 setter 把 Config.PinToTop 永久清掉。
         _plugin.Context?.Log(embedded ? "在线观众：进入嵌入模式（关闭置顶/位置记忆/拖动/标题栏/窗口外观）" : "在线观众：退出嵌入模式");
     }
 
@@ -1659,7 +1652,7 @@ private sealed class DragState
             catch
             {
             }
-            if (flag)
+            if (!_embedded && flag)
             {
                 _plugin.Config.AutoOpen = false;
                 _plugin.SaveConfig();

@@ -1422,7 +1422,7 @@ namespace LivePanel
                 }
                 catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
 
-                if (mainStillOpen)
+                if (!_embedded && mainStillOpen)
                 {
                     _plugin.Config.AutoOpen = false;
                     _plugin.SaveConfig();

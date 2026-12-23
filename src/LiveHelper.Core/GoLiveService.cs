@@ -354,21 +354,35 @@ namespace LiveHelper.Core
         }
 
         /// <summary>停止推流并下播</summary>
-        public async Task<(bool Ok, string Message)> StopAllAsync(long roomId)
+        public async Task<(bool Ok, bool ObsStopped, string Message)> StopAllAsync(long roomId)
         {
             // 与 RestartStreamAsync 共用同一把门：如果看门狗正在自动重推，
             // 下播必须等它彻底退出后再执行，不能在它后面被 StartStream 重新推起来。
             await _streamGate.WaitAsync();
             try
             {
+                bool obsStopped = false;
                 if (ObsConnected)
                 {
-                    try { await _obs.StopStreamAsync(); }
+                    try
+                    {
+                        await _obs.StopStreamAsync();
+                        await Task.Delay(300);
+                        var (still, _) = await _obs.GetStreamStatusAsync();
+                        obsStopped = !still;
+                        if (!obsStopped) Log.Warn("GoLive", "下播时 OBS 仍在推流");
+                    }
                     catch (Exception ex) { Log.Warn("GoLive", "停止 OBS 推流失败: " + ex.Message); }
+                }
+                else
+                {
+                    Log.Warn("GoLive", "下播时 OBS 未连接，无法确认本地推流已停止");
                 }
 
                 var (ok, msg) = await _stream.StopLiveAsync(roomId);
-                return (ok, msg);
+                if (ok && !obsStopped)
+                    msg = "已下播；但 OBS 推流未确认停止（可能还在推）——请在 OBS 里手动点「停止推流」";
+                return (ok, obsStopped, msg);
             }
             finally { _streamGate.Release(); }
         }
@@ -386,6 +400,10 @@ namespace LiveHelper.Core
         /// </summary>
         public async Task<(bool Stopped, string Message)> EmergencyStopStreamAsync()
         {
+            // 与 RestartStreamAsync/StopAllAsync 共用门：不能在自动重连写入 StartStream 的同时停流
+            await _streamGate.WaitAsync();
+            try
+            {
             // ① 优先：通过 WebSocket 让 OBS 停
             if (ObsConnected)
             {
@@ -419,6 +437,8 @@ namespace LiveHelper.Core
             return (false, obsRunning
                 ? "OBS 未连接 WebSocket，无法自动停止 —— 请手动点 OBS 的「停止推流」"
                 : "OBS 未运行，无需处理");
+            }
+            finally { _streamGate.Release(); }
         }
         /// <summary>
         /// 查询推流健康度（给看门狗用）。
