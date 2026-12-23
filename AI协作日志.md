@@ -56,6 +56,11 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 01:54 | DeepSeek | commit `39c7b27` | 性能优化：观众榜刷新节流 + 去克隆 + 房间状态查询合并
+- `ViewersView.RefreshAsync`：之前每次弹幕触发的 _debounce(1.2s) 都可能调一次在线榜 API；新增 `_lastFetchUtc`，非 force 的刷新间隔至少 `max(3000ms, RefreshSeconds*1000-2000ms)`（默认 8s），定时 Tick/退出全屏/force 不受影响。活跃聊天时在线榜 API 频率从约 1.2s/次 降到 ≥8s/次。去掉每次刷新为每个 Viewer 重新 new OnlineViewerInfo 的整表克隆（ApplyRank 只读）。
+- `StreamView.SyncLiveStateAsync`：快速来回切页签时每次 OnEnter 都发一次 room_info；新增 5 秒内只校准一次（`_lastLiveSyncUtc`），之后每 10s 的 _statusTimer 继续刷新。
+- 验证：Release build Done；01:54:03 自动初始化完成，PID 17412，CPU≈2.25s、WorkingSet≈209MB 启动空闲；节流/合并的请求数下降需靠真实刷屏/切页日志验证（未做基准对比）。
+
 ### 2026-12-24 01:45 | DeepSeek | commit `70e6e57` | 修最后两条：托盘后台初始化、AutoInit 代次传入 helper
 - `App` 的 `startInTray` 分支不再直接 return：构造 `MainWindow`（不 Show），`_mainWindow` 赋值并挂 Closed，调用 `InitializeBackendInTrayAsync()`；后者在不显示窗口的情况下执行 TryRestoreLoginAsync、LoadPlugins、RefreshPluginList，并按 restored 调用 `ShowView("stream")`/`ShowView("login")`；`OnLoaded` 的 `_initialized` 分支在窗口首次真正打开时（`_trayMode && _trayInitCompleted`）调用 RestoreAutoOpenPlugins，正常显示插件窗口。
 - `StreamView.FillOwnRoomAsync(int gen=-1)` / `FetchStreamKeyAsync(bool force=false,int gen=-1)`：AutoInit 把当前 `_autoInitGeneration` 传入；在 await 返回后若代次变了直接 return，不写 RoomIdBox/Config.RoomId/推流码/状态。ConnectAsync 已有 Connect 代次 + ResetAutoInit 清理。
