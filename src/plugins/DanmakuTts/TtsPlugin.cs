@@ -12,7 +12,7 @@ namespace DanmakuTts
     public sealed class TtsPlugin : IPlugin
     {
         public string Name => "弹幕朗读";
-        public string Version => "0.2.0";
+        public string Version => "0.2.1";
 
         private IPluginContext _ctx;
         private TtsConfig _config;

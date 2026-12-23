@@ -17,7 +17,7 @@ namespace Stats
     public sealed class StatsPlugin : IPlugin
     {
         public string Name => "开播统计";
-        public string Version => "0.1.0";
+        public string Version => "0.1.1";
 
         private IPluginContext _ctx;
         private StatsConfig _config;

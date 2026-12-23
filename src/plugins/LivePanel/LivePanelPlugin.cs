@@ -19,7 +19,7 @@ namespace LivePanel
     public sealed class LivePanelPlugin : IPlugin
     {
         public string Name => "直播互动";
-        public string Version => "0.2.0";
+        public string Version => "0.2.1";
 
         private IPluginContext _ctx;
         private PanelConfig _config;

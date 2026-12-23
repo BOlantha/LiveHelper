@@ -19,7 +19,7 @@ namespace Viewers
     public sealed class ViewerPlugin : IPlugin
     {
         public string Name => "在线观众";
-        public string Version => "0.2.1";
+        public string Version => "0.2.2";
 
         private IPluginContext _ctx;
         private ViewerConfig _config;

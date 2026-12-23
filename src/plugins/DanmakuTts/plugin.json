@@ -1,7 +1,7 @@
 {
   "id": "danmaku-tts",
   "name": "弹幕朗读",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "",
   "description": "把弹幕、礼物、上舰、醒目留言念出来",
   "entry": "DanmakuTts.TtsPlugin",
