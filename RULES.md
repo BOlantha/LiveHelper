@@ -142,7 +142,7 @@ label.Foreground = Comm("TextBrush");  // 另一个来源
 
 **当前版本（2026-12-24 打包准备，以 csproj / plugin.json 为准）：**
 
-- 主程序 `LiveHelper`：`0.2.0`（大版本：UI 重做 + 托盘后台 + 审计/性能修复）
+- 主程序 `LiveHelper`：`0.2.1`（0.2.0 大版本：UI 重做 + 托盘后台 + 审计/性能修复；0.2.1 修 SEND_GIFT_V2 礼物解析）
 - 插件「在线观众」`Viewers`：`0.2.2`
 - 插件「直播互动」`LivePanel`：`0.2.1`
 - 插件「弹幕朗读」`DanmakuTts`：`0.2.1`
