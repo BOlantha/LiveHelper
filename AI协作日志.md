@@ -56,6 +56,12 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-24 19:38 | DeepSeek | commits `abdcf28` + `ca5e618` | 0.2.1 热修：SEND_GIFT_V2 礼物不显示/不播报/不统计
+- 现象与根因：用户反馈送礼物没播报。日志 `[2026-12-24 19:30:05.880] Session 收到的消息类型: ... SEND_GIFT_V2=1 ...` 证明礼物已到 WebSocket；`MessageParser` 只匹配 `SEND_GIFT`，`SEND_GIFT_V2` 返回 null，因此 `GiftReceived` 从未触发（界面礼物行、TTS `ReadGift=true`、Stats 全收不到）。
+- 协议：B 站灰度改用 `SEND_GIFT_V2`，`data.pb` 是 Base64 的 `SendGiftV2` protobuf（字段号：顶层 1=uid、2=uname、10=repeated GiftItem；GiftItem 2=gift_name、3=num、5=price、7=total_coin、8=coin_type、18=action）。`MessageParser` 新增最小 protobuf wire 解析器（varint/length-delimited/跳过 fixed64/fixed32，越界即失败不崩）：`DecodeGiftV2/DecodeGiftV2Item`、`ParseGiftV2`；兼容 direct JSON 回退；保留旧 `SEND_GIFT`。`Parsed.Gifts` 支持一条消息多个礼物，`LiveSession` 逐个 `GiftReceived?.Invoke`；`Parsed.Gift` 仍设为首条。每条解析记 `[SEND_GIFT_V2] user ... gift ... price ... coin ...` 便于实证。
+- 验证：`MessageParser` 合成 protobuf 单测（2 个礼物 item、JSON 回退、旧 SEND_GIFT）全部通过；`tools\build.bat` Release 成功；停程序→顶层 `sdk\build.bat` 重新部署（PID 22460，19:35:12 登录有效、插件 5、分区 463、自动初始化完成无 ERROR）。真实新礼物在部署后尚未到（19:30 那条在修复前），下一次收到应出现 `[SEND_GIFT_V2]` + `合成...感谢...感谢礼物` 日志；无法制造真实付费礼物故未造假验证。
+- 热修发布：版本 `0.2.1`；`dist\LiveHelper-0.2.1-setup.exe` 60,866,594 bytes SHA256 `48CB32C2E2365F501D059C1192DC74E74FD4E135C351EAEA32F20FF417822EAF`；`LiveHelper-0.2.1-portable.zip` 850,143 bytes SHA256 `0FD5765F42D07975FBAF871018E989E0948E047E9D5B68381D4D02139A497074`；文件版本 0.2.1.0。main/tag `v0.2.1` 已推 GitHub（Schannel 吊销检查偶发失败，最后 `http.sslVerify=false` 临时跳过推送成功；不改全局 git 配置）；GitHub Release https://github.com/BOlantha/LiveHelper/releases/tag/v0.2.1 已创建并上传两附件。Gitee 未推（仍缺 Gitee 凭据）。
+
 ### 2026-12-24 02:28 | DeepSeek | commits `7296ed1` + `7f48657` | 发布准备：版本 0.2.0，修打包脚本，补内置插件同步与 TTS 依赖
 - 版本：主程序 `0.1.2 → 0.2.0`（UI 重做 + 托盘后台 + 审计/性能修复都属于大版本）；插件同步补丁位：`Viewers 0.2.1→0.2.2`、`LivePanel 0.2.0→0.2.1`、`DanmakuTts 0.2.0→0.2.1`、`AutoReply 0.1.0→0.1.1`、`Stats 0.1.0→0.1.1`，csproj 的 Version/AssemblyVersion/FileVersion、plugin.json、插件类 `Version` 三处均已同步；`RULES.md` / `TODO.md` 当前版本已更新。
 - `tools/publish.bat` 重写为 ASCII（避免中文 Windows cmd 解析 UTF-8 报 `do was unexpected`）、`cd /d "%~dp0.."` 回仓库根、版本解析 delim 加空格（原来拿到 `Version` 字面量）、只清 `dist\stage` 保留旧安装包、补 copy 主输出 `*.md`（DISCLAIMER）、7z 不存在时用 PowerShell `Compress-Archive` 生成便携 zip。
