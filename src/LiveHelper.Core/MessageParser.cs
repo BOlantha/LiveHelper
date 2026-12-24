@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Text;
 using System.Text.Json;
 using LiveHelper.PluginApi;
 
@@ -14,6 +16,8 @@ namespace LiveHelper.Core
         {
             public DanmakuMessage Danmaku;
             public GiftMessage Gift;
+            /// <summary>SEND_GIFT_V2 一条消息可带多个礼物（盲盒/批量）；旧 SEND_GIFT 走 Gift。</summary>
+            public List<GiftMessage> Gifts;
             public GuardMessage Guard;
             public SuperChatMessage SuperChat;
             public EnterMessage Enter;
@@ -49,6 +53,7 @@ namespace LiveHelper.Core
                 {
                     "DANMU_MSG" => new Parsed { Danmaku = ParseDanmaku(root) },
                     "SEND_GIFT" => new Parsed { Gift = ParseGift(root) },
+                    "SEND_GIFT_V2" => ParseGiftV2(root),
                     "GUARD_BUY" => new Parsed { Guard = ParseGuard(root) },
                     "USER_TOAST_MSG" => new Parsed { Guard = ParseGuardToast(root) },
                     "SUPER_CHAT_MESSAGE" => new Parsed { SuperChat = ParseSuperChat(root) },
@@ -321,6 +326,206 @@ namespace LiveHelper.Core
                 IsPaid = d.TryGetProperty("paid", out var p) && p.ValueKind == JsonValueKind.True,
                 Time = DateTime.Now
             };
+        }
+
+        // ── SEND_GIFT_V2 ─────────────────────────
+        //
+        // B 站从 2026 年中开始灰度/切流到 SEND_GIFT_V2：
+        //   { cmd:"SEND_GIFT_V2", data:{ pb:"<base64 protobuf SendGiftBroadcast>" } }
+        // 旧 SEND_GIFT 的 data 直出字段在这里没有了，只认 SEND_GIFT 会把礼物整条丢掉
+        // （日志现象：SEND_GIFT_V2=N，但礼物区、TTS、统计都收不到）。
+        //
+        // 字段号来自社区实测的 SendGiftV2：
+        //   顶层 1=uid, 2=uname, 10=repeated GiftItem gift_list
+        //   GiftItem 1=gift_id, 2=gift_name, 3=num, 5=price, 7=total_coin, 8=coin_type
+        // 同时也兼容少数测试环境直接给 JSON 字段（gift_name/giftName、num 等）。
+        private sealed class PbSlice
+        {
+            public int Start;
+            public int Length;
+        }
+
+        private static Parsed ParseGiftV2(JsonElement root)
+        {
+            if (!root.TryGetProperty("data", out var d) || d.ValueKind != JsonValueKind.Object)
+                return null;
+
+            var gifts = new List<GiftMessage>();
+            try
+            {
+                if (d.TryGetProperty("pb", out var pbEl) && pbEl.ValueKind == JsonValueKind.String)
+                {
+                    string b64 = pbEl.GetString();
+                    if (!string.IsNullOrEmpty(b64))
+                        DecodeGiftV2(Convert.FromBase64String(b64), gifts);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Parser", "SEND_GIFT_V2 protobuf 解析失败，尝试 JSON 字段: " + ex.Message);
+            }
+
+            if (gifts.Count == 0)
+            {
+                var g = ParseGiftV2Json(d);
+                if (g != null) gifts.Add(g);
+            }
+
+            if (gifts.Count == 0) return null;
+            return new Parsed { Gift = gifts[0], Gifts = gifts };
+        }
+
+        /// <summary>兼容 SEND_GIFT_V2 data 直接是 JSON 字段的形态（gift_name/num/price/coin_type）。</summary>
+        private static GiftMessage ParseGiftV2Json(JsonElement d)
+        {
+            string uname = GetString(d, "uname");
+            if (string.IsNullOrEmpty(uname)) uname = GetString(d, "userName");
+            string giftName = GetString(d, "giftName");
+            if (string.IsNullOrEmpty(giftName)) giftName = GetString(d, "gift_name");
+            long uid = GetLong(d, "uid");
+            int count = (int)GetLong(d, "num");
+            int price = (int)GetLong(d, "price");
+            string coin = GetString(d, "coin_type");
+            bool paid = (d.TryGetProperty("paid", out var p) && p.ValueKind == JsonValueKind.True)
+                        || (price > 0 && !string.Equals(coin, "silver", StringComparison.OrdinalIgnoreCase));
+            if (string.IsNullOrEmpty(uname) && string.IsNullOrEmpty(giftName) && price <= 0) return null;
+            return new GiftMessage
+            {
+                UserId = uid,
+                UserName = uname ?? "",
+                GiftName = string.IsNullOrEmpty(giftName) ? "礼物" : giftName,
+                Count = count > 0 ? count : 1,
+                Price = price,
+                IsPaid = paid,
+                Time = DateTime.Now
+            };
+        }
+
+        private static bool TryReadVarint(byte[] buf, ref int pos, int limit, out ulong value)
+        {
+            value = 0;
+            int shift = 0;
+            while (pos < limit && shift < 64)
+            {
+                byte b = buf[pos++];
+                value |= (ulong)(b & 0x7F) << shift;
+                if ((b & 0x80) == 0) return true;
+                shift += 7;
+            }
+            return false;
+        }
+
+        private static void DecodeGiftV2(byte[] buf, List<GiftMessage> gifts)
+        {
+            var rawItems = new List<PbSlice>();
+            long uid = 0;
+            string uname = "";
+            int pos = 0;
+            int limit = buf.Length;
+
+            while (pos < limit)
+            {
+                if (!TryReadVarint(buf, ref pos, limit, out ulong key)) break;
+                int field = (int)(key >> 3);
+                int wire = (int)(key & 7);
+
+                if (wire == 0)
+                {
+                    if (!TryReadVarint(buf, ref pos, limit, out ulong v)) break;
+                    if (field == 1) uid = (long)v;
+                }
+                else if (wire == 2)
+                {
+                    if (!TryReadVarint(buf, ref pos, limit, out ulong lenEl) || lenEl > (ulong)(limit - pos)) break;
+                    int len = (int)lenEl;
+                    int start = pos;
+                    pos += len;
+                    if (field == 2) uname = Encoding.UTF8.GetString(buf, start, len);
+                    else if (field == 10) rawItems.Add(new PbSlice { Start = start, Length = len });
+                }
+                else if (wire == 1)
+                {
+                    if (pos + 8 > limit) break;
+                    pos += 8;
+                }
+                else if (wire == 5)
+                {
+                    if (pos + 4 > limit) break;
+                    pos += 4;
+                }
+                else break;   // 不支持的 wire type，避免误读后面字节
+            }
+
+            foreach (var slice in rawItems)
+            {
+                var g = DecodeGiftV2Item(buf, slice.Start, slice.Length, uid, uname);
+                if (g != null) gifts.Add(g);
+            }
+        }
+
+        private static GiftMessage DecodeGiftV2Item(byte[] buf, int start, int length, long uid, string uname)
+        {
+            int pos = start;
+            int end = start + length;
+            long giftId = 0, price = 0, totalCoin = 0, timestamp = 0;
+            int num = 0;
+            string giftName = "", coinType = "", action = "";
+
+            while (pos < end)
+            {
+                if (!TryReadVarint(buf, ref pos, end, out ulong key)) return null;
+                int field = (int)(key >> 3);
+                int wire = (int)(key & 7);
+
+                if (wire == 0)
+                {
+                    if (!TryReadVarint(buf, ref pos, end, out ulong v)) return null;
+                    switch (field)
+                    {
+                        case 1: giftId = (long)v; break;
+                        case 3: num = (int)v; break;
+                        case 5: price = (long)v; break;
+                        case 7: totalCoin = (long)v; break;
+                        case 10: timestamp = (long)v; break;
+                    }
+                }
+                else if (wire == 2)
+                {
+                    if (!TryReadVarint(buf, ref pos, end, out ulong lenEl) || lenEl > (ulong)(end - pos)) return null;
+                    int len = (int)lenEl;
+                    int s = pos;
+                    pos += len;
+                    if (field == 2) giftName = Encoding.UTF8.GetString(buf, s, len);
+                    else if (field == 8) coinType = Encoding.UTF8.GetString(buf, s, len);
+                    else if (field == 18) action = Encoding.UTF8.GetString(buf, s, len);
+                }
+                else if (wire == 1)
+                {
+                    if (pos + 8 > end) return null;
+                    pos += 8;
+                }
+                else if (wire == 5)
+                {
+                    if (pos + 4 > end) return null;
+                    pos += 4;
+                }
+                else return null;
+            }
+
+            if (string.IsNullOrEmpty(giftName) && giftId == 0 && price == 0) return null;
+            bool paid = price > 0 && !string.Equals(coinType, "silver", StringComparison.OrdinalIgnoreCase);
+            var g = new GiftMessage
+            {
+                UserId = uid,
+                UserName = uname ?? "",
+                GiftName = string.IsNullOrEmpty(giftName) ? ("礼物#" + giftId) : giftName,
+                Count = num > 0 ? num : 1,
+                Price = (int)price,
+                IsPaid = paid,
+                Time = DateTime.Now
+            };
+            Log.Info("Parser", $"[SEND_GIFT_V2] {g.UserName}({g.UserId}) 送出 {g.GiftName} ×{g.Count} price={price} total={totalCoin} coin={coinType} action={action}");
+            return g;
         }
 
         // ── GUARD_BUY ────────────────────────────

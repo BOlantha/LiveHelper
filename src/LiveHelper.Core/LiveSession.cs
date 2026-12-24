@@ -500,6 +500,11 @@ namespace LiveHelper.Core
 
             // 插件通过各自的 PluginContext 订阅，这里只抛宿主事件
             if (parsed.Danmaku != null) DanmakuReceived?.Invoke(parsed.Danmaku);
+            else if (parsed.Gifts != null && parsed.Gifts.Count > 0)
+            {
+                // SEND_GIFT_V2 一条消息可带多个 GiftItem（盲盒/批量）；逐个抛给界面/TTS/统计。
+                foreach (var gift in parsed.Gifts) GiftReceived?.Invoke(gift);
+            }
             else if (parsed.Gift != null) GiftReceived?.Invoke(parsed.Gift);
             else if (parsed.Guard != null) GuardReceived?.Invoke(parsed.Guard);
             else if (parsed.SuperChat != null) SuperChatReceived?.Invoke(parsed.SuperChat);
