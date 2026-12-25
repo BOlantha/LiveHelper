@@ -264,9 +264,13 @@ namespace LiveHelper.Views
             var mw = MainWindow.Instance;
             if (mw == null || !mw.Session.IsLoggedIn) return;
 
-            // 已经连着就不用管
+            // 已经连着就不用管（顺手清掉可能残留的旧失败红字）
             if (mw.Session.IsConnected)
+            {
+                if (StatusLabel?.Text != null && StatusLabel.Text.Contains("连接失败"))
+                    SetStatus($"已连接房间 {mw.Session.ConnectedRoomId}", false);
                 return;
+            }
 
             string room = RoomIdBox.Text?.Trim();
             if (string.IsNullOrEmpty(room))
@@ -284,10 +288,10 @@ namespace LiveHelper.Views
                 if (realRoom > 0) _roomId = realRoom;
 
                 bool ok = await mw.Session.ConnectAsync(room);
-                if (ok)
+                if (ok || mw.Session.IsConnected)
                 {
-                    mw.Session.StartViewerPolling(realRoom);
-                    SetStatus($"已连接房间 {realRoom}", false);
+                    if (ok) mw.Session.StartViewerPolling(realRoom);
+                    SetStatus($"已连接房间 {(realRoom > 0 ? realRoom : mw.Session.ConnectedRoomId)}", false);
                     Log.Info("UI", "弹幕自动连接成功");
                 }
                 else
