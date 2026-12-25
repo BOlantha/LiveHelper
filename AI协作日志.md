@@ -56,6 +56,10 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 23:50 | Gemini | commit `47dc31e` | 在线观众头像新增轻量本地磁盘缓存（上限 300 个，14 天自动刷新）
+- 改了什么：`ViewerRow.cs` 新增 `%LOCALAPPDATA%\LiveHelper\plugins\Viewers\avatar_cache\` 轻量缓存（按 URL SHA256 前 8 字节命名，单图限制 <512KB，14 天内命中直接秒读本地，超过 300 个自动淘汰最久未用的 60 个），既不占空间（通常仅 2~5MB）又能让老观众头像秒出、无惧 CDN 抖动。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
+
 ### 2026-12-25 23:49 | Gemini | commit `8e23521` | 核心插件体验优化：TTS 净化表情与复读 + 清旧缓存、LivePanel 上下键历史弹幕
 - 改了什么：
   - **`DanmakuTts/TtsPlugin.cs`**：新增 `SanitizeForSpeech` 自动剔除 `[表情]` 括号并把连续重复 4 次以上的字压缩为 3 次（纯表情弹幕直接跳过不念）；启动时后台异步清理 `cache` 中超过 1 天的残留音频文件。
