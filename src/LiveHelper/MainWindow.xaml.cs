@@ -199,8 +199,8 @@ namespace LiveHelper
             Log.Info("UI", "窗口已加载，开始初始化");
             try
             {
-                bool restored = await Session.TryRestoreLoginAsync();
-                Log.Info("UI", $"登录恢复: {restored}");
+                // 登录网络校验与本地插件加载互不依赖：先并发起登录校验，立刻加载本地插件与悬浮窗
+                var loginTask = Session.TryRestoreLoginAsync();
 
                 try
                 {
@@ -221,6 +221,9 @@ namespace LiveHelper
                     }), System.Windows.Threading.DispatcherPriority.Background);
                 }
                 catch (Exception ex) { Log.Warn("UI", "排程自动打开插件失败: " + ex.Message); }
+
+                bool restored = await loginTask;
+                Log.Info("UI", $"登录恢复: {restored}");
 
                 if (restored)
                 {
