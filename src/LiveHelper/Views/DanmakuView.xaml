@@ -63,10 +63,10 @@
 
         <!-- 推流状态：从推流码页移过来，放这里能一直看到 -->
         <Border x:Name="StreamStatusCard" Grid.Row="1" Visibility="Collapsed"
-                Margin="20,6,20,0" Padding="12,8"
+                Margin="20,10,20,0" Padding="14,9"
                 Background="{DynamicResource PanelBgBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                CornerRadius="6">
+                CornerRadius="10">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -106,10 +106,10 @@
             </Grid>
         </Border>
 
-        <!-- 过滤 -->
-        <Border Grid.Row="2" Padding="20,8">
+        <!-- 过滤与搜索条 -->
+        <Border Grid.Row="2" Padding="20,10,20,10">
             <Grid>
-                <StackPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <CheckBox x:Name="FilterDanmaku" Content="弹幕" IsChecked="True" Margin="0,0,14,0"/>
                     <CheckBox x:Name="FilterGift" Content="礼物" IsChecked="True" Margin="0,0,14,0"/>
                     <CheckBox x:Name="FilterGuard" Content="上舰" IsChecked="True" Margin="0,0,14,0"/>
@@ -331,28 +331,36 @@
                 </Grid>
             </Border>
 
-            <!-- 右侧：嵌进来的插件内容（最多 2 个） -->
-            <!-- 不加自己的标题栏/边框 —— 就当是主窗口里的两块内容 -->
-            <Grid x:Name="EmbedHost" Grid.Column="1" Margin="12,0,0,0"
-                  Visibility="Collapsed">
+            <!-- 右侧：嵌进来的插件内容（统一套上卡片外框，与左侧弹幕区对称） -->
+            <Border x:Name="EmbedHost" Grid.Column="1" Margin="14,0,0,0"
+                    Style="{StaticResource Card}" Padding="10"
+                    Visibility="Collapsed">
                 <Grid x:Name="EmbedContent"/>
-            </Grid>
+            </Border>
         </Grid>
 
-        <!-- 底部工具栏 -->
-        <Border Grid.Row="4" Padding="20,12">
+        <!-- 底部工具栏（收口进统一底栏容器，左右分组） -->
+        <Border Grid.Row="4" Background="{DynamicResource PanelBgBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                Margin="0,12,0,0" Padding="20,10">
             <Grid>
-                <StackPanel Orientation="Horizontal">
-                    <Button Content="清空" Style="{StaticResource GhostButton}" Click="Clear_Click"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="清空" Style="{StaticResource GhostButton}"
+                            Height="30" Padding="12,0" FontSize="12" Click="Clear_Click"/>
                     <Button Content="导出" Style="{StaticResource GhostButton}"
-                            Margin="10,0,0,0" Click="Export_Click"/>
+                            Height="30" Padding="12,0" FontSize="12"
+                            Margin="8,0,0,0" Click="Export_Click"/>
                     <Button Content="复制选中" Style="{StaticResource GhostButton}"
-                            Margin="10,0,0,0" Click="CopySelected_Click"/>
+                            Height="30" Padding="12,0" FontSize="12"
+                            Margin="8,0,0,0" Click="CopySelected_Click"/>
+
+                    <Border Width="1" Height="18" Background="{DynamicResource BorderBrush}"
+                            Margin="14,0" VerticalAlignment="Center"/>
 
                     <!-- 把插件嵌到右边看（不影响单独打开窗口） -->
                     <Button x:Name="EmbedBtn" Content="嵌入插件 ▾"
                             Style="{StaticResource GhostButton}"
-                            Margin="18,0,0,0" Click="Embed_Click"/>
+                            Height="30" Padding="12,0" FontSize="12" Click="Embed_Click"/>
 
                     <!-- 控制台模式：标记这台主要用于「看」而不是「播」
                          功能不受限，只在开播前多问一句，避免误操作把另一台的流断掉 -->
