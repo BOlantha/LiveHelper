@@ -56,6 +56,10 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 22:18 | Gemini | commit `b0993d6` | 全局“最后 10%”精调：卡片微阴影、樱花粉渐变主按钮、侧边栏主色呼应与按压反馈
+- 改了什么：`Styles.xaml` 主窗口 `Card` 新增极克制的柔和微阴影（`Opacity=0.06`、`BlurRadius=14`，不碰透明悬浮窗）；`PrimaryButton` 升级为樱花粉→珊瑚粉渐变 + 按压微缩与 `BackEase` 弹性回弹；`SidebarNavButton` 选中态图标与文字同步主色高亮并增加按压微缩反馈；`ToggleSwitch` 滑动缓动升级为 `ExponentialEase(180ms)`。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
+
 ### 2026-12-25 21:38 | Gemini | commit `a95f232` | 修复已连接弹幕时仍误显「弹幕连接失败」红字
 - 根因：`StreamView.EnsureConnectedAsync` 在并行连接已被另一路抢先连上时，`ConnectAsync` 返回 `false`，但代码没判断 `mw.Session.IsConnected` 就直接写了红字「弹幕连接失败」，且切回页面时未清除旧红字。
 - 改了什么：`StreamView.xaml.cs` 判断 `ok || mw.Session.IsConnected`，并在已连接早退分支自动清理残留的「连接失败」红字。
