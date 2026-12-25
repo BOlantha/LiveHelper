@@ -25,6 +25,25 @@ namespace LiveHelper.Views
             // 版本号（唯一来源是 csproj 的 <Version>）
             try { VersionLabel.Text = $"LiveHelper {AppVersion.Number}"; }
             catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
+
+            // 侧边栏「◐ 换肤」切换主题时，同步更新下拉框选中项，避免点保存时覆盖回旧主题
+            Services.ThemeService.ThemeChanged += SyncThemeBox;
+        }
+
+        private void SyncThemeBox()
+        {
+            if (_loadingConfig || ThemeBox == null) return;
+            _loadingConfig = true;
+            try
+            {
+                ThemeBox.SelectedIndex = Services.ThemeService.Mode switch
+                {
+                    Services.ThemeService.ThemeMode.Light => 1,
+                    Services.ThemeService.ThemeMode.Dark => 2,
+                    _ => 0
+                };
+            }
+            finally { _loadingConfig = false; }
         }
 
         public void OnEnter()
