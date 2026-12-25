@@ -56,6 +56,12 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 18:36 | Gemini | commit `0514b66` | B 站 API 加固连接池与 SSL 瞬时重试 + 全仓 0 警告达成
+- 改了什么：
+  - **`BiliApi.cs`、`LoginService.cs`**：新增 `BiliResilientHandler`（内层 `SocketsHttpHandler`：`PooledConnectionLifetime=2min`、`IdleTimeout=30s`、`ConnectTimeout=5s`），对所有幂等 `GET` 请求在遇 `HttpRequestException`（SSL 握手失败/连接重置）或 `IOException` 时自动退避重试最多 3 次（400ms / 800ms），避免启动或长时间直播后因瞬时 SSL 波动卡死未连接。
+  - **`LivePanelWindow.cs`、`ViewerRow.cs`**：为 3 处 `Dispatcher.BeginInvoke` 显式丢弃返回值 `_ = ...`，消除最后 3 条 `CS4014` 警告。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 个警告，0 个错误**，输出 `Done.`。
+
 ### 2026-12-25 18:33 | Gemini | commit `46201ef` | 提速直播间初始化：StreamView.AutoInitAsync 5 步串行改为并行流水线
 - 根因：`AutoInitAsync` 原本把「拉房间号 → 拉 463 个分区列表 → 查真实房间号 → 拉房间标题/封面 → 建弹幕连接 → 拉推流码」全部串行 `await`，必须等分区列表下完才能拉标题，等完弹幕连接才拉推流码。
 - 改了什么：
