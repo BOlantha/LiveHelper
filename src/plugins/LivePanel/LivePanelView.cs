@@ -1177,13 +1177,53 @@ namespace LivePanel
             UpdateSendState();
         }
 
+        private readonly System.Collections.Generic.List<string> _sentHistory = new();
+        private int _historyIndex = -1;
+
         private void OnInputKeyDown(object sender, KeyEventArgs e)
         {
             // Enter 直接发送（Shift+Enter 换行）
             if (e.Key == Key.Enter && !e.KeyboardDevice.IsKeyDown(Key.LeftShift))
             {
                 e.Handled = true;
+                string txt = _input?.Text?.Trim();
+                if (!string.IsNullOrEmpty(txt))
+                {
+                    if (_sentHistory.Count == 0 || _sentHistory[_sentHistory.Count - 1] != txt)
+                    {
+                        _sentHistory.Add(txt);
+                        if (_sentHistory.Count > 20) _sentHistory.RemoveAt(0);
+                    }
+                    _historyIndex = _sentHistory.Count;
+                }
                 _ = SendAsync();
+                return;
+            }
+
+            // ↑ / ↓ 方向键回溯自己发过的历史弹幕
+            if (e.Key == Key.Up && _sentHistory.Count > 0)
+            {
+                e.Handled = true;
+                if (_historyIndex < 0 || _historyIndex > _sentHistory.Count)
+                    _historyIndex = _sentHistory.Count;
+                if (_historyIndex > 0) _historyIndex--;
+                _input.Text = _sentHistory[_historyIndex];
+                _input.CaretIndex = _input.Text.Length;
+            }
+            else if (e.Key == Key.Down && _sentHistory.Count > 0)
+            {
+                e.Handled = true;
+                if (_historyIndex < _sentHistory.Count - 1)
+                {
+                    _historyIndex++;
+                    _input.Text = _sentHistory[_historyIndex];
+                    _input.CaretIndex = _input.Text.Length;
+                }
+                else
+                {
+                    _historyIndex = _sentHistory.Count;
+                    _input.Text = "";
+                }
             }
         }
 

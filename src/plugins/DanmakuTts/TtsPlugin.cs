@@ -36,6 +36,7 @@ namespace DanmakuTts
             _config = _ctx.GetConfig<TtsConfig>();
 
             _cacheDir = Path.Combine(_ctx.DataDirectory, "cache");
+            _ = Task.Run(() => CleanupOldCache(_cacheDir));
             Directory.CreateDirectory(_cacheDir);
 
             // 注册引擎：百度在前（默认），本地语音在后（备用）
@@ -139,15 +140,51 @@ namespace DanmakuTts
             if (!PassFilter(m.UserName, m.Text)) return;
             if (!PassCooldown(m.UserId, "danmaku", _config.DanmakuCooldown)) return;
 
-            string text = Build(m.Text, new()
+            string cleanDm = SanitizeForSpeech(m.Text);
+            if (string.IsNullOrWhiteSpace(cleanDm)) return;
+
+            string text = Build(cleanDm, new()
             {
                 ["USER"] = m.UserName,
-                ["DM"] = m.Text,
+                ["DM"] = cleanDm,
                 ["MEDAL"] = m.FanMedalName,
                 ["LEVEL"] = m.FanMedalLevel.ToString()
             }, "danmaku");
 
             Enqueue(text, "danmaku");
+        }
+
+        /// <summary>
+        /// 净化朗读文本：去掉 [dog]/[热词_xxx] 等表情括号占位，
+        /// 并把连续重复 4 次以上的字符压缩成 3 次（如「哈哈哈哈哈哈」→「哈哈哈」）。
+        /// </summary>
+        private static string SanitizeForSpeech(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return "";
+            // 去掉 [表情名]
+            string s = System.Text.RegularExpressions.Regex.Replace(raw, @"\[[^\]]{1,16}\]", "");
+            // 压缩连续重复字符（4 次及以上压成 3 次）
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"(.)\1{3,}", "$1$1$1");
+            return s.Trim();
+        }
+
+        private static void CleanupOldCache(string dir)
+        {
+            try
+            {
+                if (!Directory.Exists(dir)) return;
+                var cutoff = DateTime.UtcNow.AddDays(-1);
+                foreach (var f in Directory.EnumerateFiles(dir))
+                {
+                    try
+                    {
+                        if (File.GetLastWriteTimeUtc(f) < cutoff)
+                            File.Delete(f);
+                    }
+                    catch { }
+                }
+            }
+            catch { }
         }
 
         private sealed class PendingGift
