@@ -222,31 +222,6 @@ namespace LiveHelper
             catch { return false; }
         }
 
-        /// <summary>
-        /// 启动时等一小会儿再决定开不开窗口。
-        ///
-        /// 有些游戏启动比我们慢，开机自启时程序先起来、
-        /// 游戏还在加载（此时检测不到全屏），等一会儿游戏全屏了，
-        /// 我们再开窗口就把游戏顶了。所以延迟 1 秒复检一次。
-        /// </summary>
-        private static void DelayedFullscreenCheck(Action onSafe)
-        {
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-            timer.Tick += (s, e) =>
-            {
-                timer.Stop();
-
-                if (IsFullscreenNow())
-                {
-                    Log.Info("App", "延迟检测发现全屏应用 → 不打开窗口，留在托盘");
-                    return;
-                }
-
-                onSafe();
-            };
-            timer.Start();
-        }
-
         // ── 托盘 ──────────────────────────────────
 
         /// <summary>

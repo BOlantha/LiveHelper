@@ -92,6 +92,7 @@ namespace LiveHelper.Core
             Log.Info("Danmaku", $"服务器={host}");
 
             _ws = new ClientWebSocket();
+            _ws.Options.Proxy = null;   // 弹幕长连接同样走本地直连，避免系统代理导致断流
             _ws.Options.SetRequestHeader("Origin", "https://live.bilibili.com");
             _ws.Options.SetRequestHeader("User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36");

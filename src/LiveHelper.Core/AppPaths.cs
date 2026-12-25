@@ -80,7 +80,7 @@ namespace LiveHelper.Core
         /// <summary>随安装包发布的内置插件名（与发布目录 plugins\&lt;Name&gt; 对应）</summary>
         private static readonly string[] BuiltInPluginNames =
         {
-            "Viewers", "LivePanel", "DanmakuTts", "AutoReply", "Stats"
+            "Viewers", "LivePanel", "DanmakuTts", "AutoReply", "Stats", "QueueUp", "VotePoll"
         };
 
         /// <summary>

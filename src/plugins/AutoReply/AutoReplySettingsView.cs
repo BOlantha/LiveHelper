@@ -15,6 +15,9 @@ namespace AutoReply
 
         private CheckBox _chkEnabled;
         private CheckBox _chkRemindOnly;
+        private CheckBox _chkAnnounce;
+        private TextBox _txtAnnounceMin;
+        private TextBox _txtAnnounceText;
         private readonly List<RuleEditor> _editors = new();
         private StackPanel _ruleHost;
 
@@ -89,6 +92,47 @@ namespace AutoReply
             };
             root.Children.Add(addBtn);
 
+            // 定时公告
+            root.Children.Add(Head("定时公告"));
+            _chkAnnounce = new CheckBox
+            {
+                Content = "开启定时自动发公告",
+                IsChecked = _plugin.Config.AnnounceEnabled,
+                Margin = new Thickness(0, 6, 0, 8),
+                Foreground = _pal.TextBrush
+            };
+            root.Children.Add(_chkAnnounce);
+
+            var annRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+            annRow.Children.Add(new TextBlock
+            {
+                Text = "间隔（分钟，≥3）：",
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = _pal.SubTextBrush,
+                FontSize = 12
+            });
+            _txtAnnounceMin = new TextBox
+            {
+                Text = Math.Max(3, _plugin.Config.AnnounceIntervalMinutes).ToString(),
+                Width = 64,
+                Height = 28,
+                MinHeight = 28,
+                VerticalContentAlignment = VerticalAlignment.Center
+            };
+            annRow.Children.Add(_txtAnnounceMin);
+            root.Children.Add(annRow);
+
+            _txtAnnounceText = new TextBox
+            {
+                Text = _plugin.Config.AnnounceText ?? "",
+                Height = 32,
+                MinHeight = 32,
+                Margin = new Thickness(0, 0, 0, 16),
+                VerticalContentAlignment = VerticalAlignment.Center,
+                ToolTip = "定时发送到直播间的公告内容"
+            };
+            root.Children.Add(_txtAnnounceText);
+
             // 保存
             var saveBtn = new Button
             {
@@ -160,6 +204,10 @@ namespace AutoReply
                 var c = _plugin.Config;
                 c.Enabled = _chkEnabled.IsChecked == true;
                 c.RemindOnly = _chkRemindOnly.IsChecked == true;
+            c.AnnounceEnabled = _chkAnnounce.IsChecked == true;
+            if (int.TryParse(_txtAnnounceMin.Text?.Trim(), out int mins) && mins >= 3)
+                c.AnnounceIntervalMinutes = mins;
+            c.AnnounceText = _txtAnnounceText.Text?.Trim() ?? "";
 
                 // 把编辑器里的值写回配置
                 foreach (var ed in _editors)
