@@ -56,6 +56,14 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-26 01:42 | Gemini | commit `61af33b` | 审计修复 4 项：弹幕 WS 直连、AutoReply 定时公告设置 UI、内置插件同步补全、清死代码
+- 改了什么：
+  - **`DanmakuClient.cs`**：`_ws.Options.Proxy = null`，弹幕 WebSocket 与 HTTP API 一样走本地直连，避免系统代理导致断流。
+  - **`AutoReplySettingsView.cs`**：补上「定时公告」开关、间隔分钟（≥3）和公告内容输入框并接入保存。
+  - **`AppPaths.cs`**：`BuiltInPluginNames` 补齐 `QueueUp` 与 `VotePoll`，后续安装包可自动同步。
+  - **`App.xaml.cs`**：删除已无调用的死方法 `DelayedFullscreenCheck`。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
+
 ### 2026-12-26 01:37 | Gemini | commit `6475577` | B 站 API / 头像 CDN / 百度 TTS 强制直连（UseProxy=false），根治代理引发的人脸风控与 SSL 报错
 - 根因：系统开启代理时，LiveHelper 的 `HttpClient` 自动走代理海外节点访问国内的 B 站和百度接口，导致出口 IP 跳变触发 `code=60024` 人脸认证、频繁 `SslStream` 握手失败及连接变慢。
 - 改了什么：在 `BiliResilientHandler`（覆盖 `BiliApi` 与 `LoginService`）、`ViewerRow.CreateHttp`、`BaiduFreeEngine.CreateHttp` 的 `SocketsHttpHandler` 中均显式设置 `UseProxy = false`，始终走本地宽带直连。
