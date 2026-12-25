@@ -302,11 +302,28 @@ namespace LiveHelper
             }
         }
 
-        // ── 圣诞飘雪彩蛋（极轻量：28 片雪花，仅开启且主窗口可见时跑 30fps） ──
+        // ── 圣诞飘雪彩蛋（极轻量：32 片六瓣晶体矢量雪花 + 缓慢自转 + 前后景深，仅开启且可见时跑 30fps） ──
         private sealed class SnowFlake
         {
-            public System.Windows.Shapes.Ellipse Dot;
-            public double X, Y, Vy, Phase, Amp, Freq;
+            public FrameworkElement Visual;
+            public System.Windows.Media.RotateTransform Rotate;
+            public double X, Y, Vy, Phase, Amp, Freq, Angle, Spin;
+        }
+
+        private static readonly System.Windows.Media.Geometry CrystalGeo = CreateFrozenGeo(
+            "M12,1 L12,23 M2.47,6.5 L21.53,17.5 M21.53,6.5 L2.47,17.5 " +
+            "M9.5,3.8 L12,6.2 L14.5,3.8 M9.5,20.2 L12,17.8 L14.5,20.2 " +
+            "M4.2,9.8 L7.4,9.3 L6.2,6.2 M19.8,14.2 L16.6,14.7 L17.8,17.8 " +
+            "M17.8,6.2 L16.6,9.3 L19.8,9.8 M6.2,17.8 L7.4,14.7 L4.2,14.2");
+
+        private static readonly System.Windows.Media.Geometry StarGeo = CreateFrozenGeo(
+            "M12,2 L13.8,9.2 L21,11 L13.8,12.8 L12,20 L10.2,12.8 L3,11 L10.2,9.2 Z");
+
+        private static System.Windows.Media.Geometry CreateFrozenGeo(string data)
+        {
+            var g = System.Windows.Media.Geometry.Parse(data);
+            if (g.CanFreeze) g.Freeze();
+            return g;
         }
 
         private System.Windows.Threading.DispatcherTimer _snowTimer;
@@ -341,32 +358,91 @@ namespace LiveHelper
             {
                 double w = ActualWidth > 100 ? ActualWidth : 1080;
                 double h = ActualHeight > 100 ? ActualHeight : 740;
-                for (int i = 0; i < 28; i++)
+                bool dark = Services.ThemeService.IsDark;
+
+                var brushMain = new System.Windows.Media.SolidColorBrush(
+                    dark ? System.Windows.Media.Color.FromRgb(0xF8, 0xFA, 0xFC)
+                         : System.Windows.Media.Color.FromRgb(0x60, 0xA5, 0xFA));
+                var brushPink = new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(0xFB, 0x72, 0x99));
+                var brushIce = new System.Windows.Media.SolidColorBrush(
+                    dark ? System.Windows.Media.Color.FromRgb(0x7D, 0xD3, 0xFC)
+                         : System.Windows.Media.Color.FromRgb(0x38, 0xBD, 0xF8));
+                brushMain.Freeze(); brushPink.Freeze(); brushIce.Freeze();
+
+                for (int i = 0; i < 32; i++)
                 {
-                    double size = 2.5 + _snowRng.NextDouble() * 3.5;
-                    var dot = new System.Windows.Shapes.Ellipse
+                    // 景深分层：0=远景小光点，1=中景星芒，2=近景六瓣晶体雪花
+                    int layer = i < 10 ? 0 : (i < 18 ? 1 : 2);
+                    var brush = (i % 5 == 0) ? brushPink : (i % 3 == 0 ? brushIce : brushMain);
+
+                    FrameworkElement vis;
+                    double size;
+                    if (layer == 2)
                     {
-                        Width = size,
-                        Height = size,
-                        Fill = (i % 5 == 0)
-                            ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xB0, 0xFB, 0x72, 0x99))
-                            : System.Windows.Media.Brushes.White,
-                        Opacity = 0.25 + _snowRng.NextDouble() * 0.45,
-                        IsHitTestVisible = false
-                    };
+                        size = 11 + _snowRng.NextDouble() * 8;
+                        vis = new System.Windows.Shapes.Path
+                        {
+                            Data = CrystalGeo,
+                            Width = size,
+                            Height = size,
+                            Stretch = System.Windows.Media.Stretch.Uniform,
+                            Stroke = brush,
+                            StrokeThickness = 1.35,
+                            StrokeStartLineCap = System.Windows.Media.PenLineCap.Round,
+                            StrokeEndLineCap = System.Windows.Media.PenLineCap.Round,
+                            Opacity = 0.45 + _snowRng.NextDouble() * 0.40,
+                            IsHitTestVisible = false
+                        };
+                    }
+                    else if (layer == 1)
+                    {
+                        size = 6 + _snowRng.NextDouble() * 4;
+                        vis = new System.Windows.Shapes.Path
+                        {
+                            Data = StarGeo,
+                            Width = size,
+                            Height = size,
+                            Stretch = System.Windows.Media.Stretch.Uniform,
+                            Fill = brush,
+                            Opacity = 0.35 + _snowRng.NextDouble() * 0.35,
+                            IsHitTestVisible = false
+                        };
+                    }
+                    else
+                    {
+                        size = 3 + _snowRng.NextDouble() * 2.5;
+                        vis = new System.Windows.Shapes.Ellipse
+                        {
+                            Width = size,
+                            Height = size,
+                            Fill = brush,
+                            Opacity = 0.25 + _snowRng.NextDouble() * 0.30,
+                            IsHitTestVisible = false
+                        };
+                    }
+
+                    var rot = new System.Windows.Media.RotateTransform(_snowRng.NextDouble() * 360);
+                    vis.RenderTransformOrigin = new Point(0.5, 0.5);
+                    vis.RenderTransform = rot;
+
+                    double speedScale = layer == 2 ? 1.25 : (layer == 1 ? 0.9 : 0.6);
                     var f = new SnowFlake
                     {
-                        Dot = dot,
+                        Visual = vis,
+                        Rotate = rot,
                         X = _snowRng.NextDouble() * w,
                         Y = _snowRng.NextDouble() * h,
-                        Vy = 0.7 + _snowRng.NextDouble() * 1.1,
+                        Vy = (0.55 + _snowRng.NextDouble() * 0.75) * speedScale,
                         Phase = _snowRng.NextDouble() * Math.PI * 2,
-                        Amp = 0.35 + _snowRng.NextDouble() * 0.55,
-                        Freq = 0.03 + _snowRng.NextDouble() * 0.03
+                        Amp = 0.35 + _snowRng.NextDouble() * 0.65,
+                        Freq = 0.025 + _snowRng.NextDouble() * 0.025,
+                        Angle = rot.Angle,
+                        Spin = (_snowRng.NextDouble() - 0.5) * (layer == 2 ? 2.4 : 1.4)
                     };
-                    Canvas.SetLeft(dot, f.X);
-                    Canvas.SetTop(dot, f.Y);
-                    SnowCanvas.Children.Add(dot);
+                    Canvas.SetLeft(vis, f.X);
+                    Canvas.SetTop(vis, f.Y);
+                    SnowCanvas.Children.Add(vis);
                     _flakes.Add(f);
                 }
             }
@@ -392,16 +468,18 @@ namespace LiveHelper
                 f.Y += f.Vy;
                 f.Phase += f.Freq;
                 f.X += Math.Sin(f.Phase) * f.Amp;
-                if (f.Y > h + 6)
+                f.Angle += f.Spin;
+                if (f.Y > h + 20)
                 {
-                    f.Y = -6;
+                    f.Y = -20;
                     f.X = _snowRng.NextDouble() * w;
                 }
-                if (f.X < -6) f.X = w + 4;
-                else if (f.X > w + 6) f.X = -4;
+                if (f.X < -20) f.X = w + 16;
+                else if (f.X > w + 20) f.X = -16;
 
-                Canvas.SetLeft(f.Dot, f.X);
-                Canvas.SetTop(f.Dot, f.Y);
+                Canvas.SetLeft(f.Visual, f.X);
+                Canvas.SetTop(f.Visual, f.Y);
+                f.Rotate.Angle = f.Angle;
             }
         }
 
