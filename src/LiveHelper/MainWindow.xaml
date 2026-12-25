@@ -28,9 +28,14 @@
                 <!-- 顶部品牌区 -->
                 <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center"
                             Margin="6,2,6,22">
-                    <Border Width="30" Height="30" CornerRadius="8"
-                            Background="{DynamicResource AccentBrush}"
+                    <Border Width="32" Height="32" CornerRadius="9"
                             VerticalAlignment="Center" Margin="0,0,10,0">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#FB7299" Offset="0"/>
+                                <GradientStop Color="#23ADE5" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
                         <Path Data="M10,7 L18,12 L10,17 Z" Fill="White"
                               Width="14" Height="14" Stretch="Uniform"
                               HorizontalAlignment="Center" VerticalAlignment="Center"
