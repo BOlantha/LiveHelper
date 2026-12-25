@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -8,7 +8,6 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LiveHelper.PluginApi", "src\LiveHelper.PluginApi\LiveHelper.PluginApi.csproj", "{A6E06AE0-4ADB-4124-B4AA-3E29AC7E4E7B}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LiveHelper.Core", "src\LiveHelper.Core\LiveHelper.Core.csproj", "{C2050263-5FBF-44C3-9C8F-E0E346B82F75}"
-EndProject
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "plugins", "plugins", "{68291298-10D3-4EB8-AC1E-5BB45692E4FA}"
 EndProject
@@ -23,6 +22,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoReply", "src\plugins\AutoReply\AutoReply.csproj", "{6A46CB6B-53D5-455E-A10E-5CE3D1088B60}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Stats", "src\plugins\Stats\Stats.csproj", "{3EBFB405-A1C5-4153-AB6B-05B7611B59E2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QueueUp", "src\plugins\QueueUp\QueueUp.csproj", "{0E34E61C-5C4E-481C-968C-4CB59D0CB6B2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VotePoll", "src\plugins\VotePoll\VotePoll.csproj", "{380B6035-8EB7-4CC0-B67D-4CC7728EFFED}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -69,6 +72,14 @@ Global
 		{3EBFB405-A1C5-4153-AB6B-05B7611B59E2}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3EBFB405-A1C5-4153-AB6B-05B7611B59E2}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3EBFB405-A1C5-4153-AB6B-05B7611B59E2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0E34E61C-5C4E-481C-968C-4CB59D0CB6B2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0E34E61C-5C4E-481C-968C-4CB59D0CB6B2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0E34E61C-5C4E-481C-968C-4CB59D0CB6B2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0E34E61C-5C4E-481C-968C-4CB59D0CB6B2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{380B6035-8EB7-4CC0-B67D-4CC7728EFFED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{380B6035-8EB7-4CC0-B67D-4CC7728EFFED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{380B6035-8EB7-4CC0-B67D-4CC7728EFFED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{380B6035-8EB7-4CC0-B67D-4CC7728EFFED}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{A6E06AE0-4ADB-4124-B4AA-3E29AC7E4E7B} = {AAE8CBF9-F9E9-4B13-9004-946D9FDA8978}
@@ -80,5 +91,7 @@ Global
 		{E2D6AC45-ED07-4ED5-BAFF-D0F114CAB75B} = {68291298-10D3-4EB8-AC1E-5BB45692E4FA}
 		{6A46CB6B-53D5-455E-A10E-5CE3D1088B60} = {68291298-10D3-4EB8-AC1E-5BB45692E4FA}
 		{3EBFB405-A1C5-4153-AB6B-05B7611B59E2} = {68291298-10D3-4EB8-AC1E-5BB45692E4FA}
+		{0E34E61C-5C4E-481C-968C-4CB59D0CB6B2} = {68291298-10D3-4EB8-AC1E-5BB45692E4FA}
+		{380B6035-8EB7-4CC0-B67D-4CC7728EFFED} = {68291298-10D3-4EB8-AC1E-5BB45692E4FA}
 	EndGlobalSection
 EndGlobal
