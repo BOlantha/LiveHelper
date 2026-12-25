@@ -14,7 +14,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
     <PackageReference Include="System.Speech" Version="8.0.0" />
     <!-- SAPI COM 走 dynamic 调用，需要 Microsoft.CSharp -->
     <PackageReference Include="Microsoft.CSharp" Version="4.7.0" />

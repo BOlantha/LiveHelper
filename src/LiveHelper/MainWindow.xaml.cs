@@ -366,8 +366,8 @@ namespace LiveHelper
                 };
                 if (shown != null)
                 {
-                    int prevIdx = TabIndex(prevTag);
-                    int nextIdx = TabIndex(tag);
+                    int prevIdx = GetTabOrder(prevTag);
+                    int nextIdx = GetTabOrder(tag);
                     int dir = (prevIdx < 0 || nextIdx < 0 || prevIdx == nextIdx)
                         ? 0
                         : (nextIdx > prevIdx ? 1 : -1);
@@ -416,7 +416,7 @@ namespace LiveHelper
             UpdateRoomPill(connected, message);
         }
 
-        private static int TabIndex(string tag) => tag switch
+        private static int GetTabOrder(string tag) => tag switch
         {
             "login" => 0,
             "stream" => 1,
