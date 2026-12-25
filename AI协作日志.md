@@ -56,6 +56,18 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 12:47 | Gemini | commit `6418626` | 动画系统升级：共享滑动页签指示条、方向感知切页、状态胶囊回弹、Toast 位移
+- 改了什么：
+  - **`UiMotion.cs`**：将主缓动升级为 `ExponentialEase(EaseOut, Exponent=4.5)`（起步利落、落点丝滑）；新增 `SlideInDirectional`（按切页方向左右轻滑 `±22px` + `0.985→1` 微缩放景深）、`Pop`（`BackEase` 轻回弹）、`ToastIn` / `ToastOutAndCollapse`（上浮淡入 / 下沉淡出），以及兼容 `TransformGroup` 的 `EnsureTranslateAndScale`。
+  - **`MainWindow.xaml(.cs)`**：顶栏页签下方新增共享滑动指示条 `TabIndicator`，切换页签时通过 `TranslateTransform.X` + `Width` 平滑滑移；`ShowView` 改用 `SlideInDirectional`（按页签顺序决定左/右入场方向）；`UpdateRoomPill` / `UpdateObsPill` / `UpdateLivePill` 状态变化时触发 `UiMotion.Pop` 轻回弹。
+  - **`Styles.xaml`**：移除 `TabButton` 内部静态下划线动画，统一交给顶栏共享滑块 `TabIndicator`。
+  - **`SettingsView.xaml.cs`**：`SaveToast` 改用 `ToastIn` / `ToastOutAndCollapse`。
+- 涉及文件：`UiMotion.cs`、`MainWindow.xaml`、`MainWindow.xaml.cs`、`Styles.xaml`、`SettingsView.xaml.cs`
+- 验证：
+  - `build.bat` Release 构建 + 部署成功：0 个错误，15 个警告（含 1 条新增 `CS0108`: `MainWindow.TabIndex(string)` 隐藏 `Control.TabIndex`，不影响功能，后续可顺手改名），输出 `Done.`。
+  - 启动 `LiveHelper.exe --show` 日志：`v0.2.1` 正常启动至 `主题已应用` / `播放器已启动`，无 `ERROR`（3s 时窗口句柄尚未完全就绪，未落盘新截图）。
+  - **待用户实机体验**：滑动页签指示条、方向感知切页、状态胶囊切换回弹及 Toast 位移动效。
+
 ### 2026-12-24 19:38 | DeepSeek | commits `abdcf28` + `ca5e618` | 0.2.1 热修：SEND_GIFT_V2 礼物不显示/不播报/不统计
 - 现象与根因：用户反馈送礼物没播报。日志 `[2026-12-24 19:30:05.880] Session 收到的消息类型: ... SEND_GIFT_V2=1 ...` 证明礼物已到 WebSocket；`MessageParser` 只匹配 `SEND_GIFT`，`SEND_GIFT_V2` 返回 null，因此 `GiftReceived` 从未触发（界面礼物行、TTS `ReadGift=true`、Stats 全收不到）。
 - 协议：B 站灰度改用 `SEND_GIFT_V2`，`data.pb` 是 Base64 的 `SendGiftV2` protobuf（字段号：顶层 1=uid、2=uname、10=repeated GiftItem；GiftItem 2=gift_name、3=num、5=price、7=total_coin、8=coin_type、18=action）。`MessageParser` 新增最小 protobuf wire 解析器（varint/length-delimited/跳过 fixed64/fixed32，越界即失败不崩）：`DecodeGiftV2/DecodeGiftV2Item`、`ParseGiftV2`；兼容 direct JSON 回退；保留旧 `SEND_GIFT`。`Parsed.Gifts` 支持一条消息多个礼物，`LiveSession` 逐个 `GiftReceived?.Invoke`；`Parsed.Gift` 仍设为首条。每条解析记 `[SEND_GIFT_V2] user ... gift ... price ... coin ...` 便于实证。
