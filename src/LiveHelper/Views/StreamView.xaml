@@ -35,25 +35,29 @@
                 </Border>
             </Grid>
 
-            <!-- 主体：左右双栏仪表盘 -->
+            <!-- 主体：左右双栏仪表盘（等高对齐） -->
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.1*"/>
-                    <ColumnDefinition Width="18"/>
                     <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="18"/>
+                    <ColumnDefinition Width="1.08*"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- 左栏：开播信息 -->
-                <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Top">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,14">
-                            <TextBlock Text="开播信息" Style="{StaticResource SectionTitle}" Margin="0"/>
+                <!-- 左栏：开播信息（底部与右栏齐平） -->
+                <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Stretch">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0">
+                            <TextBlock Text="开播信息" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
                             <TextBlock x:Name="InfoLockHint" Text="开播中不可修改"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center"
-                                       FontSize="12"
+                                       FontSize="11.5"
                                        Foreground="{DynamicResource WarnBrush}"
-                                       Visibility="Collapsed"/>
-                        </Grid>
+                                       Visibility="Collapsed"
+                                       Margin="0,0,0,12"/>
 
                         <TextBlock Text="直播分区" Style="{StaticResource GroupTitle}"/>
 
@@ -169,12 +173,14 @@
                             </StackPanel>
                         </Grid>
 
-                        <Button x:Name="SaveInfoBtn" Content="保存开播信息"
+                        </StackPanel>
+
+                        <Button x:Name="SaveInfoBtn" Grid.Row="1" Content="保存开播信息"
                                 Style="{StaticResource PrimaryButton}"
-                                Height="38"
-                                HorizontalAlignment="Stretch" Margin="0,20,0,0"
+                                Height="36" MinWidth="136"
+                                HorizontalAlignment="Right" Margin="0,20,0,0"
                                 Click="SaveInfo_Click"/>
-                    </StackPanel>
+                    </Grid>
                 </Border>
 
                 <!-- 右栏：推流码与开播控制 -->
