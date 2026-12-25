@@ -430,6 +430,24 @@ namespace LivePanel
             return result;
         }
 
+        private static readonly System.Net.Http.HttpClient SharedEmoticonHttp = CreateEmoticonHttp();
+
+        private static System.Net.Http.HttpClient CreateEmoticonHttp()
+        {
+            var handler = new System.Net.Http.SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+                PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
+                ConnectTimeout = TimeSpan.FromSeconds(5)
+            };
+            var http = new System.Net.Http.HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) };
+            http.DefaultRequestHeaders.Referrer = new Uri("https://live.bilibili.com/");
+            http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                "(KHTML, like Gecko) Chrome/120.0 Safari/537.36");
+            return http;
+        }
+
         /// <summary>异步下载表情图片并挂到 Image 上</summary>
         private async System.Threading.Tasks.Task LoadEmoticonAsync(
             System.Windows.Controls.Image target, string url)
@@ -443,13 +461,7 @@ namespace LivePanel
                     return;
                 }
 
-                using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-                http.DefaultRequestHeaders.Referrer = new Uri("https://live.bilibili.com/");
-                http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent",
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-                    "(KHTML, like Gecko) Chrome/120.0 Safari/537.36");
-
-                var bytes = await http.GetByteArrayAsync(url).ConfigureAwait(false);
+                var bytes = await SharedEmoticonHttp.GetByteArrayAsync(url).ConfigureAwait(false);
 
                 var bmp = new System.Windows.Media.Imaging.BitmapImage();
                 bmp.BeginInit();

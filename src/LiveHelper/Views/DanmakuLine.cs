@@ -163,6 +163,27 @@ namespace LiveHelper.Views
             /// <summary>已下载好的表情图片（null = 还没加载）</summary>
             public System.Windows.Media.Imaging.BitmapImage EmoticonCached { get; private set; }
 
+            private static readonly System.Net.Http.HttpClient SharedEmoticonHttp = CreateEmoticonHttp();
+
+            private static System.Net.Http.HttpClient CreateEmoticonHttp()
+            {
+                var handler = new System.Net.Http.SocketsHttpHandler
+                {
+                    PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+                    PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
+                    ConnectTimeout = TimeSpan.FromSeconds(5)
+                };
+                var http = new System.Net.Http.HttpClient(handler)
+                {
+                    Timeout = TimeSpan.FromSeconds(10)
+                };
+                http.DefaultRequestHeaders.Referrer = new Uri("https://live.bilibili.com/");
+                http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent",
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                    "(KHTML, like Gecko) Chrome/120.0 Safari/537.36");
+                return http;
+            }
+
             private bool _loading;
 
             /// <summary>
@@ -177,16 +198,7 @@ namespace LiveHelper.Views
                 {
                     LogIgnore?.Invoke($"[表情图] 开始下载 {EmoticonUrl}", null);
 
-                    using var http = new System.Net.Http.HttpClient
-                    {
-                        Timeout = TimeSpan.FromSeconds(10)
-                    };
-                    http.DefaultRequestHeaders.Referrer = new Uri("https://live.bilibili.com/");
-                    http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent",
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-                        "(KHTML, like Gecko) Chrome/120.0 Safari/537.36");
-
-                    var bytes = await http.GetByteArrayAsync(EmoticonUrl).ConfigureAwait(false);
+                    var bytes = await SharedEmoticonHttp.GetByteArrayAsync(EmoticonUrl).ConfigureAwait(false);
                     LogIgnore?.Invoke($"[表情图] 下载完成 {bytes.Length} 字节", null);
 
                     var bmp = new System.Windows.Media.Imaging.BitmapImage();

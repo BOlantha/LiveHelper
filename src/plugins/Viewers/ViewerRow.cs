@@ -428,7 +428,13 @@ public sealed class ViewerRow : INotifyPropertyChanged
 
     private static HttpClient CreateHttp()
     {
-        HttpClient httpClient = new HttpClient();
+        var handler = new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
+            ConnectTimeout = TimeSpan.FromSeconds(5)
+        };
+        HttpClient httpClient = new HttpClient(handler);
         httpClient.Timeout = TimeSpan.FromSeconds(10.0);
         httpClient.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36");
         httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Referer", "https://live.bilibili.com/");
