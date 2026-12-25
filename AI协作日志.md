@@ -56,6 +56,10 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 19:08 | Gemini | commit `3b69d00` | 修复侧边栏一键换肤后 SettingsView.ThemeBox 不同步问题
+- 改了什么：`SettingsView.xaml.cs` 订阅 `ThemeService.ThemeChanged`，在 `_loadingConfig` 保护下自动同步 `ThemeBox.SelectedIndex`，避免在设置页点 `◐ 换肤` 后再点保存把主题覆盖回旧值。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 个警告，0 个错误**，输出 `Done.`。
+
 ### 2026-12-25 18:44 | Gemini | commit `2fed8b3` | 界面收尾：设置页页头统一、登录页粉蓝渐变徽标、侧边栏一键换肤
 - 改了什么：
   - **`SettingsView.xaml`**：补齐标准 `偏好设置` 大标题页头并去掉窄单列限制，五页布局统一。
