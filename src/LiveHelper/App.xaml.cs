@@ -129,15 +129,11 @@ namespace LiveHelper
 
             if (!forceShow)
             {
-                // 开机自启场景：游戏可能还在加载中，等 1 秒再看一眼
-                Log.Info("App", "等待 1 秒复检全屏状态…");
-                DelayedFullscreenCheck(() =>
-                {
-                    Log.Info("App", noFocus
-                        ? "启动模式：显示窗口但不抢前台"
-                        : "启动模式：显示窗口（正常激活）");
-                    ShowMainWindow(noFocus);
-                });
+                // 前面已经检测过当前不在全屏游戏中，直接立刻显示主窗口（不再白等 1 秒）
+                Log.Info("App", noFocus
+                    ? "启动模式：显示窗口但不抢前台"
+                    : "启动模式：显示窗口（正常激活）");
+                ShowMainWindow(noFocus);
                 return;
             }
 
