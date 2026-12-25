@@ -16,6 +16,12 @@ namespace DanmakuTts
         /// 百度不可用（断网/接口挂了）时会自动退到本地语音。
         /// </summary>
         public string EngineId { get; set; } = "baidu-free";
+
+        /// <summary>
+        /// 首选引擎（百度）重试后仍失败时，是否改用 Windows 本地语音念这一条。
+        /// 默认关闭：用户嫌系统语音难听，宁可漏念一条也不要突然换声音。
+        /// </summary>
+        public bool FallbackToLocal { get; set; } = false;
         public string VoiceId { get; set; } = "";
         public int Volume { get; set; } = 80;
         public int Speed { get; set; } = 0;

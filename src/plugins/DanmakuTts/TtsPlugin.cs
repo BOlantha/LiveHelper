@@ -537,6 +537,13 @@ namespace DanmakuTts
                     // 用户的默认选择是百度，但本地是兜底 —— 总比没声音好。
                     _ctx.Log($"[警告] 引擎 {engine.Name} 合成失败：{exSyn.Message}");
 
+                    // 默认不退到 Windows 本地语音（用户嫌难听，突然换声音很出戏）
+                    if (!_config.FallbackToLocal)
+                    {
+                        _ctx.Log("[警告] 未开启「失败时用系统语音兜底」，这条跳过");
+                        return;
+                    }
+
                     var backup = _engines.FirstOrDefault(x => x.Id != engine.Id && x.IsAvailable);
                     if (backup == null)
                     {

@@ -21,7 +21,7 @@ namespace DanmakuTts
         private Slider _speed;
         private TextBlock _engineHint;
 
-        private CheckBox _chkEnabled, _chkDanmaku, _chkGift, _chkGuard, _chkSC, _chkEnter, _chkConnect;
+        private CheckBox _chkEnabled, _chkDanmaku, _chkGift, _chkGuard, _chkSC, _chkEnter, _chkConnect, _chkFallback;
 
         private TextBox _tplDanmaku, _tplGift, _tplGuard, _tplSC, _tplEnter, _tplConnect;
 
@@ -103,6 +103,14 @@ namespace DanmakuTts
                 TextWrapping = TextWrapping.Wrap
             };
             root.Children.Add(_engineHint);
+
+            _chkFallback = new CheckBox
+            {
+                Content = "百度失败时用 Windows 系统语音兜底（音质较差，关闭则跳过该条）",
+                IsChecked = _cfg.FallbackToLocal,
+                Margin = new Thickness(0, 0, 0, 12)
+            };
+            root.Children.Add(_chkFallback);
 
             _voiceBox = new ComboBox { MinHeight = 34, Margin = new Thickness(0, 0, 0, 12) };
             root.Children.Add(Label("音色"));
@@ -289,7 +297,7 @@ namespace DanmakuTts
             _chkSC.IsChecked = _cfg.ReadSuperChat;
             _chkEnter.IsChecked = _cfg.ReadEnter;
             _chkConnect.IsChecked = _cfg.AnnounceConnect;
-
+            _chkFallback.IsChecked = _cfg.FallbackToLocal;
             _tplDanmaku.Text = _cfg.TemplateDanmaku;
             _tplGift.Text = _cfg.TemplateGift;
             _tplGuard.Text = _cfg.TemplateGuard;
@@ -325,7 +333,7 @@ namespace DanmakuTts
             _cfg.ReadSuperChat = _chkSC.IsChecked == true;
             _cfg.ReadEnter = _chkEnter.IsChecked == true;
             _cfg.AnnounceConnect = _chkConnect.IsChecked == true;
-
+            _cfg.FallbackToLocal = _chkFallback.IsChecked == true;
             _cfg.TemplateDanmaku = _tplDanmaku.Text;
             _cfg.TemplateGift = _tplGift.Text;
             _cfg.TemplateGuard = _tplGuard.Text;

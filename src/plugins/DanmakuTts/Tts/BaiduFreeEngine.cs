@@ -15,11 +15,27 @@ namespace DanmakuTts.Tts
         public string Id => "baidu-free";
         public string Name => "百度免费";
 
+        /// <summary>最多尝试次数（含首次）</summary>
+        private const int MaxAttempts = 4;
+
+        /// <summary>单次请求超时：宁可快速失败再重试，也不要一次卡 15 秒</summary>
+        private static readonly TimeSpan PerAttemptTimeout = TimeSpan.FromSeconds(6);
+
         private static readonly HttpClient Http = CreateHttp();
 
         private static HttpClient CreateHttp()
         {
-            var h = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            // ⚠ 用 SocketsHttpHandler 并限制连接寿命：
+            //   直播几个小时后，连接池里的旧 TLS 连接被服务端/中间网络掐掉，
+            //   复用时就会报「The SSL connection could not be established」。
+            //   之前一报错就退到 Windows 本地语音（用户嫌难听）。
+            var handler = new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+                PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
+                ConnectTimeout = TimeSpan.FromSeconds(5)
+            };
+            var h = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
             h.DefaultRequestHeaders.Add("User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
             h.DefaultRequestHeaders.Add("Referer", "https://fanyi.baidu.com/");
@@ -44,6 +60,8 @@ namespace DanmakuTts.Tts
             string file = Path.Combine(outputDir, "baidu_" + Guid.NewGuid().ToString("N") + ".mp3");
 
             string lang = string.IsNullOrEmpty(options.Voice) ? "zh" : options.Voice;
+            // 音色 id 不是百度认识的（例如之前选过 Windows 语音），回到中文
+            if (lang != "zh" && lang != "en" && lang != "jp" && lang != "kor") lang = "zh";
 
             // 语速 1~7 有效（实测 0/8/9 返回空）
             int spd = 5;
@@ -58,43 +76,56 @@ namespace DanmakuTts.Tts
                          $"&text={Uri.EscapeDataString(text)}" +
                          $"&spd={spd}&source=web";
 
-            // 百度这个免费接口偶尔返回 503（服务端临时不可用），
-            // 重试一次通常就好了。不重试的话那句话就直接丢了。
-            byte[] data = null;
-            for (int attempt = 1; attempt <= 2; attempt++)
+            // 百度免费接口偶尔 503 / 返回空包 / TLS 握手失败 / 超时，
+            // 这些都是瞬时问题，退避重试几次基本都能成功。
+            Exception last = null;
+            for (int attempt = 1; attempt <= MaxAttempts; attempt++)
             {
-                using var resp = await Http.GetAsync(url, ct);
+                ct.ThrowIfCancellationRequested();
+                if (attempt > 1)
+                    await Task.Delay(300 * (attempt - 1) * (attempt - 1) + 200, ct); // 500 / 1400 / 2900ms
 
-                if (!resp.IsSuccessStatusCode)
+                using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                attemptCts.CancelAfter(PerAttemptTimeout);
+                try
                 {
-                    if (attempt < 2 && (int)resp.StatusCode >= 500)
+                    using var resp = await Http.GetAsync(url, attemptCts.Token);
+                    if (!resp.IsSuccessStatusCode)
                     {
-                        await Task.Delay(500, ct);
+                        last = new InvalidOperationException(
+                            $"百度 TTS 返回 {(int)resp.StatusCode} {resp.StatusCode}");
+                        // 4xx（除 429 限流）重试也没用
+                        int code = (int)resp.StatusCode;
+                        if (code < 500 && code != 429) break;
                         continue;
                     }
 
-                    throw new InvalidOperationException(
-                        $"百度 TTS 返回 {(int)resp.StatusCode} {resp.StatusCode}（重试后仍失败）");
-                }
-
-                data = await resp.Content.ReadAsByteArrayAsync();
-
-                if (data.Length < 800)
-                {
-                    if (attempt < 2)
+                    byte[] data = await resp.Content.ReadAsByteArrayAsync(attemptCts.Token);
+                    if (data.Length < 800)
                     {
-                        await Task.Delay(500, ct);
+                        last = new InvalidOperationException($"返回内容过短（{data.Length} 字节），可能被限流");
                         continue;
                     }
-                    throw new InvalidOperationException(
-                        $"返回内容过短（{data.Length} 字节），可能被限流");
-                }
 
-                break;
+                    await File.WriteAllBytesAsync(file, data, ct);
+                    return file;
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    last = new TimeoutException($"百度 TTS 请求超时（{PerAttemptTimeout.TotalSeconds:0}s）");
+                }
+                catch (HttpRequestException ex)
+                {
+                    last = ex;   // SSL 握手失败、连接被重置、DNS 抖动等
+                }
+                catch (IOException ex)
+                {
+                    last = ex;
+                }
             }
 
-            await File.WriteAllBytesAsync(file, data, ct);
-            return file;
+            throw new InvalidOperationException(
+                $"{last?.Message ?? "未知错误"}（已重试 {MaxAttempts} 次）", last);
         }
     }
 }
