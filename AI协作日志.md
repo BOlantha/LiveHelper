@@ -56,6 +56,14 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 22:32 | Gemini | commit `7c880d7` | 4 项实用功能上线：游戏预设、推流异常告警音、礼物连击合并、主窗口右键屏蔽朗读
+- 改了什么：
+  1. **开播信息游戏预设**（`ConfigService.cs`、`StreamView.xaml(.cs)`）：`AppConfig` 新增 `StreamPresets`，开播信息卡片右上角新增预设下拉框 + `存预设` / `删` 按钮，一键保存/套用分区与标题。
+  2. **推流异常声音告警**（`DanmakuView.xaml.cs`）：`ApplyStreamHealth` 检测到推流中断、重连中或丢帧率 ≥ 10% 时，触发 `SystemSounds.Exclamation.Play()`（30 秒冷却防刷屏，不抢焦点，全屏游戏也能听到）。
+  3. **礼物 2.5 秒连击合并播报**（`TtsPlugin.cs`）：同一用户 2.5 秒内连送同种礼物自动累计数量与金额并合并成一句播报，卸载时安全释放所有定时器。
+  4. **主窗口右键一键屏蔽此人朗读**（`DanmakuView.xaml.cs`、`TtsPlugin.cs`）：仅在主窗口弹幕列表右键菜单新增「屏蔽 xxx 的语音朗读」（不碰悬浮窗），直接写入 `DanmakuTts/config.json` 的 `BlockUsers`，`TtsPlugin` 自动热重载即时生效。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
+
 ### 2026-12-25 22:18 | Gemini | commit `b0993d6` | 全局“最后 10%”精调：卡片微阴影、樱花粉渐变主按钮、侧边栏主色呼应与按压反馈
 - 改了什么：`Styles.xaml` 主窗口 `Card` 新增极克制的柔和微阴影（`Opacity=0.06`、`BlurRadius=14`，不碰透明悬浮窗）；`PrimaryButton` 升级为樱花粉→珊瑚粉渐变 + 按压微缩与 `BackEase` 弹性回弹；`SidebarNavButton` 选中态图标与文字同步主色高亮并增加按压微缩反馈；`ToggleSwitch` 滑动缓动升级为 `ExponentialEase(180ms)`。
 - 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
