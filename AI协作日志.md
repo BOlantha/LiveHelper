@@ -56,6 +56,12 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 13:11 | DeepSeek | 本机 0.1.2 运行修复（未改版本/未发新包）
+- 用户目的：本机安装旧 0.1.2 仅用于对比旧 UI，启动被 .NET 缺运行时弹窗挡住，不是要修/发新版。未请求的自包含发布改动已撤回，`dist\LiveHelper-0.2.2-*`、`stage-0.2.2/0.2.1` 已删；`dist\LiveHelper-0.2.1-*` 恢复为 GitHub v0.2.1 原附件（setup SHA256 48CB32C2... 匹配）。
+- 根因：本机安装目录 `C:\Users\Administrator\Desktop\sdk\_installtest2`（卸载注册名 LiveHelper 0.1.2）缺少 `LiveHelper.runtimeconfig.json` 与 `LiveHelper.deps.json`；没有 runtimeconfig 时 apphost 即使系统已有 Microsoft.WindowsDesktop.App 8.0.34 也弹 “You must install .NET Desktop Runtime”。
+- 修复：用 temp git worktree 构建 0.1.2 原提交 `4a69181` 得到原 `LiveHelper.runtimeconfig.json`（618B，net8.0 frameworks 8.0.0）与 `LiveHelper.deps.json`（9613B），只补这两个缺失文件到 `_installtest2`。旧插件也要匹配：先用 `%LOCALAPPDATA%\LiveHelper\plugins` 的新版 DLL 打开 LivePanel 会 `MissingMethodException CreatePlainListBoxItemStyle`；已备份新版插件到 `sdk\_tmp\plugins-new-backup-20261225`，再从 `_installtest2\plugins` 复制 0.1.2 自带旧 DLL+plugin.json 回用户插件目录（保留 config.json）。当前 LocalAppData 插件版本：AutoReply 0.1.0 / DanmakuTts 0.2.0 / LivePanel 0.2.0 / Stats 0.1.0 / Viewers 0.2.1（备份新版保留，要回新版把备份复制回去）。
+- 验证：13:10:24 `_installtest2\LiveHelper.exe --show` 启动日志 `LiveHelper 启动 (v0.1.2)`、`插件加载完成: 5 个可用，0 个失败`、自动初始化完成；6 个插件窗口旧版无 MissingMethod，PID 1508 标题 LiveHelper 响应正常。未改源码/版本，未推 tag/Release；临时 worktree 已移除。
+
 ### 2026-12-25 12:47 | Gemini | commit `6418626` | 动画系统升级：共享滑动页签指示条、方向感知切页、状态胶囊回弹、Toast 位移
 - 改了什么：
   - **`UiMotion.cs`**：将主缓动升级为 `ExponentialEase(EaseOut, Exponent=4.5)`（起步利落、落点丝滑）；新增 `SlideInDirectional`（按切页方向左右轻滑 `±22px` + `0.985→1` 微缩放景深）、`Pop`（`BackEase` 轻回弹）、`ToastIn` / `ToastOutAndCollapse`（上浮淡入 / 下沉淡出），以及兼容 `TransformGroup` 的 `EnsureTranslateAndScale`。
