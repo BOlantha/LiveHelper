@@ -678,6 +678,10 @@ namespace LiveHelper.Views
             //   直接跳过检测即可。
             bool lastLeftDown = false;
 
+            IntPtr cachedHwnd = IntPtr.Zero;
+            POINT lastPt = default;
+            bool hasLastPt = false;
+
             timer.Tick += (s, e) =>
             {
                 try
@@ -689,23 +693,31 @@ namespace LiveHelper.Views
                     if (leftDown || lastLeftDown)
                     {
                         lastLeftDown = leftDown;
+                        hasLastPt = false;
                         return;
                     }
 
-                    var hwnd = new System.Windows.Interop.WindowInteropHelper(win).Handle;
-                    if (hwnd == IntPtr.Zero) return;
+                    if (cachedHwnd == IntPtr.Zero)
+                        cachedHwnd = new System.Windows.Interop.WindowInteropHelper(win).Handle;
+                    if (cachedHwnd == IntPtr.Zero) return;
+
+                    // 光标静止时跳过 PointFromScreen + VisualTreeHelper.HitTest
+                    if (!GetCursorPos(out POINT pt)) return;
+                    if (hasLastPt && pt.X == lastPt.X && pt.Y == lastPt.Y) return;
+                    lastPt = pt;
+                    hasLastPt = true;
 
                     // 光标在控件上 → 不能穿透；否则穿透
-                    bool wantPassThrough = !IsCursorOverInteractive(win);
+                    bool wantPassThrough = !IsCursorOverInteractive(win, pt);
                     if (wantPassThrough == passThrough) return;
 
-                    int ex = GetWindowLong(hwnd, -20);
+                    int ex = GetWindowLong(cachedHwnd, -20);
                     int newEx = wantPassThrough
                         ? (ex | WS_EX_TRANSPARENT)
                         : (ex & ~WS_EX_TRANSPARENT);
 
                     if (newEx != ex)
-                        SetWindowLong(hwnd, -20, newEx);
+                        SetWindowLong(cachedHwnd, -20, newEx);
 
                     passThrough = wantPassThrough;
                 }
@@ -723,15 +735,13 @@ namespace LiveHelper.Views
         /// 光标是不是落在「该接收点击」的地方：
         /// 标题栏区域、按钮、输入框、下拉框、滑块、滚动条。
         /// </summary>
-        private static bool IsCursorOverInteractive(Window win)
+        private static bool IsCursorOverInteractive(Window win, POINT pt)
         {
             // ⚠ 不要用 win.IsActive 判断。
             //
             //   面板本身是置顶悬浮窗，几乎永远是前台窗口，
             //   用 IsActive 挡住穿透会导致「永远不能穿透」（用户反馈）。
             //   输入框的例外情况由 Tag="interactive" 覆盖。
-
-            if (!GetCursorPos(out POINT pt)) return true;   // 拿不到就保守处理
 
             var p = win.PointFromScreen(new System.Windows.Point(pt.X, pt.Y));
 

@@ -111,7 +111,10 @@ namespace LiveHelper.Services
 
             for (int i = 0; i < Keys.Length && i < palette.Length; i++)
             {
-                app.Resources[Keys[i]] = new SolidColorBrush(palette[i]);
+                var brush = new SolidColorBrush(palette[i]);
+                // 冻结画刷：避免 WPF 为每个引用它的控件维护 Changed 监听，显著降低渲染线程开销
+                if (brush.CanFreeze) brush.Freeze();
+                app.Resources[Keys[i]] = brush;
             }
 
             ThemeChanged?.Invoke();

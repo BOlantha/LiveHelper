@@ -77,10 +77,13 @@ namespace LiveHelper.Views
         private const uint GW_HWNDNEXT = 2;
 
         private static readonly HashSet<Window> Windows = new HashSet<Window>();
+        private static readonly Dictionary<IntPtr, Window> HwndCache = new Dictionary<IntPtr, Window>();
         private static DispatcherTimer _timer;
         private static HwndSource _sink;
         private static bool _registered;
         private static ListBox _activeList;
+        private static POINT _lastCursor;
+        private static bool _hasLastCursor;
 
         /// <summary>登记一个紧凑插件窗口（由 AttachClickThrough 调用）</summary>
         public static void Attach(Window win)
@@ -100,6 +103,7 @@ namespace LiveHelper.Views
         private static void Detach(Window win)
         {
             Windows.Remove(win);
+            _hasLastCursor = false;
             if (_activeList != null)
             {
                 try
@@ -111,6 +115,7 @@ namespace LiveHelper.Views
             }
             if (Windows.Count == 0)
             {
+                HwndCache.Clear();
                 if (_timer != null) { _timer.Stop(); _timer = null; }
                 SetActive(null);
                 if (_sink != null)
@@ -127,6 +132,11 @@ namespace LiveHelper.Views
             try
             {
                 if (!GetCursorPos(out POINT pt)) { SetActive(null); return; }
+                // 光标未移动且当前不在任何插件列表上 → 零开销跳过
+                if (_hasLastCursor && pt.X == _lastCursor.X && pt.Y == _lastCursor.Y && _activeList == null)
+                    return;
+                _lastCursor = pt;
+                _hasLastCursor = true;
                 SetActive(FindTopListAt(pt));
             }
             catch (Exception ex) { Log.Ignore("UI", "滚轮检测异常", ex); SetActive(null); }
@@ -137,18 +147,28 @@ namespace LiveHelper.Views
         {
             if (Windows.Count == 0) return null;
 
-            var map = new Dictionary<IntPtr, Window>();
+            // 先检查光标是否落在任一已登记插件窗口矩形内：
+            // 99% 时间（尤其打游戏时）光标不在插件窗上，直接 O(窗口数) 返回，
+            // 避免每 30ms 遍历全系统 100+ 顶层窗口的 Z 序。
+            HwndCache.Clear();
+            bool hitAnyPluginRect = false;
             foreach (var w in Windows)
             {
                 try
                 {
                     if (!w.IsVisible) continue;
                     IntPtr h = new WindowInteropHelper(w).Handle;
-                    if (h != IntPtr.Zero) map[h] = w;
+                    if (h == IntPtr.Zero) continue;
+                    HwndCache[h] = w;
+                    if (!hitAnyPluginRect && GetWindowRect(h, out RECT wr) &&
+                        pt.X >= wr.Left && pt.X <= wr.Right && pt.Y >= wr.Top && pt.Y <= wr.Bottom)
+                    {
+                        hitAnyPluginRect = true;
+                    }
                 }
                 catch { }
             }
-            if (map.Count == 0) return null;
+            if (!hitAnyPluginRect) return null;
 
             var screen = new Point(pt.X, pt.Y);
             for (IntPtr h = GetTopWindow(IntPtr.Zero); h != IntPtr.Zero; h = GetWindow(h, GW_HWNDNEXT))
@@ -157,7 +177,7 @@ namespace LiveHelper.Views
                 if (!GetWindowRect(h, out RECT r)) continue;
                 if (pt.X < r.Left || pt.X > r.Right || pt.Y < r.Top || pt.Y > r.Bottom) continue;
 
-                if (!map.TryGetValue(h, out var win))
+                if (!HwndCache.TryGetValue(h, out var win))
                 {
                     // 普通窗口挡在上面：它不是点击穿透窗，滚轮应该归它，不该滚后面的插件。
                     // WS_EX_TRANSPARENT 的其它窗口直接跳过（它们对鼠标透明）。
