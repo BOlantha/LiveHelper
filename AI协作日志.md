@@ -56,6 +56,11 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 21:38 | Gemini | commit `a95f232` | 修复已连接弹幕时仍误显「弹幕连接失败」红字
+- 根因：`StreamView.EnsureConnectedAsync` 在并行连接已被另一路抢先连上时，`ConnectAsync` 返回 `false`，但代码没判断 `mw.Session.IsConnected` 就直接写了红字「弹幕连接失败」，且切回页面时未清除旧红字。
+- 改了什么：`StreamView.xaml.cs` 判断 `ok || mw.Session.IsConnected`，并在已连接早退分支自动清理残留的「连接失败」红字。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，输出 `Done.`。
+
 ### 2026-12-25 20:28 | Gemini | commit `ce47254` | 优化插件中心卡片视觉：去掉套娃外框，独立圆角卡片 + 悬停高亮
 - 改了什么：`PluginsView.xaml` 去掉外层大卡片套娃，每项插件改为独立圆角卡片（`CornerRadius=12`、`Padding=18,14`），鼠标悬停时边框主色高亮，启用态图标徽标自动切为樱花粉淡底+描边，视觉更清爽立体。
 - 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，输出 `Done.`。
