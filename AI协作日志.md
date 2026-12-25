@@ -56,6 +56,11 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-26 01:37 | Gemini | commit `6475577` | B 站 API / 头像 CDN / 百度 TTS 强制直连（UseProxy=false），根治代理引发的人脸风控与 SSL 报错
+- 根因：系统开启代理时，LiveHelper 的 `HttpClient` 自动走代理海外节点访问国内的 B 站和百度接口，导致出口 IP 跳变触发 `code=60024` 人脸认证、频繁 `SslStream` 握手失败及连接变慢。
+- 改了什么：在 `BiliResilientHandler`（覆盖 `BiliApi` 与 `LoginService`）、`ViewerRow.CreateHttp`、`BaiduFreeEngine.CreateHttp` 的 `SocketsHttpHandler` 中均显式设置 `UseProxy = false`，始终走本地宽带直连。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
+
 ### 2026-12-25 23:50 | Gemini | commit `47dc31e` | 在线观众头像新增轻量本地磁盘缓存（上限 300 个，14 天自动刷新）
 - 改了什么：`ViewerRow.cs` 新增 `%LOCALAPPDATA%\LiveHelper\plugins\Viewers\avatar_cache\` 轻量缓存（按 URL SHA256 前 8 字节命名，单图限制 <512KB，14 天内命中直接秒读本地，超过 300 个自动淘汰最久未用的 60 个），既不占空间（通常仅 2~5MB）又能让老观众头像秒出、无惧 CDN 抖动。
 - 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
