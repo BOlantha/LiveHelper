@@ -56,6 +56,12 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 18:33 | Gemini | commit `46201ef` | 提速直播间初始化：StreamView.AutoInitAsync 5 步串行改为并行流水线
+- 根因：`AutoInitAsync` 原本把「拉房间号 → 拉 463 个分区列表 → 查真实房间号 → 拉房间标题/封面 → 建弹幕连接 → 拉推流码」全部串行 `await`，必须等分区列表下完才能拉标题，等完弹幕连接才拉推流码。
+- 改了什么：
+  - **`StreamView.xaml.cs`**：`LoadAreasAsync` 第一时间后台并行启动；拿到真实房间号后，`GetRoomInfoAsync`、`ConnectAsync`、`FetchStreamKeyAsync` 三个互不依赖的网络请求同时并发；`info` 一返回就先填标题上屏，再等 `areasTask` 完成补全分区选中，全程保留 `_autoInitGeneration` 代次守卫。
+- 验证：`build.bat` 0 错误 / 3 既有警告；实机启动日志 `18:32:17.961` 拿到房间标题 → `18:32:18.538` 推流码填入 → `18:32:18.815` 自动初始化完成（总计 <0.9s，无 `ERROR`）。
+
 ### 2026-12-25 18:30 | Gemini | commit `a629575` | 性能优化：消除 30ms 全系统窗口遍历、穿透轮询静止短路、冻结主题画刷
 - 改了什么：
   - **`PluginWheelRouter.cs`**：复用静态 `HwndCache` 避免每 30ms 分配新 `Dictionary`；光标静止且不在插件列表时直接短路；进入 Z 序遍历前先用 `GetWindowRect` 检查光标是否落在任一已登记插件窗口矩形内（游戏/日常 99% 时间直接 O(窗口数) 返回，彻底消除每 30ms 遍历全系统 100+ 顶层窗口的开销）。
