@@ -56,6 +56,11 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 23:45 | Gemini | commit `8926378` | 修复房间观众头像遇瞬时 SSL 波动直接空白（增加 3 次退避重试）
+- 根因：`ViewerRow.DownloadBytes` 访问 B 站头像 CDN 遇瞬时 SSL/网络异常时直接 `catch` 返回 `null`，且后续不再重试，导致整个窗口期间头像一直空白。
+- 改了什么：`ViewerRow.cs` 给 `DownloadBytes` 加上最多 3 次退避重试（350ms / 700ms）。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
+
 ### 2026-12-25 23:15 | Gemini | commit `ec3692b` | 升级老插件：AutoReply 新增定时公告，Stats 新增一键复制本场战报
 - 改了什么：
   - **`AutoReply`**：`AutoReplyConfig` 新增 `AnnounceEnabled`（默认关）、`AnnounceIntervalMinutes`（默认 20 分钟，最小 3 分钟防刷屏）、`AnnounceText`；`AutoReplyPlugin` 新增每分钟检查的轻量定时器并按间隔通过 `_ctx.Writer.SendDanmakuAsync` 发送定时公告，卸载时安全释放。
