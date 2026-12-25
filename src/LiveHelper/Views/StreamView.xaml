@@ -52,7 +52,23 @@
                         </Grid.RowDefinitions>
 
                         <StackPanel Grid.Row="0">
-                            <TextBlock Text="开播信息" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
+                            <Grid Margin="0,0,0,10">
+                                <TextBlock Text="开播信息" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <ComboBox x:Name="PresetBox" Width="126" Height="28" MinHeight="28"
+                                              FontSize="12" VerticalContentAlignment="Center"
+                                              ToolTip="快速切换已保存的游戏预设（分区+标题+封面）"
+                                              SelectionChanged="PresetBox_SelectionChanged"/>
+                                    <Button Content="存预设" Style="{StaticResource GhostButton}"
+                                            Height="28" Padding="9,0" FontSize="11.5" Margin="6,0,0,0"
+                                            ToolTip="将当前分区、标题和封面保存为预设方案"
+                                            Click="SavePreset_Click"/>
+                                    <Button Content="删" Style="{StaticResource GhostButton}"
+                                            Height="28" Padding="8,0" FontSize="11.5" Margin="4,0,0,0"
+                                            ToolTip="删除当前选中的预设"
+                                            Click="DeletePreset_Click"/>
+                                </StackPanel>
+                            </Grid>
                             <TextBlock x:Name="InfoLockHint" Text="开播中不可修改"
                                        FontSize="11.5"
                                        Foreground="{DynamicResource WarnBrush}"

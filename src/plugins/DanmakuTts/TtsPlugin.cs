@@ -69,6 +69,12 @@ namespace DanmakuTts
             {
                 _ctx.DanmakuReceived -= OnDanmaku;
                 _ctx.GiftReceived -= OnGift;
+            lock (_giftComboLock)
+            {
+                foreach (var pg in _pendingGifts.Values)
+                    try { pg.Timer?.Dispose(); } catch { }
+                _pendingGifts.Clear();
+            }
                 _ctx.GuardReceived -= OnGuard;
                 _ctx.SuperChatReceived -= OnSuperChat;
                 _ctx.EnterReceived -= OnEnter;
@@ -144,17 +150,65 @@ namespace DanmakuTts
             Enqueue(text, "danmaku");
         }
 
+        private sealed class PendingGift
+        {
+            public string UserName;
+            public string GiftName;
+            public int Count;
+            public long TotalPrice;
+            public System.Threading.Timer Timer;
+        }
+
+        private readonly object _giftComboLock = new();
+        private readonly Dictionary<string, PendingGift> _pendingGifts = new();
+        private DateTime _lastBlockFileWriteUtc;
+
         private void OnGift(object s, GiftMessage m)
         {
             if (!_config.Enabled || !_config.ReadGift) return;
             if (!PassFilter(m.UserName, null)) return;
 
-            string text = Build(m.GiftName, new()
+            // 2.5 秒连击合并窗口：同一人连续送同种礼物合并成一句播报，不刷屏
+            string key = $"{m.UserName}\0{m.GiftName}";
+            lock (_giftComboLock)
             {
-                ["USER"] = m.UserName,
-                ["GIFT"] = m.GiftName,
-                ["NUM"] = m.Count.ToString(),
-                ["PRICE"] = (m.Price / 1000.0).ToString("0.##")
+                if (_pendingGifts.TryGetValue(key, out var pg))
+                {
+                    pg.Count += Math.Max(1, m.Count);
+                    pg.TotalPrice += m.Price;
+                    pg.Timer?.Change(2500, Timeout.Infinite);
+                }
+                else
+                {
+                    var created = new PendingGift
+                    {
+                        UserName = m.UserName,
+                        GiftName = m.GiftName,
+                        Count = Math.Max(1, m.Count),
+                        TotalPrice = m.Price
+                    };
+                    created.Timer = new System.Threading.Timer(_ => FlushGiftCombo(key), null, 2500, Timeout.Infinite);
+                    _pendingGifts[key] = created;
+                }
+            }
+        }
+
+        private void FlushGiftCombo(string key)
+        {
+            PendingGift pg;
+            lock (_giftComboLock)
+            {
+                if (!_pendingGifts.TryGetValue(key, out pg)) return;
+                _pendingGifts.Remove(key);
+            }
+            try { pg.Timer?.Dispose(); } catch { }
+
+            string text = Build(pg.GiftName, new()
+            {
+                ["USER"] = pg.UserName,
+                ["GIFT"] = pg.GiftName,
+                ["NUM"] = pg.Count.ToString(),
+                ["PRICE"] = (pg.TotalPrice / 1000.0).ToString("0.##")
             }, "gift");
 
             Enqueue(text, "gift");
@@ -285,6 +339,9 @@ namespace DanmakuTts
                 int len = content.Length;
                 if (len < _config.MinLength || len > _config.MaxLength) return false;
             }
+
+            // 若主窗口右键刚往 config.json 写了新黑名单，自动热重载（免重启生效）
+            TryHotReloadBlockUsers();
 
             if (!string.IsNullOrWhiteSpace(_config.BlockUsers))
             {
@@ -578,6 +635,21 @@ namespace DanmakuTts
 
         private ITtsEngine FindEngine(string id)
             => _engines.FirstOrDefault(e => e.Id == id) ?? _engines.FirstOrDefault(e => e.IsAvailable);
+
+        private void TryHotReloadBlockUsers()
+        {
+            try
+            {
+                string path = Path.Combine(_ctx.DataDirectory, "config.json");
+                if (!File.Exists(path)) return;
+                var mtime = File.GetLastWriteTimeUtc(path);
+                if (mtime <= _lastBlockFileWriteUtc) return;
+                _lastBlockFileWriteUtc = mtime;
+                var fresh = System.Text.Json.JsonSerializer.Deserialize<TtsConfig>(File.ReadAllText(path));
+                if (fresh != null) _config.BlockUsers = fresh.BlockUsers ?? "";
+            }
+            catch { }
+        }
 
         private static string Trim(string s)
             => string.IsNullOrEmpty(s) ? "" : (s.Length <= 30 ? s : s.Substring(0, 30) + "…");

@@ -88,6 +88,18 @@ namespace LiveHelper.Core
         /// <summary>全屏时暂停在线观众刷新</summary>
         public bool PauseViewersOnFullscreen { get; set; } = true;
 
+        /// <summary>开播信息快捷预设（分区 + 标题 + 封面路径）</summary>
+        public List<StreamPreset> StreamPresets { get; set; } = new();
+
+        public sealed class StreamPreset
+        {
+            public string Name { get; set; } = "";
+            public int AreaId { get; set; }
+            public string AreaDisplay { get; set; } = "";
+            public string Title { get; set; } = "";
+            public string CoverPath { get; set; } = "";
+        }
+
         /// <summary>
         /// 被停用的插件 id 列表。
         ///

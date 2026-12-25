@@ -108,6 +108,7 @@ namespace LiveHelper.Views
 
         public void OnEnter()
         {
+            RefreshPresetBox();
             var mw = MainWindow.Instance;
             if (mw == null) return;
 
@@ -1196,6 +1197,113 @@ namespace LiveHelper.Views
                 _busy = false;
                 SaveInfoBtn.IsEnabled = true;
             }
+        }
+
+        private bool _updatingPresets;
+
+        private void RefreshPresetBox(string selectName = null)
+        {
+            if (PresetBox == null) return;
+            var presets = MainWindow.Instance?.Session?.Config?.StreamPresets;
+            _updatingPresets = true;
+            try
+            {
+                PresetBox.Items.Clear();
+                if (presets != null)
+                {
+                    foreach (var p in presets)
+                    {
+                        var item = new ComboBoxItem { Content = p.Name, Tag = p };
+                        PresetBox.Items.Add(item);
+                        if (!string.IsNullOrEmpty(selectName) && p.Name == selectName)
+                            PresetBox.SelectedItem = item;
+                    }
+                }
+            }
+            finally { _updatingPresets = false; }
+        }
+
+        private void PresetBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_updatingPresets) return;
+            if (PresetBox?.SelectedItem is not ComboBoxItem item || item.Tag is not AppConfig.StreamPreset p) return;
+
+            if (!string.IsNullOrWhiteSpace(p.Title))
+                TitleBox.Text = p.Title;
+
+            if (p.AreaId > 0 && _areas != null)
+            {
+                var match = _areas.FirstOrDefault(a => a.Id == p.AreaId);
+                if (match != null)
+                {
+                    SelectArea(new AreaItem
+                    {
+                        Id = match.Id,
+                        Display = $"{match.Name}   ({match.ParentName})"
+                    });
+                }
+            }
+
+            SetStatus($"已套用预设「{p.Name}」（点保存生效）", false);
+        }
+
+        private void SavePreset_Click(object sender, RoutedEventArgs e)
+        {
+            var mw = MainWindow.Instance;
+            if (mw?.Session?.Config == null) return;
+
+            string title = TitleBox?.Text?.Trim() ?? "";
+            int areaId = _selectedArea?.Id ?? 0;
+            string areaDisplay = _selectedArea?.Display ?? "";
+
+            if (areaId <= 0 && string.IsNullOrEmpty(title))
+            {
+                SetStatus("请先选择分区或填写标题再存预设", true);
+                return;
+            }
+
+            string name = !string.IsNullOrEmpty(areaDisplay)
+                ? areaDisplay.Split(' ')[0].Trim()
+                : (title.Length > 12 ? title.Substring(0, 12) : title);
+
+            var list = mw.Session.Config.StreamPresets ??= new System.Collections.Generic.List<AppConfig.StreamPreset>();
+            var existing = list.FirstOrDefault(x => x.Name == name);
+            if (existing != null)
+            {
+                existing.AreaId = areaId;
+                existing.AreaDisplay = areaDisplay;
+                existing.Title = title;
+            }
+            else
+            {
+                list.Add(new AppConfig.StreamPreset
+                {
+                    Name = name,
+                    AreaId = areaId,
+                    AreaDisplay = areaDisplay,
+                    Title = title
+                });
+            }
+
+            mw.ConfigService?.Save();
+            RefreshPresetBox(name);
+            SetStatus($"已保存预设「{name}」", false);
+        }
+
+        private void DeletePreset_Click(object sender, RoutedEventArgs e)
+        {
+            var mw = MainWindow.Instance;
+            if (mw?.Session?.Config?.StreamPresets == null) return;
+            if (PresetBox?.SelectedItem is not ComboBoxItem item || item.Tag is not AppConfig.StreamPreset p)
+            {
+                SetStatus("请先在下拉框选中要删除的预设", true);
+                return;
+            }
+
+            mw.Session.Config.StreamPresets.Remove(p);
+            mw.ConfigService?.Save();
+            RefreshPresetBox();
+            SetStatus($"已删除预设「{p.Name}」", false);
         }
 
         private void PickCover_Click(object sender, RoutedEventArgs e)

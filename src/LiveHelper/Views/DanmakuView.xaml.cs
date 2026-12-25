@@ -101,6 +101,21 @@ namespace LiveHelper.Views
         /// 由 StreamView 在推流监控更新时调用 —— 状态条现在放在弹幕页，
         /// 因为推流时看弹幕的时间远多于看推流码页。
         /// </summary>
+        private DateTime _lastStreamAlertUtc = DateTime.MinValue;
+
+        private void TryPlayStreamAlert(string reason)
+        {
+            var now = DateTime.UtcNow;
+            if ((now - _lastStreamAlertUtc).TotalSeconds < 30) return;
+            _lastStreamAlertUtc = now;
+            try
+            {
+                System.Media.SystemSounds.Exclamation.Play();
+                Log.Warn("Alert", $"推流异常声音告警: {reason}");
+            }
+            catch (Exception ex) { Log.Ignore("Alert", "播放推流告警音失败", ex); }
+        }
+
         /// <summary>把推流健康度画到界面上</summary>
         public void ApplyStreamHealth(StreamHealth h)
         {
@@ -135,6 +150,7 @@ namespace LiveHelper.Views
                 StreamQualityBar.Value = 0;
                 StreamDetailText.Text = "正在尝试自动恢复…";
                 StreamDetailText.Foreground = danger;
+                TryPlayStreamAlert("推流中断");
                 return;
             }
 
@@ -146,6 +162,7 @@ namespace LiveHelper.Views
                 StreamQualityBar.Value = Math.Max(5, h.QualityScore);
                 StreamDetailText.Text = "网络不稳定，OBS 正在重试";
                 StreamDetailText.Foreground = warn;
+                TryPlayStreamAlert("推流重连中");
                 return;
             }
 
@@ -155,9 +172,15 @@ namespace LiveHelper.Views
             StreamQualityBar.Foreground = StreamDot.Fill;
             StreamQualityBar.Value = h.QualityScore;
 
+            double dropPct = h.TotalFrames > 0
+                ? h.SkippedFrames * 100.0 / Math.Max(1, h.TotalFrames)
+                : 0;
+            if (dropPct >= 10.0)
+                TryPlayStreamAlert($"丢帧 {dropPct:F1}%");
+
             string rate = h.Kbps > 0 ? $"{h.Kbps} kbps" : "—";
             string drop = h.TotalFrames > 0
-                ? $"{h.SkippedFrames * 100.0 / Math.Max(1, h.TotalFrames):F1}% 丢帧"
+                ? $"{dropPct:F1}% 丢帧"
                 : "0% 丢帧";
 
             StreamDetailText.Text = $"{rate} · {drop}";
@@ -902,6 +925,73 @@ namespace LiveHelper.Views
         //
         // 数据本来就在 _lines 里，不需要额外存储。
 
+        private void AddUserToTtsBlacklist(string userName)
+        {
+            if (string.IsNullOrWhiteSpace(userName)) return;
+            try
+            {
+                string ttsCfgPath = System.IO.Path.Combine(
+                    AppPaths.PluginsDir, "DanmakuTts", "config.json");
+                System.Text.Json.Nodes.JsonObject obj;
+                if (System.IO.File.Exists(ttsCfgPath))
+                {
+                    obj = System.Text.Json.Nodes.JsonNode.Parse(
+                        System.IO.File.ReadAllText(ttsCfgPath))?.AsObject()
+                        ?? new System.Text.Json.Nodes.JsonObject();
+                }
+                else
+                {
+                    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(ttsCfgPath));
+                    obj = new System.Text.Json.Nodes.JsonObject();
+                }
+
+                string existing = obj["BlockUsers"]?.GetValue<string>() ?? "";
+                var lines = new System.Collections.Generic.List<string>();
+                foreach (var l in existing.Split('\n'))
+                {
+                    var t = l.Trim();
+                    if (!string.IsNullOrEmpty(t)) lines.Add(t);
+                }
+
+                if (!lines.Exists(x => string.Equals(x, userName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    lines.Add(userName);
+                    obj["BlockUsers"] = string.Join("\n", lines);
+                    System.IO.File.WriteAllText(ttsCfgPath,
+                        obj.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+                    ShowBriefHint($"已屏蔽 {userName} 的语音朗读（即时生效）");
+                    Log.Info("Danmaku", $"已加入 TTS 用户名黑名单: {userName}");
+                }
+                else
+                {
+                    ShowBriefHint($"{userName} 已在语音朗读黑名单中");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Danmaku", "写入 TTS 黑名单失败: " + ex.Message);
+                ShowBriefHint("屏蔽失败，详见日志");
+            }
+        }
+
+        private void ShowBriefHint(string text)
+        {
+            if (HintLabel == null) return;
+            HintLabel.Text = text;
+            HintLabel.Visibility = Visibility.Visible;
+            _hintTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            _hintTimer.Stop();
+            _hintTimer.Tick -= OnBriefHintTick;
+            _hintTimer.Tick += OnBriefHintTick;
+            _hintTimer.Start();
+        }
+
+        private void OnBriefHintTick(object sender, EventArgs e)
+        {
+            _hintTimer?.Stop();
+            if (HintLabel != null) HintLabel.Visibility = Visibility.Collapsed;
+        }
+
         private void DanmakuList_RightClick(object sender,
             System.Windows.Input.MouseButtonEventArgs e)
         {
@@ -923,6 +1013,11 @@ namespace LiveHelper.Views
                     var history = new MenuItem { Header = "查看历史记录…" };
                     history.Click += (s2, e2) => ShowUserHistory(line.UserName);
                     menu.Items.Add(history);
+
+                    // ②b 一键屏蔽此人语音朗读（仅主窗口弹幕列表，写入 DanmakuTts 黑名单即时生效）
+                    var muteTts = new MenuItem { Header = $"屏蔽 {line.UserName} 的语音朗读" };
+                    muteTts.Click += (s2, e2) => AddUserToTtsBlacklist(line.UserName);
+                    menu.Items.Add(muteTts);
 
                     menu.Items.Add(new Separator());
                 }
