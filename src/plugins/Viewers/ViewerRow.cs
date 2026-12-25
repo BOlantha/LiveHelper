@@ -443,23 +443,37 @@ public sealed class ViewerRow : INotifyPropertyChanged
 
     private static byte[] DownloadBytes(string url)
     {
-        try
+        for (int attempt = 1; attempt <= 3; attempt++)
         {
-            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, url);
-            using HttpResponseMessage httpResponseMessage = Http.Send(request, HttpCompletionOption.ResponseHeadersRead);
-            if (!httpResponseMessage.IsSuccessStatusCode)
+            try
             {
+                using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, url);
+                using HttpResponseMessage httpResponseMessage = Http.Send(request, HttpCompletionOption.ResponseHeadersRead);
+                if (!httpResponseMessage.IsSuccessStatusCode)
+                {
+                    if (attempt < 3 && (int)httpResponseMessage.StatusCode >= 500)
+                    {
+                        System.Threading.Thread.Sleep(attempt * 350);
+                        continue;
+                    }
+                    return null;
+                }
+                using Stream stream = httpResponseMessage.Content.ReadAsStream();
+                using MemoryStream memoryStream = new MemoryStream();
+                stream.CopyTo(memoryStream);
+                return memoryStream.ToArray();
+            }
+            catch
+            {
+                if (attempt < 3)
+                {
+                    System.Threading.Thread.Sleep(attempt * 350);
+                    continue;
+                }
                 return null;
             }
-            using Stream stream = httpResponseMessage.Content.ReadAsStream();
-            using MemoryStream memoryStream = new MemoryStream();
-            stream.CopyTo(memoryStream);
-            return memoryStream.ToArray();
         }
-        catch
-        {
-            return null;
-        }
+        return null;
     }
 
     internal void SetDispatcher(Dispatcher d)
