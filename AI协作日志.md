@@ -34,10 +34,10 @@
 ## 最新状态
 
 - 仓库：`C:\Users\Administrator\Desktop\sdk\LiveHelper`　分支 `main`
-- 当前 HEAD：`bff7eaa`（2026-12-24 00:43 +0800；下一次更新后以 `git log --oneline -3` 为准），工作区干净
-- 主程序版本：`0.1.2`（已发布 release，GitHub/Gitee tag `v0.1.2`）
-- 当前插件版本：Viewers `0.2.1`；LivePanel `0.2.0`；DanmakuTts `0.2.0`；AutoReply `0.1.0`；Stats `0.1.0`
-- **未发布**：`0022f06`、`29d316d`、`509ddfc`、`93ef34e`、`d9c98ab`、`516d287`、`c735167`、`bff7eaa` 在 0.1.2 之后、还没 bump 版本号/打包
+- 当前 HEAD：`84b91ad`（2026-12-25 +0800；下一次更新后以 `git log --oneline -3` 为准），工作区干净
+- 主程序版本：`0.2.1`（已发布 release，GitHub tag `v0.2.1`；Gitee 未推）
+- 当前插件版本：Viewers `0.2.2`；LivePanel `0.2.1`；DanmakuTts `0.2.1`；AutoReply `0.1.1`；Stats `0.1.1`
+- **未发布**：`6418626`（动画升级）、`84b91ad`（清编译警告）在 `0.2.1` 之后、还没 bump 版本号/打包
 - 部署目录：`C:\Users\Administrator\Desktop\LiveHelper\LiveHelper.exe`；日志 `%LOCALAPPDATA%\LiveHelper\logs\YYYY-MM-DD.log`
 - 最近一次确认（2026-12-24 00:33）：LiveHelper 正在运行（PID 21856，本机部署含 c735167）
 - 构建必须用本地 SDK：`C:\Users\Administrator\Desktop\sdk\_setup\dotnet100\dotnet.exe`（8.0.100）；用 `C:\Users\Administrator\Desktop\sdk\build.bat`，**构建前必须停掉 LiveHelper**。系统自带 dotnet 10 不可用。
@@ -55,6 +55,13 @@
 ---
 
 ## 变更记录（最新在最上面）
+
+### 2026-12-25 14:38 | Gemini | commit `84b91ad` | 消除 CS0108 与 NETSDK1086 编译警告（15→3），同步协作日志最新状态
+- 改了什么：
+  - `MainWindow.xaml.cs`：`TabIndex(string)` 改名为 `GetTabOrder(string)`，消除 `CS0108` 隐藏基类成员警告。
+  - 5 个插件 `.csproj`（`AutoReply`、`DanmakuTts`、`LivePanel`、`Stats`、`Viewers`）：移除冗余的 `<FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />`（均已设 `<UseWPF>true</UseWPF>`），消除全部 `NETSDK1086` 警告。
+  - `AI协作日志.md`：「最新状态」从过时的 `bff7eaa` / `0.1.2` 同步为 `84b91ad` / `0.2.1` 及最新插件版本。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误，警告从 15 条降至 3 条**（仅剩 3 条既有 `CS4014`），输出 `Done.`。
 
 ### 2026-12-25 13:11 | DeepSeek | 本机 0.1.2 运行修复（未改版本/未发新包）
 - 用户目的：本机安装旧 0.1.2 仅用于对比旧 UI，启动被 .NET 缺运行时弹窗挡住，不是要修/发新版。未请求的自包含发布改动已撤回，`dist\LiveHelper-0.2.2-*`、`stage-0.2.2/0.2.1` 已删；`dist\LiveHelper-0.2.1-*` 恢复为 GitHub v0.2.1 原附件（setup SHA256 48CB32C2... 匹配）。
