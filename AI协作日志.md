@@ -56,6 +56,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 18:44 | Gemini | commit `2fed8b3` | 界面收尾：设置页页头统一、登录页粉蓝渐变徽标、侧边栏一键换肤
+- 改了什么：
+  - **`SettingsView.xaml`**：补齐标准 `偏好设置` 大标题页头并去掉窄单列限制，五页布局统一。
+  - **`LoginView.xaml`**：扫码卡片顶部 Logo 同步升级为 `#FB7299 → #23ADE5` 粉蓝渐变。
+  - **`MainWindow.xaml(.cs)`**：左侧边栏底部「运行状态」HUD 标题行右侧新增 `◐ 换肤` 快捷按钮，一键切换深/浅色并自动保存至 `ConfigService`。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 个警告，0 个错误**，输出 `Done.`。
+
 ### 2026-12-25 18:40 | Gemini | commit `5805592` | 全仓审计修复：表情/头像复用静态 HttpClient + 清理死 AttachThreadInput 声明
 - 改了什么：
   - **`DanmakuLine.cs`、`LivePanelWindow.cs`**：把每下载一张表情包就 `using var http = new HttpClient()` 改为静态复用 `SharedEmoticonHttp`（`SocketsHttpHandler`，连接寿命 2 分钟、空闲 30 秒），消除高频表情加载时的连接池重建、重复 TLS 握手与 `TIME_WAIT` 堆积。
