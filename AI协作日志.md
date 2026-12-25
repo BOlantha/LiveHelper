@@ -56,6 +56,11 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 19:49 | Gemini | commit `de82fcc` | 启动提速：本地插件加载与 B 站登录网络校验并行（省 ~900ms）
+- 根因（实测日志）：`19:47:04.003` 窗口加载完成后，`MainWindow.OnLoaded` 先 `await Session.TryRestoreLoginAsync()` 干等了 **871ms** 网络往返，才开始加载本地 5 个插件（实际本地加载仅需 174ms）。
+- 改了什么：`MainWindow.xaml.cs` 先发起 `loginTask = Session.TryRestoreLoginAsync()`，不等它返回就立刻同步加载本地插件、刷新列表并排程自动打开悬浮窗，之后再 `await loginTask` 切换首页。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，输出 `Done.`。
+
 ### 2026-12-25 19:34 | Gemini | commit `358e572` | 圣诞飘雪升级：六瓣矢量晶体雪花 + 星芒 + 旋转 + 三层景深
 - 改了什么：`MainWindow.xaml.cs` 用冻结的 `Path` 矢量几何替代简陋圆点，分三层景深（远景光点 / 中景四角星芒 / 近景六瓣晶体雪花），加入缓慢自转与速度视差，并适配浅色/深色主题配色（冰蓝 + 樱花粉 + 莹白）。
 - 验证：`build.bat` 0 错误 / 0 警告；实机截图 `christmas_snow_v2.png` 确认六瓣晶体雪花与星芒在浅色主题下清晰立体。
