@@ -51,5 +51,14 @@ namespace AutoReply
 
         /// <summary>随主程序启动自动打开</summary>
         public bool AutoOpen { get; set; }
+
+        /// <summary>定时公告开关（默认关）</summary>
+        public bool AnnounceEnabled { get; set; } = false;
+
+        /// <summary>定时公告间隔（分钟，最小 3 分钟防刷屏）</summary>
+        public int AnnounceIntervalMinutes { get; set; } = 20;
+
+        /// <summary>定时公告内容</summary>
+        public string AnnounceText { get; set; } = "喜欢主播可以点个关注哦～";
     }
 }

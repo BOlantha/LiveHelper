@@ -33,6 +33,10 @@ namespace AutoReply
         private readonly List<HitRecord> _hits = new();
         private readonly object _hitLock = new();
 
+        /// <summary>定时公告定时器（每分钟检查一次）</summary>
+        private System.Threading.Timer _announceTimer;
+        private DateTime _lastAnnounce = DateTime.MinValue;
+
         public AutoReplyConfig Config => _config;
 
         internal IPluginContext Context => _ctx;
@@ -61,6 +65,8 @@ namespace AutoReply
             }
 
             _ctx.DanmakuReceived += OnDanmaku;
+            _announceTimer = new System.Threading.Timer(_ => TrySendAnnounce(), null,
+                TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
 
             _ctx.Log($"关键词提醒已加载，{_config.Rules.Count} 条规则，" +
                      $"模式={(_config.RemindOnly ? "只提醒" : "自动回复")}");
@@ -68,7 +74,31 @@ namespace AutoReply
 
         public void OnUnload()
         {
+            try { _announceTimer?.Dispose(); } catch { }
+            _announceTimer = null;
             try { _ctx.DanmakuReceived -= OnDanmaku; } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
+        }
+
+        private async void TrySendAnnounce()
+        {
+            try
+            {
+                if (_config == null || !_config.Enabled || !_config.AnnounceEnabled) return;
+                string text = _config.AnnounceText?.Trim();
+                if (string.IsNullOrEmpty(text)) return;
+                var w = _ctx?.Writer;
+                if (w == null) return;
+
+                int gapMin = Math.Max(3, _config.AnnounceIntervalMinutes);
+                var now = DateTime.Now;
+                if (_lastAnnounce != DateTime.MinValue && (now - _lastAnnounce).TotalMinutes < gapMin)
+                    return;
+
+                _lastAnnounce = now;
+                await w.SendDanmakuAsync(text);
+                _ctx.Log($"[定时公告] 已发送: {text}");
+            }
+            catch (Exception ex) { _ctx?.LogIgnore("定时公告异常", ex); }
         }
 
         /// <summary>命中记录（面板读它）</summary>
