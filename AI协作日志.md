@@ -56,6 +56,11 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 20:03 | Gemini | commit `24bf357` | 修复 LivePanel 浅色主题 + 透明背景时弹幕文字变黑看不清
+- 根因：主程序切到浅色主题后，`LivePanel` 处于 `ColorScheme="auto"` 且背景透明度 `9%`（叠在深色游戏上），`ChoosePalette()` 直接返回浅色方案导致弹幕正文变成深灰黑字；而 `ViewersView` 在透明背景时已自动反白。
+- 改了什么：`LivePanelView.ChoosePalette()` 在独立悬浮窗 + `auto` + `PanelAppearance.IsNearlyTransparent(bgOpacity)` 时强制使用 `dark` 方案（亮白字），保证压在游戏上始终清晰可读。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，输出 `Done.`。
+
 ### 2026-12-25 19:52 | Gemini | commit `581c5f7` | 启动再提速 1 秒：非全屏场景不再无条件等待 1 秒复检全屏
 - 改了什么：`App.xaml.cs` 在前置已确认 `IsFullscreenNow() == false` 后直接 `ShowMainWindow(noFocus)`，去掉每次双击打开硬等 1000ms 的 `DelayedFullscreenCheck`；全屏游戏时仍照常在托盘静默启动。
 - 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，输出 `Done.`。
