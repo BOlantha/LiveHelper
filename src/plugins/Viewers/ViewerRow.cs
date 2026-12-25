@@ -441,8 +441,49 @@ public sealed class ViewerRow : INotifyPropertyChanged
         return httpClient;
     }
 
+    private static readonly string DiskCacheDir = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "LiveHelper", "plugins", "Viewers", "avatar_cache");
+    private static int _diskCacheWrites;
+
+    private static string GetCachePath(string url)
+    {
+        byte[] hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(url));
+        return Path.Combine(DiskCacheDir, Convert.ToHexString(hash, 0, 8) + ".img");
+    }
+
+    private static void TrimDiskCacheIfNeeded()
+    {
+        if (System.Threading.Interlocked.Increment(ref _diskCacheWrites) % 30 != 0) return;
+        try
+        {
+            if (!Directory.Exists(DiskCacheDir)) return;
+            var files = new DirectoryInfo(DiskCacheDir).GetFiles("*.img");
+            if (files.Length <= 300) return;
+            Array.Sort(files, (a, b) => a.LastAccessTimeUtc.CompareTo(b.LastAccessTimeUtc));
+            int remove = files.Length - 240;
+            for (int i = 0; i < remove; i++)
+                try { files[i].Delete(); } catch { }
+        }
+        catch { }
+    }
+
     private static byte[] DownloadBytes(string url)
     {
+        // 先查轻量本地磁盘缓存（上限 300 个文件，老观众秒出头像、不怕 CDN 抖动）
+        string cachePath = null;
+        try
+        {
+            cachePath = GetCachePath(url);
+            if (File.Exists(cachePath))
+            {
+                var info = new FileInfo(cachePath);
+                if (info.Length > 0 && (DateTime.UtcNow - info.LastWriteTimeUtc).TotalDays < 14)
+                    return File.ReadAllBytes(cachePath);
+            }
+        }
+        catch { }
+
         for (int attempt = 1; attempt <= 3; attempt++)
         {
             try
@@ -461,7 +502,18 @@ public sealed class ViewerRow : INotifyPropertyChanged
                 using Stream stream = httpResponseMessage.Content.ReadAsStream();
                 using MemoryStream memoryStream = new MemoryStream();
                 stream.CopyTo(memoryStream);
-                return memoryStream.ToArray();
+                byte[] bytes = memoryStream.ToArray();
+                if (bytes.Length > 0 && bytes.Length < 512 * 1024 && cachePath != null)
+                {
+                    try
+                    {
+                        Directory.CreateDirectory(DiskCacheDir);
+                        File.WriteAllBytes(cachePath, bytes);
+                        TrimDiskCacheIfNeeded();
+                    }
+                    catch { }
+                }
+                return bytes;
             }
             catch
             {
