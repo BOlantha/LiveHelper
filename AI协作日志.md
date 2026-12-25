@@ -56,6 +56,10 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 19:52 | Gemini | commit `581c5f7` | 启动再提速 1 秒：非全屏场景不再无条件等待 1 秒复检全屏
+- 改了什么：`App.xaml.cs` 在前置已确认 `IsFullscreenNow() == false` 后直接 `ShowMainWindow(noFocus)`，去掉每次双击打开硬等 1000ms 的 `DelayedFullscreenCheck`；全屏游戏时仍照常在托盘静默启动。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，输出 `Done.`。
+
 ### 2026-12-25 19:49 | Gemini | commit `de82fcc` | 启动提速：本地插件加载与 B 站登录网络校验并行（省 ~900ms）
 - 根因（实测日志）：`19:47:04.003` 窗口加载完成后，`MainWindow.OnLoaded` 先 `await Session.TryRestoreLoginAsync()` 干等了 **871ms** 网络往返，才开始加载本地 5 个插件（实际本地加载仅需 174ms）。
 - 改了什么：`MainWindow.xaml.cs` 先发起 `loginTask = Session.TryRestoreLoginAsync()`，不等它返回就立刻同步加载本地插件、刷新列表并排程自动打开悬浮窗，之后再 `await loginTask` 切换首页。
