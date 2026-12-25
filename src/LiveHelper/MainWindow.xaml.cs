@@ -444,18 +444,16 @@ namespace LiveHelper
             {
                 try
                 {
-                    if (target.ActualWidth <= 0) return;
+                    if (target.ActualHeight <= 0) return;
                     var pos = target.TranslatePoint(new Point(0, 0), TabStrip);
-                    double targetW = Math.Max(20, target.ActualWidth - 24);
-                    double targetX = pos.X + (target.ActualWidth - targetW) / 2.0;
+                    double targetH = 20;
+                    double targetY = pos.Y + (target.ActualHeight - targetH) / 2.0;
 
                     TabIndicator.Opacity = 1;
                     if (!animate)
                     {
-                        TabIndicatorShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
-                        TabIndicator.BeginAnimation(FrameworkElement.WidthProperty, null);
-                        TabIndicatorShift.X = targetX;
-                        TabIndicator.Width = targetW;
+                        TabIndicatorShift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
+                        TabIndicatorShift.Y = targetY;
                         return;
                     }
 
@@ -465,15 +463,13 @@ namespace LiveHelper
                         Exponent = 4.5
                     };
                     var dur = new Duration(TimeSpan.FromMilliseconds(220));
-                    TabIndicatorShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty,
-                        new System.Windows.Media.Animation.DoubleAnimation { To = targetX, Duration = dur, EasingFunction = ease });
-                    TabIndicator.BeginAnimation(FrameworkElement.WidthProperty,
-                        new System.Windows.Media.Animation.DoubleAnimation { To = targetW, Duration = dur, EasingFunction = ease });
+                    TabIndicatorShift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty,
+                        new System.Windows.Media.Animation.DoubleAnimation { To = targetY, Duration = dur, EasingFunction = ease });
                 }
                 catch (Exception ex) { Log.Ignore("UI", "移动页签指示条", ex); }
             }
 
-            if (target.ActualWidth > 0) Apply();
+            if (target.ActualHeight > 0) Apply();
             else Dispatcher.BeginInvoke(new Action(Apply), System.Windows.Threading.DispatcherPriority.Loaded);
         }
 

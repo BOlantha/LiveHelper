@@ -4,32 +4,30 @@
              Background="{DynamicResource BgBrush}">
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
-                  Padding="{StaticResource PagePaddingThickness}">
-        <StackPanel MaxWidth="{StaticResource ContentMaxWidth}">
+                  Padding="28,24,28,24">
+        <StackPanel>
 
-            <!-- 顶部说明 -->
-            <Border Style="{StaticResource Card}" Margin="{StaticResource GapL}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
+            <!-- 页头 -->
+            <Grid Margin="0,0,0,22">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="插件管理" Style="{StaticResource SectionTitle}" Margin="0,0,0,6"/>
-                        <TextBlock Style="{StaticResource HintText}" FontSize="12"
-                                   Text="插件存放在数据目录的 plugins 文件夹中，放入新插件后点「重新扫描」即可加载。"/>
-                    </StackPanel>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock Text="插件中心" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Style="{StaticResource PageSubtitle}"
+                               Text="管理内置与第三方插件，放入数据目录 plugins 文件夹后点击重新扫描即可加载"/>
+                </StackPanel>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="重新扫描" Style="{StaticResource GhostButton}"
-                                Height="{StaticResource ControlHeight}" Click="Rescan_Click"/>
-                        <Button Content="打开目录" Style="{StaticResource GhostButton}"
-                                Height="{StaticResource ControlHeight}"
-                                Margin="8,0,0,0" Click="OpenPluginsDir_Click"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="重新扫描" Style="{StaticResource GhostButton}"
+                            Height="34" Click="Rescan_Click"/>
+                    <Button Content="打开目录" Style="{StaticResource GhostButton}"
+                            Height="34"
+                            Margin="8,0,0,0" Click="OpenPluginsDir_Click"/>
+                </StackPanel>
+            </Grid>
 
             <!-- 插件列表 -->
             <Border Style="{StaticResource Card}">

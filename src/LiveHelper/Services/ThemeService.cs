@@ -20,48 +20,52 @@ namespace LiveHelper.Services
 
         private static readonly Color[] LightPalette =
         {
-            /* 0 Bg           */ Color.FromRgb(0xF6, 0xF7, 0xFA),
+            /* 0 Bg           */ Color.FromRgb(0xF3, 0xF5, 0xF9),
             /* 1 PanelBg      */ Color.FromRgb(0xFF, 0xFF, 0xFF),
-            /* 2 Border       */ Color.FromRgb(0xE2, 0xE6, 0xEE),
-            /* 3 Text         */ Color.FromRgb(0x18, 0x1A, 0x1F),
-            /* 4 SubText      */ Color.FromRgb(0x73, 0x7A, 0x87),
-            /* 5 Accent       */ Color.FromRgb(0x00, 0xA8, 0xE6),
-            /* 6 AccentHov    */ Color.FromRgb(0x00, 0x90, 0xC7),
-            /* 7 Success      */ Color.FromRgb(0x1F, 0xA2, 0x64),
+            /* 2 Border       */ Color.FromRgb(0xE2, 0xE7, 0xF0),
+            /* 3 Text         */ Color.FromRgb(0x14, 0x18, 0x21),
+            /* 4 SubText      */ Color.FromRgb(0x6B, 0x74, 0x85),
+            /* 5 Accent       */ Color.FromRgb(0x00, 0xA6, 0xE6),
+            /* 6 AccentHov    */ Color.FromRgb(0x00, 0x8E, 0xC7),
+            /* 7 Success      */ Color.FromRgb(0x1D, 0xA3, 0x64),
             /* 8 Danger       */ Color.FromRgb(0xE5, 0x48, 0x3A),
             /* 9 Warn         */ Color.FromRgb(0xE0, 0x96, 0x28),
-            /* 10 HoverBg     */ Color.FromArgb(0x12, 0x18, 0x1A, 0x1F),
-            /* 11 PillBg      */ Color.FromRgb(0xF0, 0xF2, 0xF6),
-            /* 12 CardAltBg   */ Color.FromRgb(0xFA, 0xFB, 0xFD),
+            /* 10 HoverBg     */ Color.FromArgb(0x10, 0x14, 0x18, 0x21),
+            /* 11 PillBg      */ Color.FromRgb(0xEE, 0xF1, 0xF6),
+            /* 12 CardAltBg   */ Color.FromRgb(0xF8, 0xFA, 0xFD),
             /* 13 GiftTint    */ Color.FromArgb(0x18, 0xE0, 0x96, 0x28),
-            /* 14 GuardTint   */ Color.FromArgb(0x16, 0x00, 0xA8, 0xE6),
+            /* 14 GuardTint   */ Color.FromArgb(0x16, 0x00, 0xA6, 0xE6),
             /* 15 ScTint      */ Color.FromArgb(0x18, 0xE5, 0x48, 0x3A),
             /* 16 DangerTint  */ Color.FromArgb(0x18, 0xE5, 0x48, 0x3A),
-            /* 17 SuccessTint */ Color.FromArgb(0x18, 0x1F, 0xA2, 0x64),
-            /* 18 ControlBg   */ Color.FromRgb(0xF8, 0xF9, 0xFC),
+            /* 17 SuccessTint */ Color.FromArgb(0x18, 0x1D, 0xA3, 0x64),
+            /* 18 ControlBg   */ Color.FromRgb(0xF6, 0xF8, 0xFB),
+            /* 19 SidebarBg   */ Color.FromRgb(0xFA, 0xFB, 0xFD),
+            /* 20 AccentTint  */ Color.FromArgb(0x18, 0x00, 0xA6, 0xE6),
         };
 
         private static readonly Color[] DarkPalette =
         {
-            /* 0 Bg           */ Color.FromRgb(0x14, 0x16, 0x1A),
-            /* 1 PanelBg      */ Color.FromRgb(0x1C, 0x1F, 0x25),
-            /* 2 Border       */ Color.FromRgb(0x2B, 0x30, 0x39),
-            /* 3 Text         */ Color.FromRgb(0xED, 0xEF, 0xF4),
-            /* 4 SubText      */ Color.FromRgb(0x8D, 0x95, 0xA3),
+            /* 0 Bg           */ Color.FromRgb(0x0C, 0x0F, 0x15),
+            /* 1 PanelBg      */ Color.FromRgb(0x14, 0x19, 0x23),
+            /* 2 Border       */ Color.FromRgb(0x23, 0x2B, 0x3B),
+            /* 3 Text         */ Color.FromRgb(0xEE, 0xF2, 0xF8),
+            /* 4 SubText      */ Color.FromRgb(0x88, 0x94, 0xA8),
             /* 5 Accent       */ Color.FromRgb(0x00, 0xB8, 0xF4),
             /* 6 AccentHov    */ Color.FromRgb(0x36, 0xC8, 0xFF),
-            /* 7 Success      */ Color.FromRgb(0x2E, 0xC9, 0x82),
+            /* 7 Success      */ Color.FromRgb(0x2E, 0xCC, 0x85),
             /* 8 Danger       */ Color.FromRgb(0xF2, 0x5C, 0x4B),
             /* 9 Warn         */ Color.FromRgb(0xF2, 0xB3, 0x4C),
-            /* 10 HoverBg     */ Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF),
-            /* 11 PillBg      */ Color.FromRgb(0x24, 0x28, 0x30),
-            /* 12 CardAltBg   */ Color.FromRgb(0x21, 0x25, 0x2D),
+            /* 10 HoverBg     */ Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF),
+            /* 11 PillBg      */ Color.FromRgb(0x1B, 0x22, 0x30),
+            /* 12 CardAltBg   */ Color.FromRgb(0x18, 0x1E, 0x2B),
             /* 13 GiftTint    */ Color.FromArgb(0x1F, 0xF2, 0xB3, 0x4C),
             /* 14 GuardTint   */ Color.FromArgb(0x1D, 0x00, 0xB8, 0xF4),
             /* 15 ScTint      */ Color.FromArgb(0x22, 0xF2, 0x5C, 0x4B),
             /* 16 DangerTint  */ Color.FromArgb(0x24, 0xF2, 0x5C, 0x4B),
-            /* 17 SuccessTint */ Color.FromArgb(0x22, 0x2E, 0xC9, 0x82),
-            /* 18 ControlBg   */ Color.FromRgb(0x16, 0x19, 0x1E),
+            /* 17 SuccessTint */ Color.FromArgb(0x22, 0x2E, 0xCC, 0x85),
+            /* 18 ControlBg   */ Color.FromRgb(0x0F, 0x13, 0x1B),
+            /* 19 SidebarBg   */ Color.FromRgb(0x10, 0x14, 0x1D),
+            /* 20 AccentTint  */ Color.FromArgb(0x1E, 0x00, 0xB8, 0xF4),
         };
 
         private static readonly string[] Keys =
@@ -70,7 +74,8 @@ namespace LiveHelper.Services
             "AccentBrush", "AccentHoverBrush", "SuccessBrush", "DangerBrush", "WarnBrush",
             "HoverBgBrush", "PillBgBrush", "CardAltBgBrush",
             "GiftTintBrush", "GuardTintBrush", "SuperChatTintBrush",
-            "DangerTintBrush", "SuccessTintBrush", "ControlBgBrush"
+            "DangerTintBrush", "SuccessTintBrush", "ControlBgBrush",
+            "SidebarBgBrush", "AccentTintBrush"
         };
 
         public static ThemeMode Mode => _mode;
