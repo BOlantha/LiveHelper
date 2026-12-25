@@ -316,6 +316,11 @@ namespace LiveHelper.Views
             {
                 SetStatus("正在初始化直播间…");
 
+                // 分区列表与房间号互不依赖：第一时间后台并行拉取，不再阻塞标题和封面显示
+                Task areasTask = (_areas == null || _areas.Count == 0)
+                    ? LoadAreasAsync()
+                    : Task.CompletedTask;
+
                 // 1) 拿到自己的房间号
                 if (string.IsNullOrWhiteSpace(RoomIdBox.Text) || _roomId <= 0)
                 {
@@ -331,32 +336,35 @@ namespace LiveHelper.Views
                     return;
                 }
 
-                // 2) 确保分区列表已加载（否则选不中分区）
-                if (_areas == null || _areas.Count == 0)
-                {
-                    await LoadAreasAsync();
-                    if (gen != _autoInitGeneration) return;
-                }
-
-                // 3) 查真实房间号 + 拉信息
+                // 2) 查真实房间号 → 立刻拉取标题/封面并上屏（不等分区列表下完）
                 var (realRoom, _) = await mw.Session.Api.GetRealRoomAsync(room);
                 if (gen != _autoInitGeneration) return;
                 _roomId = realRoom;
 
-                var info = await mw.Session.Api.GetRoomInfoAsync(realRoom);
+                var infoTask = mw.Session.Api.GetRoomInfoAsync(realRoom);
+                // 3) 弹幕连接与推流码获取互不依赖，和房间信息一起并行跑
+                Task<bool> connectTask = !mw.Session.IsConnected
+                    ? mw.Session.ConnectAsync(room)
+                    : Task.FromResult(false);
+                Task<bool> keyTask = FetchStreamKeyAsync(false, gen);
+
+                var info = await infoTask;
+                if (gen != _autoInitGeneration) return;
+
+                // 等分区列表就绪后再整体 ApplyRoomInfo（若已先下完则 0ms 等待）
+                // 先把标题填上，让用户第一时间看到标题
+                if (info != null && !string.IsNullOrEmpty(info.Title))
+                    TitleBox.Text = info.Title;
+
+                await areasTask;
                 if (gen != _autoInitGeneration) return;
                 ApplyRoomInfo(info);
 
-                // 4) 建立弹幕连接（后台）
-                if (!mw.Session.IsConnected)
-                {
-                    bool ok = await mw.Session.ConnectAsync(room);
-                    if (gen != _autoInitGeneration) return;
-                    if (ok) mw.Session.StartViewerPolling(realRoom);
-                }
+                bool connectedNow = await connectTask;
+                if (gen != _autoInitGeneration) return;
+                if (connectedNow) mw.Session.StartViewerPolling(realRoom);
 
-                // 5) 自动获取推流码
-                await FetchStreamKeyAsync(false, gen);
+                await keyTask;
                 if (gen != _autoInitGeneration) return;
 
                 SetStatus($"已就绪：{info.Title}", false);
