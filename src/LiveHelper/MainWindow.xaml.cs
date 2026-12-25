@@ -82,6 +82,14 @@ namespace LiveHelper
                 Log.Error("UI", "应用主题失败", ex);
             }
 
+            Loaded += (_, _) =>
+            {
+                var now = DateTime.Now;
+                if (now.Month == 12 && now.Day >= 24 && now.Day <= 26 && !_snowEnabled)
+                    SetSnowEnabled(true);
+            };
+            Closed += (_, _) => _snowTimer?.Stop();
+
             try
             {
                 Microsoft.Win32.SystemEvents.UserPreferenceChanged += (s, e) =>
@@ -291,6 +299,109 @@ namespace LiveHelper
             {
                 Session.Config.Theme = next == Services.ThemeService.ThemeMode.Dark ? "dark" : "light";
                 ConfigService?.Save();
+            }
+        }
+
+        // ── 圣诞飘雪彩蛋（极轻量：28 片雪花，仅开启且主窗口可见时跑 30fps） ──
+        private sealed class SnowFlake
+        {
+            public System.Windows.Shapes.Ellipse Dot;
+            public double X, Y, Vy, Phase, Amp, Freq;
+        }
+
+        private System.Windows.Threading.DispatcherTimer _snowTimer;
+        private readonly System.Collections.Generic.List<SnowFlake> _flakes = new();
+        private readonly Random _snowRng = new();
+        private bool _snowEnabled;
+
+        private void SnowBtn_Click(object sender, RoutedEventArgs e)
+        {
+            SetSnowEnabled(!_snowEnabled);
+        }
+
+        private void SetSnowEnabled(bool on)
+        {
+            _snowEnabled = on;
+            if (SnowCanvas == null) return;
+
+            if (!on)
+            {
+                _snowTimer?.Stop();
+                SnowCanvas.Visibility = Visibility.Collapsed;
+                SnowCanvas.Children.Clear();
+                _flakes.Clear();
+                if (SnowBtn != null) SnowBtn.ClearValue(Control.ForegroundProperty);
+                return;
+            }
+
+            SnowCanvas.Visibility = Visibility.Visible;
+            if (SnowBtn != null) SnowBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
+
+            if (_flakes.Count == 0)
+            {
+                double w = ActualWidth > 100 ? ActualWidth : 1080;
+                double h = ActualHeight > 100 ? ActualHeight : 740;
+                for (int i = 0; i < 28; i++)
+                {
+                    double size = 2.5 + _snowRng.NextDouble() * 3.5;
+                    var dot = new System.Windows.Shapes.Ellipse
+                    {
+                        Width = size,
+                        Height = size,
+                        Fill = (i % 5 == 0)
+                            ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xB0, 0xFB, 0x72, 0x99))
+                            : System.Windows.Media.Brushes.White,
+                        Opacity = 0.25 + _snowRng.NextDouble() * 0.45,
+                        IsHitTestVisible = false
+                    };
+                    var f = new SnowFlake
+                    {
+                        Dot = dot,
+                        X = _snowRng.NextDouble() * w,
+                        Y = _snowRng.NextDouble() * h,
+                        Vy = 0.7 + _snowRng.NextDouble() * 1.1,
+                        Phase = _snowRng.NextDouble() * Math.PI * 2,
+                        Amp = 0.35 + _snowRng.NextDouble() * 0.55,
+                        Freq = 0.03 + _snowRng.NextDouble() * 0.03
+                    };
+                    Canvas.SetLeft(dot, f.X);
+                    Canvas.SetTop(dot, f.Y);
+                    SnowCanvas.Children.Add(dot);
+                    _flakes.Add(f);
+                }
+            }
+
+            if (_snowTimer == null)
+            {
+                _snowTimer = new System.Windows.Threading.DispatcherTimer
+                {
+                    Interval = TimeSpan.FromMilliseconds(33)
+                };
+                _snowTimer.Tick += (_, _) => TickSnow();
+            }
+            _snowTimer.Start();
+        }
+
+        private void TickSnow()
+        {
+            if (!_snowEnabled || !IsVisible || WindowState == WindowState.Minimized) return;
+            double w = ActualWidth > 100 ? ActualWidth : 1080;
+            double h = ActualHeight > 100 ? ActualHeight : 740;
+            foreach (var f in _flakes)
+            {
+                f.Y += f.Vy;
+                f.Phase += f.Freq;
+                f.X += Math.Sin(f.Phase) * f.Amp;
+                if (f.Y > h + 6)
+                {
+                    f.Y = -6;
+                    f.X = _snowRng.NextDouble() * w;
+                }
+                if (f.X < -6) f.X = w + 4;
+                else if (f.X > w + 6) f.X = -4;
+
+                Canvas.SetLeft(f.Dot, f.X);
+                Canvas.SetTop(f.Dot, f.Y);
             }
         }
 

@@ -134,12 +134,19 @@
                             <Grid Margin="4,0,2,8">
                                 <TextBlock Text="运行状态" FontSize="10.5" FontWeight="SemiBold"
                                            Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
-                                <Button x:Name="QuickThemeBtn" Content="◐ 换肤"
-                                        HorizontalAlignment="Right" VerticalAlignment="Center"
-                                        Style="{StaticResource GhostButton}"
-                                        Height="22" Padding="8,0" FontSize="10.5"
-                                        ToolTip="一键切换深色 / 浅色主题"
-                                        Click="QuickTheme_Click"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Button x:Name="SnowBtn" Content="❄"
+                                            Style="{StaticResource GhostButton}"
+                                            Height="22" Padding="7,0" FontSize="11"
+                                            Margin="0,0,4,0"
+                                            ToolTip="圣诞飘雪彩蛋（点击开关）"
+                                            Click="SnowBtn_Click"/>
+                                    <Button x:Name="QuickThemeBtn" Content="◐ 换肤"
+                                            Style="{StaticResource GhostButton}"
+                                            Height="22" Padding="8,0" FontSize="10.5"
+                                            ToolTip="一键切换深色 / 浅色主题"
+                                            Click="QuickTheme_Click"/>
+                                </StackPanel>
                             </Grid>
 
                         <Border x:Name="PillRoom" Style="{StaticResource StatusPill}"
@@ -194,5 +201,9 @@
             <views:PluginsView x:Name="ViewPlugins" Visibility="Collapsed"/>
             <views:SettingsView x:Name="ViewSettings" Visibility="Collapsed"/>
         </Grid>
+        <!-- 圣诞飘雪彩蛋覆盖层（不拦截鼠标，仅开启且窗口可见时运行） -->
+        <Canvas x:Name="SnowCanvas" Grid.ColumnSpan="2"
+                IsHitTestVisible="False" ClipToBounds="True"
+                Visibility="Collapsed"/>
     </Grid>
 </Window>
