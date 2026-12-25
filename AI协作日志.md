@@ -56,6 +56,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 18:40 | Gemini | commit `5805592` | 全仓审计修复：表情/头像复用静态 HttpClient + 清理死 AttachThreadInput 声明
+- 改了什么：
+  - **`DanmakuLine.cs`、`LivePanelWindow.cs`**：把每下载一张表情包就 `using var http = new HttpClient()` 改为静态复用 `SharedEmoticonHttp`（`SocketsHttpHandler`，连接寿命 2 分钟、空闲 30 秒），消除高频表情加载时的连接池重建、重复 TLS 握手与 `TIME_WAIT` 堆积。
+  - **`ViewerRow.cs`**：`CreateHttp()`（静态头像客户端）同样补上 `SocketsHttpHandler` 连接寿命限制，防止长直播后复用失效 TLS 连接。
+  - **`App.xaml.cs`**：删除未调用的 `AttachThreadInput` 死 P/Invoke 声明。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 个警告，0 个错误**，输出 `Done.`。
+
 ### 2026-12-25 18:36 | Gemini | commit `0514b66` | B 站 API 加固连接池与 SSL 瞬时重试 + 全仓 0 警告达成
 - 改了什么：
   - **`BiliApi.cs`、`LoginService.cs`**：新增 `BiliResilientHandler`（内层 `SocketsHttpHandler`：`PooledConnectionLifetime=2min`、`IdleTimeout=30s`、`ConnectTimeout=5s`），对所有幂等 `GET` 请求在遇 `HttpRequestException`（SSL 握手失败/连接重置）或 `IOException` 时自动退避重试最多 3 次（400ms / 800ms），避免启动或长时间直播后因瞬时 SSL 波动卡死未连接。
