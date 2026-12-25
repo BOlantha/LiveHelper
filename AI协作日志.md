@@ -56,6 +56,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 18:30 | Gemini | commit `a629575` | 性能优化：消除 30ms 全系统窗口遍历、穿透轮询静止短路、冻结主题画刷
+- 改了什么：
+  - **`PluginWheelRouter.cs`**：复用静态 `HwndCache` 避免每 30ms 分配新 `Dictionary`；光标静止且不在插件列表时直接短路；进入 Z 序遍历前先用 `GetWindowRect` 检查光标是否落在任一已登记插件窗口矩形内（游戏/日常 99% 时间直接 O(窗口数) 返回，彻底消除每 30ms 遍历全系统 100+ 顶层窗口的开销）。
+  - **`PluginsView.xaml.cs`**：`AttachClickThrough` 25ms 轮询缓存 `hwnd`（不再每轮 `new WindowInteropHelper`），并记录上次光标坐标，光标未移动时跳过 `PointFromScreen` 与 `VisualTreeHelper.HitTest`。
+  - **`ThemeService.cs`**：`ApplyPalette` 对全部 21 个主题 `SolidColorBrush` 调用 `Freeze()`，消除数百个控件的依赖属性变更监听，降低 WPF 渲染线程开销。
+- 验证：`build.bat` 0 错误 / 3 既有警告；启动 `LiveHelper.exe --show` 日志正常，2 个紧凑插件悬浮窗自动打开无报错。
+
 ### 2026-12-25 18:27 | Gemini | commit `dd02f18` | 配色活力化：B 站樱花粉 + 暖暮紫暗色底 + 粉蓝渐变品牌徽标
 - 改了什么：
   - **`ThemeService.cs`**：去掉偏严肃的冷蓝灰工具色，改用**暖暮紫暗色层次**（主画布 `#12131C`、侧边栏 `#161824`、卡片 `#1A1C29`、描边 `#2B2E42`）搭配 **B 站樱花粉主色 `#FB7299`**（悬停 `#FF8AAC`、淡粉底 `#26FB7299`），同步更新浅色主题为暖白紫灰 + 樱花粉。
