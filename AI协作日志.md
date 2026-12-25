@@ -56,6 +56,12 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 23:15 | Gemini | commit `ec3692b` | 升级老插件：AutoReply 新增定时公告，Stats 新增一键复制本场战报
+- 改了什么：
+  - **`AutoReply`**：`AutoReplyConfig` 新增 `AnnounceEnabled`（默认关）、`AnnounceIntervalMinutes`（默认 20 分钟，最小 3 分钟防刷屏）、`AnnounceText`；`AutoReplyPlugin` 新增每分钟检查的轻量定时器并按间隔通过 `_ctx.Writer.SendDanmakuAsync` 发送定时公告，卸载时安全释放。
+  - **`Stats`**：`StatsPanelView` 标题栏新增 `📋` 一键复制本场战报按钮，复制到剪贴板并轻提示 `战报已复制 ✓`。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
+
 ### 2026-12-25 23:06 | Gemini | commit `25fec68` | 新增两款内置插件：水友排队（QueueUp）与弹幕投票与抽奖（VotePoll）
 - 改了什么：
   1. **`QueueUp`（水友排队 `v0.1.0`）**：弹幕发「排队」/「上车」自动入队，「取消排队」/「下车」自动退出；支持舰长优先插队、开放/暂停排队、一键「下一位」叫号、单人移出与清空。
