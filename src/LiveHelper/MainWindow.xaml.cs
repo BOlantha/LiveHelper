@@ -281,6 +281,19 @@ namespace LiveHelper
             }
         }
 
+        private void QuickTheme_Click(object sender, RoutedEventArgs e)
+        {
+            var next = Services.ThemeService.IsDark
+                ? Services.ThemeService.ThemeMode.Light
+                : Services.ThemeService.ThemeMode.Dark;
+            Services.ThemeService.Apply(next);
+            if (Session?.Config != null)
+            {
+                Session.Config.Theme = next == Services.ThemeService.ThemeMode.Dark ? "dark" : "light";
+                ConfigService?.Save();
+            }
+        }
+
         private void Tab_Checked(object sender, RoutedEventArgs e)
         {
             if (!IsLoaded) return;

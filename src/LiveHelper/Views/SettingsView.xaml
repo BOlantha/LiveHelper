@@ -10,8 +10,14 @@
 
         <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
-                      Padding="{StaticResource PagePaddingThickness}">
-            <StackPanel MaxWidth="{StaticResource ContentMaxWidth}">
+                      Padding="28,24,28,24">
+            <StackPanel>
+
+                <!-- 页头 -->
+                <StackPanel Margin="0,0,0,22">
+                    <TextBlock Text="偏好设置" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="调整外观主题、启动行为、OBS 联动与日志诊断选项" Style="{StaticResource PageSubtitle}"/>
+                </StackPanel>
 
                 <!-- 外观 -->
                 <Border Style="{StaticResource Card}" Margin="{StaticResource GapL}">

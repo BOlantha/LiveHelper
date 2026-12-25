@@ -125,13 +125,22 @@
                     </Border>
                 </Grid>
 
-                <!-- 底部：常驻运行状态 HUD 卡片 -->
-                <Border Grid.Row="2" Background="{DynamicResource PanelBgBrush}"
-                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                        CornerRadius="10" Padding="10,10">
-                    <StackPanel>
-                        <TextBlock Text="运行状态" FontSize="10.5" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource SubTextBrush}" Margin="4,0,0,8"/>
+                <!-- 底部：常驻运行状态 HUD 卡片 + 一键换肤 -->
+                <StackPanel Grid.Row="2">
+                    <Border Background="{DynamicResource PanelBgBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="10" Padding="10,10">
+                        <StackPanel>
+                            <Grid Margin="4,0,2,8">
+                                <TextBlock Text="运行状态" FontSize="10.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                                <Button x:Name="QuickThemeBtn" Content="◐ 换肤"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        Style="{StaticResource GhostButton}"
+                                        Height="22" Padding="8,0" FontSize="10.5"
+                                        ToolTip="一键切换深色 / 浅色主题"
+                                        Click="QuickTheme_Click"/>
+                            </Grid>
 
                         <Border x:Name="PillRoom" Style="{StaticResource StatusPill}"
                                 Margin="0,0,0,6" Padding="10,5" CornerRadius="7"
@@ -173,6 +182,7 @@
                         </Border>
                     </StackPanel>
                 </Border>
+                </StackPanel>
             </Grid>
         </Border>
 
