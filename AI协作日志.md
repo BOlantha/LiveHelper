@@ -56,6 +56,18 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 18:16 | Gemini | commit `b1a2117` | 弹幕朗读：百度 TTS 失败不再自动切到 Windows 系统语音
+- 现象：用户反馈「有时会自动切成 .NET 的语音，不好听」。
+- 根因（日志实证）：`2026-12-23 22:21:01 引擎 百度免费 合成失败：百度 TTS 返回 503`、`23:27:22 …The SSL connection could not be established`。`TtsPlugin` 在百度抛异常后立刻用 `SapiEngine` 念这条；且 `BaiduFreeEngine` 只对 5xx/短包重试 1 次，SSL/连接重置/超时一次都不重试；长时间直播后连接池里的旧 TLS 连接失效也会触发 SSL 报错。
+- 改了什么：
+  - `Tts/BaiduFreeEngine.cs`：改用 `SocketsHttpHandler`（`PooledConnectionLifetime=2min`、`IdleTimeout=30s`、`ConnectTimeout=5s`）避免复用失效 TLS 连接；单次请求 6s 超时；最多 4 次尝试、退避 500/1400/2900ms；`HttpRequestException`（SSL/重置）、超时、`IOException`、5xx、429、短包都重试，其它 4xx 直接失败；非百度音色 id 自动回落 `zh`。
+  - `TtsConfig.cs`：新增 `FallbackToLocal`（默认 `false`）。
+  - `TtsPlugin.cs`：百度重试后仍失败时，`FallbackToLocal=false` 则记日志并跳过该条，不再换成系统语音。
+  - `TtsSettingsView.cs`：语音区新增复选框「百度失败时用 Windows 系统语音兜底（音质较差，关闭则跳过该条）」。
+- 验证：`build.bat` 0 错误 / 3 既有警告，`Done.`；本机 `Invoke-WebRequest` 百度 gettts 返回 200 / 9216 字节；重启程序 18:13 插件 5 个加载、`弹幕朗读 v0.2.1` 启动正常。
+- **待验证**：启动时访问 B 站又遇到 SSL 报错（登录校验/房间信息/分区全失败），没连上房间，所以这次没有触发真实朗读；下次直播里遇到百度抖动时，日志应该只看到合成成功，或者「已重试 4 次 … 这条跳过」，不应再出现「改用备用引擎：Windows…」。
+- 顺带发现（未修）：B 站 API 启动时 SSL 失败后不会自动重试初始化，程序一直停在未连接状态；建议后续给登录校验/自动初始化加退避重试。
+
 ### 2026-12-25 14:38 | Gemini | commit `84b91ad` | 消除 CS0108 与 NETSDK1086 编译警告（15→3），同步协作日志最新状态
 - 改了什么：
   - `MainWindow.xaml.cs`：`TabIndex(string)` 改名为 `GetTabOrder(string)`，消除 `CS0108` 隐藏基类成员警告。
