@@ -43,19 +43,29 @@
                             Margin="16,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
 
-                <!-- 中间：页签 -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <RadioButton x:Name="TabLogin" Content="登录" Style="{StaticResource TabButton}"
-                                 Checked="Tab_Checked" Tag="login" GroupName="MainTabs"/>
-                    <RadioButton x:Name="TabStream" Content="推流码" Style="{StaticResource TabButton}"
-                                 Checked="Tab_Checked" Tag="stream" GroupName="MainTabs"/>
-                    <RadioButton x:Name="TabDanmaku" Content="弹幕" Style="{StaticResource TabButton}"
-                                 Checked="Tab_Checked" Tag="danmaku" GroupName="MainTabs"/>
-                    <RadioButton x:Name="TabPlugins" Content="插件" Style="{StaticResource TabButton}"
-                                 Checked="Tab_Checked" Tag="plugins" GroupName="MainTabs"/>
-                    <RadioButton x:Name="TabSettings" Content="设置" Style="{StaticResource TabButton}"
-                                 Checked="Tab_Checked" Tag="settings" GroupName="MainTabs"/>
-                </StackPanel>
+                <!-- 中间：页签 + 底部滑动指示条 -->
+                <Grid Grid.Column="1" x:Name="TabBarHost">
+                    <StackPanel x:Name="TabStrip" Orientation="Horizontal">
+                        <RadioButton x:Name="TabLogin" Content="登录" Style="{StaticResource TabButton}"
+                                     Checked="Tab_Checked" Tag="login" GroupName="MainTabs"/>
+                        <RadioButton x:Name="TabStream" Content="推流码" Style="{StaticResource TabButton}"
+                                     Checked="Tab_Checked" Tag="stream" GroupName="MainTabs"/>
+                        <RadioButton x:Name="TabDanmaku" Content="弹幕" Style="{StaticResource TabButton}"
+                                     Checked="Tab_Checked" Tag="danmaku" GroupName="MainTabs"/>
+                        <RadioButton x:Name="TabPlugins" Content="插件" Style="{StaticResource TabButton}"
+                                     Checked="Tab_Checked" Tag="plugins" GroupName="MainTabs"/>
+                        <RadioButton x:Name="TabSettings" Content="设置" Style="{StaticResource TabButton}"
+                                     Checked="Tab_Checked" Tag="settings" GroupName="MainTabs"/>
+                    </StackPanel>
+                    <Border x:Name="TabIndicator" Height="2.5" Width="36" CornerRadius="1.5"
+                            Background="{DynamicResource AccentBrush}"
+                            HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                            IsHitTestVisible="False" Opacity="0">
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="TabIndicatorShift" X="0"/>
+                        </Border.RenderTransform>
+                    </Border>
+                </Grid>
 
                 <!-- 右侧：常驻状态小胶囊（不用切页签也能一眼看全局状态） -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal"

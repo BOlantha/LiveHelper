@@ -328,6 +328,7 @@ namespace LiveHelper
                 return;
             }
 
+            string prevTag = _lastShownTag;
             _lastShownTag = tag;
             _lastShowTime = DateTime.Now;
             ViewLogin.Visibility = tag == "login" ? Visibility.Visible : Visibility.Collapsed;
@@ -335,6 +336,8 @@ namespace LiveHelper
             ViewDanmaku.Visibility = tag == "danmaku" ? Visibility.Visible : Visibility.Collapsed;
             ViewPlugins.Visibility = tag == "plugins" ? Visibility.Visible : Visibility.Collapsed;
             ViewSettings.Visibility = tag == "settings" ? Visibility.Visible : Visibility.Collapsed;
+
+            MoveTabIndicator(tag, animate: !string.IsNullOrEmpty(prevTag));
 
             // 离开弹幕页时停掉它的每秒统计定时器 ——
             // 页面不可见还在算，白费 CPU
@@ -349,8 +352,7 @@ namespace LiveHelper
                 catch (Exception ex) { Log.Ignore("UI", "离开推流页", ex); }
             }
 
-            // 页面切换动画：淡入 + 从下方轻推上来（8px / 150ms）
-            // 只作用于刚显示的那个页面，别的页已经 Collapsed 了
+            // 方向感知切页动画：向右切从右轻滑入，向左切从左轻滑入，带微缩放景深
             try
             {
                 var shown = tag switch
@@ -362,7 +364,15 @@ namespace LiveHelper
                     "settings" => ViewSettings,
                     _ => null
                 };
-                if (shown != null) Services.UiMotion.FadeInUp(shown);
+                if (shown != null)
+                {
+                    int prevIdx = TabIndex(prevTag);
+                    int nextIdx = TabIndex(tag);
+                    int dir = (prevIdx < 0 || nextIdx < 0 || prevIdx == nextIdx)
+                        ? 0
+                        : (nextIdx > prevIdx ? 1 : -1);
+                    Services.UiMotion.SlideInDirectional(shown, dir, offset: 22, ms: 230);
+                }
             }
             catch (Exception ex) { Log.Ignore("MainWindow.xaml", "忽略的异常", ex); }
 
@@ -406,6 +416,71 @@ namespace LiveHelper
             UpdateRoomPill(connected, message);
         }
 
+        private static int TabIndex(string tag) => tag switch
+        {
+            "login" => 0,
+            "stream" => 1,
+            "danmaku" => 2,
+            "plugins" => 3,
+            "settings" => 4,
+            _ => -1
+        };
+
+        private void MoveTabIndicator(string tag, bool animate)
+        {
+            if (TabIndicator == null || TabIndicatorShift == null || TabStrip == null) return;
+            RadioButton target = tag switch
+            {
+                "login" => TabLogin,
+                "stream" => TabStream,
+                "danmaku" => TabDanmaku,
+                "plugins" => TabPlugins,
+                "settings" => TabSettings,
+                _ => null
+            };
+            if (target == null) return;
+
+            void Apply()
+            {
+                try
+                {
+                    if (target.ActualWidth <= 0) return;
+                    var pos = target.TranslatePoint(new Point(0, 0), TabStrip);
+                    double targetW = Math.Max(20, target.ActualWidth - 24);
+                    double targetX = pos.X + (target.ActualWidth - targetW) / 2.0;
+
+                    TabIndicator.Opacity = 1;
+                    if (!animate)
+                    {
+                        TabIndicatorShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
+                        TabIndicator.BeginAnimation(FrameworkElement.WidthProperty, null);
+                        TabIndicatorShift.X = targetX;
+                        TabIndicator.Width = targetW;
+                        return;
+                    }
+
+                    var ease = new System.Windows.Media.Animation.ExponentialEase
+                    {
+                        EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut,
+                        Exponent = 4.5
+                    };
+                    var dur = new Duration(TimeSpan.FromMilliseconds(220));
+                    TabIndicatorShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty,
+                        new System.Windows.Media.Animation.DoubleAnimation { To = targetX, Duration = dur, EasingFunction = ease });
+                    TabIndicator.BeginAnimation(FrameworkElement.WidthProperty,
+                        new System.Windows.Media.Animation.DoubleAnimation { To = targetW, Duration = dur, EasingFunction = ease });
+                }
+                catch (Exception ex) { Log.Ignore("UI", "移动页签指示条", ex); }
+            }
+
+            if (target.ActualWidth > 0) Apply();
+            else Dispatcher.BeginInvoke(new Action(Apply), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        private bool? _lastRoomState;
+        private bool? _lastObsState;
+        private bool? _lastLiveState;
+
         private void UpdateRoomPill(bool connected, string message)
         {
             try
@@ -420,6 +495,9 @@ namespace LiveHelper
                 PillRoom.ToolTip = connected
                     ? $"弹幕已连接{(string.IsNullOrEmpty(roomId) ? "" : $"（房间 {roomId}）")}"
                     : (string.IsNullOrEmpty(message) ? "弹幕未连接" : $"弹幕未连接：{message}");
+                if (_lastRoomState.HasValue && _lastRoomState.Value != connected)
+                    Services.UiMotion.Pop(PillRoom, 0.88, 220);
+                _lastRoomState = connected;
             }
             catch (Exception ex) { Log.Ignore("UI", "更新房间状态胶囊", ex); }
         }
@@ -435,6 +513,9 @@ namespace LiveHelper
                 PillObsText.SetResourceReference(TextBlock.ForegroundProperty, connected ? "SuccessBrush" : "SubTextBrush");
                 PillObsText.Text = connected ? "OBS 已连" : "OBS";
                 PillObs.ToolTip = connected ? "OBS WebSocket 已连接" : "OBS WebSocket 未连接";
+                if (_lastObsState.HasValue && _lastObsState.Value != connected)
+                    Services.UiMotion.Pop(PillObs, 0.88, 220);
+                _lastObsState = connected;
             }
             catch (Exception ex) { Log.Ignore("UI", "更新 OBS 状态胶囊", ex); }
         }
@@ -450,6 +531,9 @@ namespace LiveHelper
                 PillLiveText.SetResourceReference(TextBlock.ForegroundProperty, live ? "DangerBrush" : "SubTextBrush");
                 PillLiveText.Text = live ? "直播中" : "未开播";
                 PillLive.ToolTip = live ? "直播间正在开播" : "当前未开播";
+                if (_lastLiveState.HasValue && _lastLiveState.Value != live)
+                    Services.UiMotion.Pop(PillLive, 0.88, 220);
+                _lastLiveState = live;
             }
             catch (Exception ex) { Log.Ignore("UI", "更新直播状态胶囊", ex); }
         }

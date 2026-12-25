@@ -647,17 +647,7 @@
                                               HorizontalAlignment="Center"
                                               TextBlock.FontSize="{TemplateBinding FontSize}"/>
 
-                            <!-- 选中下划线：居中细条，圆角收尾，带轻量展开过渡 -->
-                            <Border x:Name="underline" Height="2.5" CornerRadius="1.5"
-                                    Margin="12,0,12,-8"
-                                    VerticalAlignment="Bottom"
-                                    RenderTransformOrigin="0.5,0.5"
-                                    Opacity="0"
-                                    Background="{DynamicResource AccentBrush}">
-                                <Border.RenderTransform>
-                                    <ScaleTransform x:Name="underlineScale" ScaleX="0.4" ScaleY="1"/>
-                                </Border.RenderTransform>
-                            </Border>
+                            <!-- 选中下划线由 MainWindow 顶栏共享滑动指示条 TabIndicator 统一渲染 -->
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -665,30 +655,6 @@
                             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
                             <!-- ⚠ 不改 FontWeight：中文字体从常规切到 SemiBold
                                  会让字宽变化，选中/取消时文字会「跳」一下 -->
-                            <Trigger.EnterActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="underline" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.14">
-                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
-                                        <DoubleAnimation Storyboard.TargetName="underlineScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.14">
-                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="underline" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.11">
-                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
-                                        <DoubleAnimation Storyboard.TargetName="underlineScale" Storyboard.TargetProperty="ScaleX" To="0.4" Duration="0:0:0.11">
-                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>

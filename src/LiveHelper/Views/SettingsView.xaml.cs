@@ -150,7 +150,7 @@ namespace LiveHelper.Views
             if (SaveToast == null) return;
             SaveToast.Text = message;
             SaveToast.Visibility = Visibility.Visible;
-            Services.UiMotion.FadeIn(SaveToast, 140);
+            Services.UiMotion.ToastIn(SaveToast, 200);
 
             _toastTimer ??= new System.Windows.Threading.DispatcherTimer
             {
@@ -165,7 +165,7 @@ namespace LiveHelper.Views
         private void ToastTimer_Tick(object sender, EventArgs e)
         {
             _toastTimer?.Stop();
-            if (SaveToast != null) Services.UiMotion.FadeOutAndCollapse(SaveToast, 160);
+            if (SaveToast != null) Services.UiMotion.ToastOutAndCollapse(SaveToast, 180);
         }
 
         private static LogLevel ParseLevel(string s) => s?.ToLowerInvariant() switch

@@ -7,18 +7,23 @@ using LiveHelper.Core;
 namespace LiveHelper.Services
 {
     /// <summary>
-    /// 轻量界面动画。
+    /// 轻量现代界面动画（ExponentialEase 出场 + 方向感知 + 阶梯入场 + 轻回弹）。
     ///
-    /// 原则：快、短、不碍事。
-    ///   · 时长 120~200ms（再长就拖沓，用户会烦）
-    ///   · 只用淡入 + 极小的位移（8px 以内）
-    ///   · 不做弹跳、旋转、缩放 —— 那是玩具感
+    /// 原则：利落、有层次、不碍事。
+    ///   · 主交互 140~240ms，起步利落、落点丝滑
+    ///   · 只动 Opacity 与 RenderTransform，绝不碰布局尺寸或紧凑悬浮窗 Window.Opacity
     /// </summary>
     public static class UiMotion
     {
+        private static IEasingFunction SnappyOut =>
+            new ExponentialEase { EasingMode = EasingMode.EaseOut, Exponent = 4.5 };
+
+        private static IEasingFunction SoftPop =>
+            new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.32 };
+
         /// <summary>页面/面板切换：淡入 + 从下方轻推上来</summary>
-        public static void FadeInUp(UIElement el, double offset = 8,
-            int ms = 160, int delayMs = 0)
+        public static void FadeInUp(UIElement el, double offset = 10,
+            int ms = 210, int delayMs = 0)
         {
             if (el == null) return;
 
@@ -32,7 +37,7 @@ namespace LiveHelper.Services
                 translate.BeginAnimation(TranslateTransform.YProperty, null);
                 translate.Y = offset;
 
-                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                var ease = SnappyOut;
 
                 var fade = new DoubleAnimation
                 {
@@ -52,6 +57,132 @@ namespace LiveHelper.Services
 
                 el.BeginAnimation(UIElement.OpacityProperty, fade);
                 translate.BeginAnimation(TranslateTransform.YProperty, slide);
+            }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
+        }
+
+        /// <summary>方向感知切页：水平轻滑入 + 微缩放景深（direction: +1 从右入, -1 从左入）</summary>
+        public static void SlideInDirectional(UIElement el, int direction,
+            double offset = 22, int ms = 230)
+        {
+            if (el == null) return;
+            try
+            {
+                double startX = direction == 0 ? 0 : (direction > 0 ? offset : -offset);
+                double startY = direction == 0 ? 10 : 0;
+
+                el.BeginAnimation(UIElement.OpacityProperty, null);
+                el.Opacity = 0;
+
+                var (translate, scale) = EnsureTranslateAndScale(el);
+                translate.BeginAnimation(TranslateTransform.XProperty, null);
+                translate.BeginAnimation(TranslateTransform.YProperty, null);
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+
+                translate.X = startX;
+                translate.Y = startY;
+                scale.ScaleX = 0.985;
+                scale.ScaleY = 0.985;
+
+                var ease = SnappyOut;
+
+                el.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation
+                {
+                    From = 0, To = 1, Duration = Ms(ms - 20), EasingFunction = ease
+                });
+                translate.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation
+                {
+                    From = startX, To = 0, Duration = Ms(ms), EasingFunction = ease
+                });
+                translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation
+                {
+                    From = startY, To = 0, Duration = Ms(ms), EasingFunction = ease
+                });
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation
+                {
+                    From = 0.985, To = 1, Duration = Ms(ms), EasingFunction = ease
+                });
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation
+                {
+                    From = 0.985, To = 1, Duration = Ms(ms), EasingFunction = ease
+                });
+            }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
+        }
+
+        /// <summary>状态变更轻回弹（如顶部状态胶囊连接/开播切换）</summary>
+        public static void Pop(FrameworkElement el, double fromScale = 0.88, int ms = 220)
+        {
+            if (el == null) return;
+            try
+            {
+                var (_, scale) = EnsureTranslateAndScale(el);
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+
+                var ease = SoftPop;
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation
+                {
+                    From = fromScale, To = 1, Duration = Ms(ms), EasingFunction = ease
+                });
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation
+                {
+                    From = fromScale, To = 1, Duration = Ms(ms), EasingFunction = ease
+                });
+            }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
+        }
+
+        /// <summary>Toast 进场：上浮 + 淡入</summary>
+        public static void ToastIn(UIElement el, int ms = 200)
+        {
+            if (el == null) return;
+            try
+            {
+                el.BeginAnimation(UIElement.OpacityProperty, null);
+                el.Opacity = 0;
+
+                var translate = EnsureTranslateTransform(el);
+                translate.BeginAnimation(TranslateTransform.YProperty, null);
+                translate.Y = 10;
+
+                var ease = SnappyOut;
+                el.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation
+                {
+                    From = 0, To = 1, Duration = Ms(ms), EasingFunction = ease
+                });
+                translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation
+                {
+                    From = 10, To = 0, Duration = Ms(ms), EasingFunction = ease
+                });
+            }
+            catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
+        }
+
+        /// <summary>Toast 退场：下沉 + 淡出后隐藏</summary>
+        public static void ToastOutAndCollapse(UIElement el, int ms = 180)
+        {
+            if (el == null || el.Visibility != Visibility.Visible) return;
+            try
+            {
+                var ease = SnappyOut;
+                var translate = EnsureTranslateTransform(el);
+                translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation
+                {
+                    From = translate.Y, To = 8, Duration = Ms(ms), EasingFunction = ease
+                });
+
+                var anim = new DoubleAnimation
+                {
+                    From = el.Opacity, To = 0, Duration = Ms(ms), EasingFunction = ease
+                };
+                anim.Completed += (_, _) =>
+                {
+                    if (el.Opacity <= 0.05)
+                        el.Visibility = Visibility.Collapsed;
+                };
+                el.BeginAnimation(UIElement.OpacityProperty, anim);
             }
             catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
@@ -168,6 +299,34 @@ namespace LiveHelper.Services
             var created = new TranslateTransform();
             el.RenderTransform = created;
             return created;
+        }
+
+        private static (TranslateTransform translate, ScaleTransform scale) EnsureTranslateAndScale(UIElement el)
+        {
+            if (el is FrameworkElement fe)
+                fe.RenderTransformOrigin = new Point(0.5, 0.5);
+
+            if (el.RenderTransform is TransformGroup tg)
+            {
+                TranslateTransform t = null;
+                ScaleTransform s = null;
+                foreach (var child in tg.Children)
+                {
+                    if (child is TranslateTransform tt) t = tt;
+                    else if (child is ScaleTransform st) s = st;
+                }
+                if (s == null) { s = new ScaleTransform(1, 1); tg.Children.Insert(0, s); }
+                if (t == null) { t = new TranslateTransform(); tg.Children.Add(t); }
+                return (t, s);
+            }
+
+            var newScale = el.RenderTransform as ScaleTransform ?? new ScaleTransform(1, 1);
+            var newTranslate = el.RenderTransform as TranslateTransform ?? new TranslateTransform();
+            var group = new TransformGroup();
+            group.Children.Add(newScale);
+            group.Children.Add(newTranslate);
+            el.RenderTransform = group;
+            return (newTranslate, newScale);
         }
 
         private static Duration Ms(int ms) => new Duration(TimeSpan.FromMilliseconds(ms));
