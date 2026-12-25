@@ -56,6 +56,12 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 23:49 | Gemini | commit `8e23521` | 核心插件体验优化：TTS 净化表情与复读 + 清旧缓存、LivePanel 上下键历史弹幕
+- 改了什么：
+  - **`DanmakuTts/TtsPlugin.cs`**：新增 `SanitizeForSpeech` 自动剔除 `[表情]` 括号并把连续重复 4 次以上的字压缩为 3 次（纯表情弹幕直接跳过不念）；启动时后台异步清理 `cache` 中超过 1 天的残留音频文件。
+  - **`LivePanel/LivePanelView.cs`**：发言输入框支持按 `↑` / `↓` 方向键回溯最近 20 条自己发过的弹幕。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
+
 ### 2026-12-25 23:45 | Gemini | commit `8926378` | 修复房间观众头像遇瞬时 SSL 波动直接空白（增加 3 次退避重试）
 - 根因：`ViewerRow.DownloadBytes` 访问 B 站头像 CDN 遇瞬时 SSL/网络异常时直接 `catch` 返回 `null`，且后续不再重试，导致整个窗口期间头像一直空白。
 - 改了什么：`ViewerRow.cs` 给 `DownloadBytes` 加上最多 3 次退避重试（350ms / 700ms）。
