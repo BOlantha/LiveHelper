@@ -258,8 +258,19 @@ namespace LivePanel
         private LiveHelper.PluginApi.PluginPalette ChoosePalette()
         {
             string scheme = "auto";
-            try { scheme = _plugin.Config.ColorScheme ?? "auto"; }
+            double bgOpacity = 1.0;
+            try
+            {
+                scheme = _plugin.Config.ColorScheme ?? "auto";
+                bgOpacity = _plugin.Config.BackgroundOpacity;
+            }
             catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
+
+            // 独立悬浮窗且背景接近透明时（如叠加在深色游戏上），即使主程序是浅色主题，
+            // 也强制用浅色文字（Dark 方案），避免浅色主题下出现「深灰字压深色游戏看不清」。
+            if (!_embedded && scheme == "auto" &&
+                LiveHelper.PluginApi.PanelAppearance.IsNearlyTransparent(bgOpacity))
+                return LiveHelper.PluginApi.PanelAppearance.Choose(this, "dark", false);
 
             // 统一用公共实现：嵌入时跟随主程序，否则按用户选的方案
             return LiveHelper.PluginApi.PanelAppearance.Choose(this, scheme, _embedded);
