@@ -56,6 +56,10 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 20:07 | Gemini | commit `9384154` | 精修开播推流页双栏排版与对齐细节
+- 改了什么：`StreamView.xaml` 左栏改为 `VerticalAlignment="Stretch"` 与右栏底部齐平；`InfoLockHint` 放到「开播信息」标题下方独立成行不再挤在一起；「保存分区」按钮改为右下角适中宽度（`MinWidth="136"`）去掉横贯整卡的笨重感；右栏比例微调至 `1.08*` 让 RTMP 地址与推流码更宽裕。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，输出 `Done.`。
+
 ### 2026-12-25 20:03 | Gemini | commit `24bf357` | 修复 LivePanel 浅色主题 + 透明背景时弹幕文字变黑看不清
 - 根因：主程序切到浅色主题后，`LivePanel` 处于 `ColorScheme="auto"` 且背景透明度 `9%`（叠在深色游戏上），`ChoosePalette()` 直接返回浅色方案导致弹幕正文变成深灰黑字；而 `ViewersView` 在透明背景时已自动反白。
 - 改了什么：`LivePanelView.ChoosePalette()` 在独立悬浮窗 + `auto` + `PanelAppearance.IsNearlyTransparent(bgOpacity)` 时强制使用 `dark` 方案（亮白字），保证压在游戏上始终清晰可读。
