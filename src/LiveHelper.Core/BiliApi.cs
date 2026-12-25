@@ -1,11 +1,46 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net.Http;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace LiveHelper.Core
 {
+    /// <summary>
+    /// B 站 HTTP 通用连接池 + 瞬时网络/SSL 重试处理器。
+    /// 限制连接寿命防止复用失效 TLS 连接；仅对幂等 GET 请求自动重试。
+    /// </summary>
+    internal sealed class BiliResilientHandler : DelegatingHandler
+    {
+        public BiliResilientHandler() : base(new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
+            ConnectTimeout = TimeSpan.FromSeconds(5)
+        }) { }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            bool canRetry = request.Method == HttpMethod.Get && request.Content == null;
+            int maxAttempts = canRetry ? 3 : 1;
+
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (attempt < maxAttempts &&
+                    (ex is HttpRequestException || ex is IOException))
+                {
+                    await Task.Delay(attempt * 400, cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
+    }
     /// <summary>
     /// B 站 HTTP 接口封装。
     /// 统一处理 Cookie、UA、Referer，以及返回码解释。
@@ -24,8 +59,9 @@ namespace LiveHelper.Core
             _csrf = csrf ?? "";
 
             // ⚠ 默认 HttpClient 超时是 100 秒，网络一抖动就会卡住整个界面响应。
-            //   10 秒足够（正常 API 都在 1 秒内返回），超时就快速失败。
-            _http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            //   10 秒足够（正常 API 都在 1 秒内返回），超时就快速失败；
+            //   内层用 BiliResilientHandler 限制 TLS 连接寿命并对瞬时 SSL 抖动自动重试。
+            _http = new HttpClient(new BiliResilientHandler()) { Timeout = TimeSpan.FromSeconds(10) };
 
             // 复用长连接，避免每次请求都重新握手（拉榜每 10 秒一次，很频繁）
             _http.DefaultRequestHeaders.ConnectionClose = false;

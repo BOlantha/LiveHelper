@@ -483,7 +483,7 @@ public sealed class ViewerRow : INotifyPropertyChanged
                 {
                     Dispatcher d = self._dispatcher;
                     Action apply = () => { self._faceUrl = text; self.LoadAvatar(text); };
-                    if (d != null) d.BeginInvoke(apply);
+                    if (d != null) _ = d.BeginInvoke(apply);
                     else apply();
                 }
             }

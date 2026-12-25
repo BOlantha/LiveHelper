@@ -439,7 +439,7 @@ namespace LivePanel
                 var cached = EmoticonCache.TryGetValue(url, out var c) ? c : null;
                 if (cached != null)
                 {
-                    target.Dispatcher.BeginInvoke(new Action(() => target.Source = cached));
+                    _ = target.Dispatcher.BeginInvoke(new Action(() => target.Source = cached));
                     return;
                 }
 
@@ -464,7 +464,7 @@ namespace LivePanel
                     EmoticonCache[url] = bmp;
                 }
 
-                target.Dispatcher.BeginInvoke(new Action(() =>
+                _ = target.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     try { target.Source = bmp; }
                     catch (Exception ex) { _ctx?.LogIgnore("设置表情图片", ex); }

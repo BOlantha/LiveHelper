@@ -44,7 +44,7 @@ namespace LiveHelper.Core
 
         private static HttpClient CreateSharedHttp()
         {
-            var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            var http = new HttpClient(new BiliResilientHandler()) { Timeout = TimeSpan.FromSeconds(10) };
             http.DefaultRequestHeaders.Add("User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
             http.DefaultRequestHeaders.Add("Referer", "https://www.bilibili.com/");
