@@ -56,6 +56,10 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 19:29 | Gemini | commit `8dfd36e` | 圣诞彩蛋：主窗口极轻量可开关飘雪层（❄）
+- 改了什么：在 `MainWindow.xaml(.cs)` 顶层新增 `IsHitTestVisible="False"` 的 `SnowCanvas`（28 片白/樱花粉微雪花，30fps，仅开启且主窗口未最小化/未隐藏时运行，零游戏开销）；左下角新增 `❄` 一键开关按钮，12 月 24~26 日自动开启。
+- 验证：`build.bat` 0 错误 / 0 警告；实机浅色主题截图 `christmas_snow.png`（`1620×1110`）飘雪与按钮显示正常。
+
 ### 2026-12-25 19:10 | Gemini | commit `3e7acf3` | 代码解耦瘦身：将 PluginsView 中 544 行 Win32 穿透/缩放逻辑拆为独立 PluginsView.WindowChrome.cs
 - 改了什么：把 `PluginsView.xaml.cs` 里的 Win32 点击穿透、工具窗口隐藏、WPF 层边缘缩放逻辑（544 行）无损拆出为 `partial class PluginsView` 文件 `PluginsView.WindowChrome.cs`（560 行），`PluginsView.xaml.cs` 从 1,195 行瘦身到 651 行，职责彻底清晰。
 - 验证：`build.bat` Release 构建 + 部署成功，**0 个警告，0 个错误**，输出 `Done.`。
