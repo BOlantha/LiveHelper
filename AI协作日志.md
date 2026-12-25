@@ -56,6 +56,19 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-25 18:22 | Gemini | commit `75ed25e` | 主窗口现代桌面端重构：左侧边栏导航、深蓝灰层次配色、推流双栏仪表盘
+- 改了什么：
+  - **`ThemeService.cs`**：新增 `SidebarBgBrush`、`AccentTintBrush`，升级深浅色板为深蓝灰三层明暗结构（深色：主画布 `#0C0F15`、侧边栏 `#10141D`、卡片 `#141923`、控件槽 `#0F131B`、描边 `#232B3B`）。
+  - **`Styles.xaml`**：新增 `SidebarNavButton`（柔和主色选中底 + 悬停淡入）、`PageTitle` / `PageSubtitle`；`Card` 圆角升级至 `12`、内边距 `22`。
+  - **`MainWindow.xaml(.cs)`**：顶部纯文字 Tab 改为 **212px 左侧边栏**（顶部品牌标识 + 5 个带矢量图标的纵向导航项 + 左侧垂直滑动 `TabIndicator` + 底部常驻「运行状态」HUD 卡片展示房间/OBS/开播状态）；窗口默认尺寸调整为 `1080×740`。
+  - **`StreamView.xaml`**：去掉窄单列限制，改用**页头（含紧凑房间号连接条）+ 左右双栏仪表盘**（左栏开播信息与 16:9 封面预览；右栏推流凭证与开播控制），一屏看完不滚动。
+  - **`PluginsView.xaml`**：去掉窄单列限制，改用标准页头 + 铺满内容区。
+- 涉及文件：`ThemeService.cs`、`Styles.xaml`、`MainWindow.xaml`、`MainWindow.xaml.cs`、`StreamView.xaml`、`PluginsView.xaml`
+- 验证：
+  - `build.bat` Release 构建 + 部署成功：**0 错误，3 既有警告**，输出 `Done.`。
+  - 实机启动 `LiveHelper.exe --show` + DPI 感知 `PrintWindow` 截图（`1620×1110`，`redesign_main.png`）：左侧边栏矢量图标、选中态主色胶囊与左侧指示条、底部 `运行状态` HUD（`OBS 已连` 绿 / `直播中` 红）、实时弹幕页推流健康条与整体深蓝灰层次渲染清晰无错位。
+  - **待用户目视复核**：`开播推流` 双栏、`插件中心`、`账号登录`、`偏好设置` 及浅色主题效果。
+
 ### 2026-12-25 18:16 | Gemini | commit `b1a2117` | 弹幕朗读：百度 TTS 失败不再自动切到 Windows 系统语音
 - 现象：用户反馈「有时会自动切成 .NET 的语音，不好听」。
 - 根因（日志实证）：`2026-12-23 22:21:01 引擎 百度免费 合成失败：百度 TTS 返回 503`、`23:27:22 …The SSL connection could not be established`。`TtsPlugin` 在百度抛异常后立刻用 `SapiEngine` 念这条；且 `BaiduFreeEngine` 只对 5xx/短包重试 1 次，SSL/连接重置/超时一次都不重试；长时间直播后连接池里的旧 TLS 连接失效也会触发 SSL 报错。
