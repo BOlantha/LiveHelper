@@ -16,6 +16,9 @@ namespace LiveHelper.Core
     {
         public BiliResilientHandler() : base(new SocketsHttpHandler
         {
+            // B 站接口必须走本地宽带直连：走系统代理会导致出口 IP 跳变（触发 60024 人脸认证）、
+            // 频繁 SSL 握手失败以及连接变慢。
+            UseProxy = false,
             PooledConnectionLifetime = TimeSpan.FromMinutes(2),
             PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
             ConnectTimeout = TimeSpan.FromSeconds(5)
