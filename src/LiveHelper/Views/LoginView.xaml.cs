@@ -36,6 +36,7 @@ namespace LiveHelper.Views
 
         private void ShowLoggedIn(string userName, long uid = 0)
         {
+            if (QrScroll != null) QrScroll.Visibility = Visibility.Collapsed;
             if (QrCard != null) QrCard.Visibility = Visibility.Collapsed;
             QrContainer.Visibility = Visibility.Collapsed;
             StatusText.Visibility = Visibility.Collapsed;
@@ -65,6 +66,10 @@ namespace LiveHelper.Views
                 LoggedInRoom.Text = string.IsNullOrWhiteSpace(room)
                     ? "直播间 —"
                     : $"直播间 {room}";
+                if (RoomUrlText != null)
+                    RoomUrlText.Text = string.IsNullOrWhiteSpace(room)
+                        ? "https://live.bilibili.com/"
+                        : $"https://live.bilibili.com/{room}";
             }
             catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
 
@@ -84,7 +89,8 @@ namespace LiveHelper.Views
                 //   直接用 UriSource 会走 WPF 的延迟加载，容易卡界面；
                 //   下载成 byte[] 后从流解码最稳，也能 Freeze 复用。
                 byte[] bytes;
-                using (var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(10) })
+                using (var handler = new System.Net.Http.SocketsHttpHandler { UseProxy = false, ConnectTimeout = TimeSpan.FromSeconds(5) })
+                using (var http = new System.Net.Http.HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) })
                 {
                     bytes = await http.GetByteArrayAsync(url);
                 }
@@ -224,6 +230,45 @@ namespace LiveHelper.Views
             StartLogin();
         }
 
+        private void OpenRoomWeb_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var room = MainWindow.Instance?.Session?.Config?.RoomId;
+                string url = string.IsNullOrWhiteSpace(room)
+                    ? "https://live.bilibili.com/"
+                    : $"https://live.bilibili.com/{room}";
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (Exception ex) { Log.Warn("UI", "打开直播间网页失败: " + ex.Message); }
+        }
+
+        private void CopyRoomUrl_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var room = MainWindow.Instance?.Session?.Config?.RoomId;
+                string url = string.IsNullOrWhiteSpace(room)
+                    ? "https://live.bilibili.com/"
+                    : $"https://live.bilibili.com/{room}";
+                Clipboard.SetText(url);
+                if (CopyRoomUrlBtn != null)
+                {
+                    CopyRoomUrlBtn.Content = "已复制 ✓";
+                    var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.8) };
+                    t.Tick += (_, _) => { t.Stop(); CopyRoomUrlBtn.Content = "复制直播间链接"; };
+                    t.Start();
+                }
+            }
+            catch (Exception ex) { Log.Ignore("UI", "复制直播间链接", ex); }
+        }
+
+        private void GoStream_Click(object sender, RoutedEventArgs e)
+            => MainWindow.Instance?.SwitchTab("stream");
+
+        private void GoDanmaku_Click(object sender, RoutedEventArgs e)
+            => MainWindow.Instance?.SwitchTab("danmaku");
+
         /// <summary>
         /// 把界面切回扫码区（清掉已登录界面和旧二维码）。
         /// 手动退出登录 / 后台复验确认登录失效时都会调用。
@@ -231,6 +276,7 @@ namespace LiveHelper.Views
         public void ShowLoggedOut()
         {
             try { _cts?.Cancel(); } catch { }
+            if (QrScroll != null) QrScroll.Visibility = Visibility.Visible;
             if (QrCard != null) QrCard.Visibility = Visibility.Visible;
             QrContainer.Visibility = Visibility.Visible;
             StatusText.Visibility = Visibility.Visible;
