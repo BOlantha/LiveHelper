@@ -56,6 +56,11 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-26 13:56 | Gemini | commit `7961f7b` | 修复圣诞雪花在窗口最大化/缩放时未对齐铺满整个窗口
+- 根因：雪花初始按窗口默认尺寸生成，且 `TickSnow` 读的是外层 `Window.ActualWidth/Height`；窗口最大化或拉伸后没有随 `SnowCanvas` 尺寸变化重新映射坐标，导致右半边大片空缺、边缘没对齐。
+- 改了什么：`MainWindow.xaml(.cs)` 让 `SnowCanvas` 显式 `HorizontalAlignment/VerticalAlignment="Stretch"` 并绑定 `SizeChanged`，窗口缩放/最大化时所有雪花坐标按 `newW/oldW`、`newH/oldH` 实时等比铺满整个客户区。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
+
 ### 2026-12-26 13:53 | Gemini | commit `29dbfd3` | 账号登录页已登录态重做：升级为铺满工作区的「账号中心」
 - 改了什么：
   - **`LoginView.xaml(.cs)`**：告别之前孤零零飘在黑海里的小卡片，已登录态升级为标准 `账号中心` 页头 + 顶部带粉紫蓝渐变装饰条的主播名片大卡（76px 渐变光环头像、昵称、`● 登录态有效` 胶囊、UID/房间号胶囊、「打开直播间」与「退出登录」按钮）+ 下方三栏实用卡片（复制直播间链接、一键跳开播推流/实时弹幕、本地直连安全说明）；顺手给头像下载补上 `UseProxy = false` 本地直连。
