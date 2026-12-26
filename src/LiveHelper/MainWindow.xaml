@@ -196,11 +196,45 @@
 
         <!-- 右侧主内容画布 -->
         <Grid Grid.Column="1" Background="{DynamicResource BgBrush}">
-            <views:LoginView x:Name="ViewLogin"/>
-            <views:StreamView x:Name="ViewStream" Visibility="Collapsed"/>
-            <views:DanmakuView x:Name="ViewDanmaku" Visibility="Collapsed"/>
-            <views:PluginsView x:Name="ViewPlugins" Visibility="Collapsed"/>
-            <views:SettingsView x:Name="ViewSettings" Visibility="Collapsed"/>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- 违规 / 封禁醒目告警横幅（默认折叠，收到合规弹窗/全屏遮罩/封禁时展开） -->
+            <Border x:Name="ViolationBanner" Grid.Row="0" Visibility="Collapsed"
+                    Background="#28EF4444" BorderBrush="{DynamicResource DangerBrush}"
+                    BorderThickness="0,0,0,1" Padding="16,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="⚠" FontSize="15" FontWeight="Bold"
+                               Foreground="{DynamicResource DangerBrush}"
+                               VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="ViolationBannerTitle" Text="直播间违规告警"
+                                   FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource DangerBrush}"/>
+                        <TextBlock x:Name="ViolationBannerDetail" Text=""
+                                   FontSize="12" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource TextBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="知道了" Style="{StaticResource GhostButton}"
+                            Height="26" Padding="12,0" FontSize="11.5" Margin="12,0,0,0"
+                            VerticalAlignment="Center" Click="CloseViolationBanner_Click"/>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1">
+                <views:LoginView x:Name="ViewLogin"/>
+                <views:StreamView x:Name="ViewStream" Visibility="Collapsed"/>
+                <views:DanmakuView x:Name="ViewDanmaku" Visibility="Collapsed"/>
+                <views:PluginsView x:Name="ViewPlugins" Visibility="Collapsed"/>
+                <views:SettingsView x:Name="ViewSettings" Visibility="Collapsed"/>
+            </Grid>
         </Grid>
         <!-- 圣诞飘雪彩蛋覆盖层（铺满整个客户区，不拦截鼠标，仅开启且窗口可见时运行） -->
         <Canvas x:Name="SnowCanvas" Grid.Column="0" Grid.ColumnSpan="2"

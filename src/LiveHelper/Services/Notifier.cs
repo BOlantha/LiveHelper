@@ -130,6 +130,41 @@ namespace LiveHelper.Services
         private const uint SND_ASYNC = 0x0001;
         private const uint SND_NODEFAULT = 0x0002;   // 找不到文件就静音，别播默认音
 
+        /// <summary>
+        /// 紧急语音播报（走本地 System.Speech，全屏游戏/专注助手屏蔽气泡时也能听清内容）。
+        /// 带 8 秒同文案防抖，避免短时间连发多条告警叠音。
+        /// </summary>
+        private static readonly object _speakLock = new object();
+        private static DateTime _lastSpeakAt = DateTime.MinValue;
+        private static string _lastSpeakText = "";
+
+        public static void SpeakUrgent(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return;
+            lock (_speakLock)
+            {
+                var now = DateTime.UtcNow;
+                if (text == _lastSpeakText && (now - _lastSpeakAt).TotalSeconds < 8)
+                    return;
+                _lastSpeakAt = now;
+                _lastSpeakText = text;
+            }
+
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    // 稍微错开 450ms，避免和双响系统提示音撞在一起听不清
+                    System.Threading.Thread.Sleep(450);
+                    using var synth = new System.Speech.Synthesis.SpeechSynthesizer();
+                    synth.Volume = 100;
+                    synth.Rate = 1;
+                    synth.Speak(text);
+                }
+                catch (Exception ex) { Core.Log.Ignore("Notify", "紧急语音播报", ex); }
+            });
+        }
+
         /// <summary>超管警告</summary>
         public static void ShowWarning(string text, string detail = "")
         {
@@ -138,6 +173,7 @@ namespace LiveHelper.Services
                 body += "\n" + detail;
 
             Show("⚠ 收到超管警告", body + "\n请尽快处理，否则可能被封禁", ToolTipIcon.Warning);
+            SpeakUrgent("注意，直播间收到超管警告，请立即查看");
         }
 
         /// <summary>直播间被封禁 / 切断</summary>
@@ -148,6 +184,7 @@ namespace LiveHelper.Services
             Show(title,
                 (reason ?? "") + "\n推流已失去意义，请到 B 站后台查看处理",
                 ToolTipIcon.Error);
+            SpeakUrgent(kind == "cut" ? "警告，直播已被切断，请立即查看" : "警告，直播间已被封禁，请立即查看");
         }
 
         /// <summary>

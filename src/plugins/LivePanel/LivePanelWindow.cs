@@ -436,6 +436,7 @@ namespace LivePanel
         {
             var handler = new System.Net.Http.SocketsHttpHandler
             {
+                UseProxy = false,
                 PooledConnectionLifetime = TimeSpan.FromMinutes(2),
                 PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
                 ConnectTimeout = TimeSpan.FromSeconds(5)

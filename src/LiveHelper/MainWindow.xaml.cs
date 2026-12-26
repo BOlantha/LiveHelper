@@ -127,10 +127,15 @@ namespace LiveHelper
                             ? warn.Text
                             : $"{warn.Text}\n{warn.Detail}";
                         Services.Notifier.Show("直播间涉及违规 / 画面告警", body, System.Windows.Forms.ToolTipIcon.Error);
+                        Services.Notifier.SpeakUrgent("警告，直播间收到违规提示或画面被遮罩，请立即查看");
+                        ShowViolationBanner("直播间涉及违规 / 画面告警", body.Replace('\n', ' '));
                     }
                     else
                     {
                         Services.Notifier.ShowWarning(warn.Text, warn.Detail);
+                        string detail = string.IsNullOrEmpty(warn.Detail) || warn.Detail == warn.Text
+                            ? warn.Text : $"{warn.Text} · {warn.Detail}";
+                        ShowViolationBanner("收到超管警告", detail);
                     }
                 }
                 catch (Exception ex) { Log.Ignore("UI", "显示超管警告通知", ex); }
@@ -158,6 +163,9 @@ namespace LiveHelper
                     // 通知里带上「推流已停」或「需要手动停」
                     Services.Notifier.ShowBlocked(
                         block.Reason + "\n" + msg, block.Kind);
+                    ShowViolationBanner(
+                        block.Kind == "cut" ? "直播已被切断" : "直播间已被封禁",
+                        $"{block.Reason} · {msg}");
 
                     // 界面状态也跟着变：置为未开播，按钮恢复
                     try
@@ -193,6 +201,8 @@ namespace LiveHelper
             Loaded += OnLoaded;
             SourceInitialized += (s, e) => ThemeService.ApplyTitleBarTheme(this);
             Closing += OnClosing;
+            IsVisibleChanged += (_, _) => UpdateBackgroundTimersForVisibility();
+            StateChanged += (_, _) => UpdateBackgroundTimersForVisibility();
 
             UpdateTabStates(false);
             Log.Info("UI", "MainWindow 构造完成");
@@ -872,6 +882,43 @@ namespace LiveHelper
                 Session.Disconnect();
             }
             catch (Exception ex) { Log.Ignore("MainWindow.xaml", "忽略的异常", ex); }
+        }
+
+        private void UpdateBackgroundTimersForVisibility()
+        {
+            bool active = IsVisible && WindowState != WindowState.Minimized;
+            if (!active)
+            {
+                // 窗口隐藏到托盘或最小化时暂停当前页的后台轮询定时器，省 CPU 与无意义 API 请求
+                try { ViewDanmaku?.OnLeave(); } catch { }
+                try { ViewStream?.OnLeave(); } catch { }
+                return;
+            }
+
+            if (!_initialized) return;
+            if (_lastShownTag == "danmaku")
+            {
+                try { ViewDanmaku?.OnEnter(); } catch { }
+            }
+            else if (_lastShownTag == "stream")
+            {
+                try { ViewStream?.OnEnter(); } catch { }
+            }
+        }
+
+        private void ShowViolationBanner(string title, string detail)
+        {
+            if (ViolationBanner == null) return;
+            ViolationBannerTitle.Text = $"{title}  ({DateTime.Now:HH:mm:ss})";
+            ViolationBannerDetail.Text = detail ?? "";
+            ViolationBanner.Visibility = Visibility.Visible;
+            Services.UiMotion.FadeInUp(ViolationBanner, offset: -6, ms: 200);
+        }
+
+        private void CloseViolationBanner_Click(object sender, RoutedEventArgs e)
+        {
+            if (ViolationBanner != null)
+                ViolationBanner.Visibility = Visibility.Collapsed;
         }
 
         private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)

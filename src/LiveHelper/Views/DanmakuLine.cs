@@ -164,11 +164,13 @@ namespace LiveHelper.Views
             public System.Windows.Media.Imaging.BitmapImage EmoticonCached { get; private set; }
 
             private static readonly System.Net.Http.HttpClient SharedEmoticonHttp = CreateEmoticonHttp();
+            private static readonly System.Collections.Generic.Dictionary<string, System.Windows.Media.Imaging.BitmapImage> EmoticonCache = new();
 
             private static System.Net.Http.HttpClient CreateEmoticonHttp()
             {
                 var handler = new System.Net.Http.SocketsHttpHandler
                 {
+                    UseProxy = false,
                     PooledConnectionLifetime = TimeSpan.FromMinutes(2),
                     PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
                     ConnectTimeout = TimeSpan.FromSeconds(5)
@@ -193,6 +195,25 @@ namespace LiveHelper.Views
             public async System.Threading.Tasks.Task PreloadEmoticonAsync()
             {
                 if (!IsEmoticon || EmoticonCached != null || _loading) return;
+
+                System.Windows.Media.Imaging.BitmapImage hit;
+                lock (EmoticonCache)
+                {
+                    EmoticonCache.TryGetValue(EmoticonUrl, out hit);
+                }
+                if (hit != null)
+                {
+                    EmoticonCached = hit;
+                    var app = System.Windows.Application.Current;
+                    if (app != null)
+                    {
+                        _ = app.Dispatcher.BeginInvoke(new Action(() =>
+                            PropertyChanged?.Invoke(this,
+                                new System.ComponentModel.PropertyChangedEventArgs(nameof(EmoticonCached)))));
+                    }
+                    return;
+                }
+
                 _loading = true;
                 try
                 {
@@ -213,6 +234,12 @@ namespace LiveHelper.Views
                     bmp.DecodePixelWidth = 30;
                     bmp.EndInit();
                     bmp.Freeze();
+
+                    lock (EmoticonCache)
+                    {
+                        if (EmoticonCache.Count > 300) EmoticonCache.Clear();
+                        EmoticonCache[EmoticonUrl] = bmp;
+                    }
 
                     EmoticonCached = bmp;
                     LogIgnore?.Invoke($"[表情图] 解码完成 {bmp.PixelWidth}x{bmp.PixelHeight}", null);

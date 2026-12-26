@@ -30,7 +30,7 @@ namespace VotePoll
         private readonly List<string> _pool = new();
         private readonly HashSet<string> _poolSet = new(StringComparer.OrdinalIgnoreCase);
         public bool RaffleActive { get; private set; }
-        public string RaffleKeyword { get; private set; } = "圣诞快乐";
+        public string RaffleKeyword { get; private set; } = "抽奖";
         public string LastWinner { get; private set; } = "";
 
         public event Action Changed;
@@ -108,6 +108,8 @@ namespace VotePoll
                 {
                     int idx = _rng.Next(_pool.Count);
                     winner = _pool[idx];
+                    // 抽中后移出当前待抽池，避免连抽多名中奖者时重复抽中同一人
+                    _pool.RemoveAt(idx);
                     LastWinner = winner;
                 }
             }

@@ -62,7 +62,7 @@ if exist "%STAGE%\LiveHelper.runtimeconfig.dev.json" del "%STAGE%\LiveHelper.run
 
 echo [3/5] Collect plugins...
 mkdir "%STAGE%\plugins" 2>nul
-for %%P in (Viewers LivePanel DanmakuTts AutoReply Stats) do (
+for %%P in (Viewers LivePanel DanmakuTts AutoReply Stats QueueUp VotePoll) do (
     set "PBIN=src\plugins\%%P\bin\Release\net8.0-windows"
     if exist "!PBIN!\%%P.dll" (
         mkdir "%STAGE%\plugins\%%P" 2>nul
