@@ -93,13 +93,14 @@
         <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
     </Style>
 
-    <!-- 主按钮：珊瑚樱粉流光渐变 + 弹性按压反馈 -->
+    <!-- 主按钮：樱粉→紫红流光渐变 + 弹性按压反馈 -->
     <Style x:Key="PrimaryButton" TargetType="Button">
         <Setter Property="Background">
             <Setter.Value>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                     <GradientStop Color="#FF5C8D" Offset="0"/>
-                    <GradientStop Color="#F0437B" Offset="1"/>
+                    <GradientStop Color="#E84384" Offset="0.55"/>
+                    <GradientStop Color="#C93B9B" Offset="1"/>
                 </LinearGradientBrush>
             </Setter.Value>
         </Setter>
@@ -107,7 +108,7 @@
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="18,8"/>
         <Setter Property="FontSize" Value="13"/>
-        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -115,7 +116,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="bd" Background="{TemplateBinding Background}"
-                            CornerRadius="8" Padding="{TemplateBinding Padding}"
+                            CornerRadius="10" Padding="{TemplateBinding Padding}"
                             RenderTransformOrigin="0.5,0.5"
                             SnapsToDevicePixels="True">
                         <Border.RenderTransform>
@@ -637,12 +638,52 @@
         <Setter Property="Background" Value="{DynamicResource PanelBgBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="CornerRadius" Value="16"/>
         <Setter Property="Padding" Value="22"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="Effect">
             <Setter.Value>
-                <DropShadowEffect Color="#090B14" BlurRadius="18" ShadowDepth="3" Opacity="0.09" Direction="270"/>
+                <DropShadowEffect Color="#05070E" BlurRadius="22" ShadowDepth="4" Opacity="0.14" Direction="270"/>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 现代胶囊筛选开关（用于实时弹幕过滤栏） -->
+    <Style x:Key="FilterPillCheckBox" TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Margin" Value="0,0,8,0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Border x:Name="pill" CornerRadius="14" Padding="12,5"
+                            Background="{DynamicResource PillBgBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1" SnapsToDevicePixels="True">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="dot" Width="6" Height="6" Margin="0,0,6,0"
+                                     Fill="{DynamicResource SubTextBrush}" Opacity="0.45"
+                                     VerticalAlignment="Center"/>
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="pill" Property="Background" Value="{DynamicResource AccentTintBrush}"/>
+                            <Setter TargetName="pill" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            <Setter TargetName="dot" Property="Fill" Value="{DynamicResource AccentBrush}"/>
+                            <Setter TargetName="dot" Property="Opacity" Value="1"/>
+                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="pill" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>

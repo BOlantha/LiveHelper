@@ -1,7 +1,7 @@
 <UserControl x:Class="LiveHelper.Views.LoginView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="{DynamicResource BgBrush}">
+             Background="Transparent">
     <Grid>
         <!-- 未登录态：居中扫码卡片 -->
         <ScrollViewer x:Name="QrScroll"

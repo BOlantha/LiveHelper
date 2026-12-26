@@ -17,16 +17,43 @@
                       UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
 
-    <Grid x:Name="RootShell">
+    <Grid x:Name="RootShell" Background="{DynamicResource BgBrush}">
+        <!-- 底层极光氛围微光（纯矢量径向渐变，零性能开销，不拦截鼠标） -->
+        <Grid IsHitTestVisible="False" ClipToBounds="True">
+            <Ellipse Width="520" Height="520" HorizontalAlignment="Left" VerticalAlignment="Top"
+                     Margin="-160,-180,0,0" Opacity="0.09">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#FF5C8D" Offset="0"/>
+                        <GradientStop Color="#00FF5C8D" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Width="580" Height="580" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                     Margin="0,0,-180,-200" Opacity="0.08">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#38BDF8" Offset="0"/>
+                        <GradientStop Color="#0038BDF8" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+        </Grid>
+
+        <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="232"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- 左侧边栏：Studio 品牌 | 分组导航 | 实时状态 HUD -->
+        <!-- 悬浮岛式左侧导航 Dock -->
         <Border Grid.Column="0" Background="{DynamicResource SidebarBgBrush}"
-                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                CornerRadius="16" Margin="12,12,0,12"
                 Padding="14,16,14,14">
+            <Border.Effect>
+                <DropShadowEffect Color="#04060C" BlurRadius="24" ShadowDepth="4" Opacity="0.16" Direction="270"/>
+            </Border.Effect>
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -36,8 +63,8 @@
 
                 <!-- 顶部品牌区 -->
                 <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center"
-                            Margin="6,4,6,22">
-                    <Border Width="34" Height="34" CornerRadius="10"
+                            Margin="6,2,6,20">
+                    <Border Width="36" Height="36" CornerRadius="11"
                             VerticalAlignment="Center" Margin="0,0,11,0">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -52,7 +79,7 @@
                               Margin="1.5,0,0,0"/>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="LiveHelper" FontSize="15.5" FontWeight="Bold"
+                        <TextBlock Text="LiveHelper" FontSize="16" FontWeight="Bold"
                                    Foreground="{DynamicResource TextBrush}"/>
                         <TextBlock Text="STUDIO · 直播控制台" FontSize="9.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource SubTextBrush}" Margin="0,2,0,0"/>
@@ -203,8 +230,8 @@
             </Grid>
         </Border>
 
-        <!-- 右侧主内容画布（顶部融合无边框标题栏 + 违规横幅 + 主页面） -->
-        <Grid Grid.Column="1" Background="{DynamicResource BgBrush}">
+        <!-- 右侧主内容画布（透明透出底层极光微光 + 融合标题栏 + 违规横幅 + 主页面） -->
+        <Grid Grid.Column="1" Background="Transparent">
             <Grid.RowDefinitions>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="Auto"/>
@@ -266,5 +293,6 @@
                 IsHitTestVisible="False" ClipToBounds="True"
                 SizeChanged="SnowCanvas_SizeChanged"
                 Visibility="Collapsed"/>
+        </Grid>
     </Grid>
 </Window>
