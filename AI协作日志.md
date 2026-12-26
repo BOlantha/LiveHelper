@@ -56,6 +56,14 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-27 02:23 | Gemini | commit `ad5a2b6` | 补全 B 站新版违规弹窗与全屏遮罩实时告警（气泡 + 双响紧急提示音）
+- 根因（实测日志 `2026-12-27 02:19:01.222`）：B 站下发了 `ANCHOR_ECOLOGY_LIVING_DIALOG=1` 与 `FULL_SCREEN_MASK_OPEN=1`，原 `LiveAlertParser` 只认老版 `WARNING` / `ROOM_BLOCK` / `CUT_OFF`，导致违规遮罩时完全静音无提醒。
+- 改了什么：
+  - **`LiveAlertParser.cs`**：新增识别 `ANCHOR_ECOLOGY_LIVING_DIALOG`（解析 `dialog_title` 与 `dialog_message_list` 嵌套文案）、`FULL_SCREEN_MASK_OPEN`（标为 `IsUrgent=true`，紧急提醒但不强行停推流）、以及 `ROOM_LOCK` / `*VIOLATION*`。
+  - **`MainWindow.xaml.cs`**：`warn.IsUrgent` 走 `ToolTipIcon.Error`（15 秒红色托盘气泡 + 绕过系统静音方案的双响 `Windows Critical Stop.wav` 紧急提示音）。
+  - **`LiveSession.cs`**：触发告警时记录 400 字符原始 JSON 摘要，便于后续核对 B 站字段变动。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
+
 ### 2026-12-26 13:56 | Gemini | commit `7961f7b` | 修复圣诞雪花在窗口最大化/缩放时未对齐铺满整个窗口
 - 根因：雪花初始按窗口默认尺寸生成，且 `TickSnow` 读的是外层 `Window.ActualWidth/Height`；窗口最大化或拉伸后没有随 `SnowCanvas` 尺寸变化重新映射坐标，导致右半边大片空缺、边缘没对齐。
 - 改了什么：`MainWindow.xaml(.cs)` 让 `SnowCanvas` 显式 `HorizontalAlignment/VerticalAlignment="Stretch"` 并绑定 `SizeChanged`，窗口缩放/最大化时所有雪花坐标按 `newW/oldW`、`newH/oldH` 实时等比铺满整个客户区。
