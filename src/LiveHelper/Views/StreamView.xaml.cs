@@ -1201,23 +1201,45 @@ namespace LiveHelper.Views
 
         private bool _updatingPresets;
 
+        private static string DerivePresetName(string areaDisplay, string title)
+        {
+            string trimmedArea = (areaDisplay ?? "").Trim();
+            if (!string.IsNullOrEmpty(trimmedArea))
+            {
+                var parts = trimmedArea.Split(new[] { ' ', '\t', '(', '（' }, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length > 0) return parts[0];
+            }
+            string trimmedTitle = (title ?? "").Trim();
+            if (!string.IsNullOrEmpty(trimmedTitle))
+                return trimmedTitle.Length > 12 ? trimmedTitle.Substring(0, 12) : trimmedTitle;
+            return "未命名预设";
+        }
+
         private void RefreshPresetBox(string selectName = null)
         {
             if (PresetBox == null) return;
-            var presets = MainWindow.Instance?.Session?.Config?.StreamPresets;
+            var mw = MainWindow.Instance;
+            var presets = mw?.Session?.Config?.StreamPresets;
             _updatingPresets = true;
             try
             {
                 PresetBox.Items.Clear();
                 if (presets != null)
                 {
+                    bool repaired = false;
                     foreach (var p in presets)
                     {
+                        if (string.IsNullOrWhiteSpace(p.Name))
+                        {
+                            p.Name = DerivePresetName(p.AreaDisplay, p.Title);
+                            repaired = true;
+                        }
                         var item = new ComboBoxItem { Content = p.Name, Tag = p };
                         PresetBox.Items.Add(item);
                         if (!string.IsNullOrEmpty(selectName) && p.Name == selectName)
                             PresetBox.SelectedItem = item;
                     }
+                    if (repaired) mw.ConfigService?.Save();
                 }
             }
             finally { _updatingPresets = false; }
@@ -1262,9 +1284,7 @@ namespace LiveHelper.Views
                 return;
             }
 
-            string name = !string.IsNullOrEmpty(areaDisplay)
-                ? areaDisplay.Split(' ')[0].Trim()
-                : (title.Length > 12 ? title.Substring(0, 12) : title);
+            string name = DerivePresetName(areaDisplay, title);
 
             var list = mw.Session.Config.StreamPresets ??= new System.Collections.Generic.List<AppConfig.StreamPreset>();
             var existing = list.FirstOrDefault(x => x.Name == name);
