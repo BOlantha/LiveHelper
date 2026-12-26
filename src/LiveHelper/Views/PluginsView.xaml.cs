@@ -154,6 +154,8 @@ namespace LiveHelper.Views
             if (name.Contains("朗读")) return "♪";
             if (name.Contains("关键词") || name.Contains("回复")) return "✦";
             if (name.Contains("统计")) return "▥";
+            if (name.Contains("排队")) return "☰";
+            if (name.Contains("投票") || name.Contains("抽奖")) return "★";
             return "◈";
         }
 
@@ -505,9 +507,10 @@ namespace LiveHelper.Views
         private Window CreatePluginWindow(LiveHelper.Core.LoadedPlugin plugin,
             LiveHelper.PluginApi.IPluginWindowStyle style, bool compact, Border host)
         {
-            return new Window
+            var win = new Window
             {
                 Title = style?.WindowTitle ?? plugin.DisplayName,
+                Icon = MainWindow.Instance?.Icon,
                 Width = style?.WindowWidth > 0 ? style.WindowWidth : 620,
                 Height = style?.WindowHeight > 0 ? style.WindowHeight : 720,
                 MinWidth = style?.WindowMinWidth > 0 ? style.WindowMinWidth : 480,
@@ -519,12 +522,20 @@ namespace LiveHelper.Views
                 // 紧凑面板不在任务栏显示
                 ShowInTaskbar = !compact,
 
-                Background = compact
-                    ? System.Windows.Media.Brushes.Transparent
-                    : (System.Windows.Media.Brush)FindResource("BgBrush"),
-
                 Content = host
             };
+
+            if (compact)
+            {
+                win.Background = System.Windows.Media.Brushes.Transparent;
+            }
+            else
+            {
+                win.SetResourceReference(Control.BackgroundProperty, "BgBrush");
+                win.SourceInitialized += (_, _) => Services.ThemeService.ApplyTitleBarTheme(win);
+            }
+
+            return win;
         }
 
         /// <summary>紧凑窗口：无边框、透明、缩放钩子、工具窗口样式</summary>
@@ -617,13 +628,15 @@ namespace LiveHelper.Views
                 var win = new Window
                 {
                     Title = plugin.DisplayName + " 设置",
+                    Icon = MainWindow.Instance?.Icon,
                     Width = 480,
                     Height = 620,
                     Owner = Window.GetWindow(this),
                     WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                    Background = (System.Windows.Media.Brush)FindResource("BgBrush"),
                     Content = view
                 };
+                win.SetResourceReference(Control.BackgroundProperty, "BgBrush");
+                win.SourceInitialized += (_, _) => Services.ThemeService.ApplyTitleBarTheme(win);
 
                 win.ShowDialog();
             }

@@ -87,7 +87,7 @@ namespace AutoReply
                 string text = _config.AnnounceText?.Trim();
                 if (string.IsNullOrEmpty(text)) return;
                 var w = _ctx?.Writer;
-                if (w == null) return;
+                if (w == null || !w.CanWrite || !_ctx.IsLive) return;
 
                 int gapMin = Math.Max(3, _config.AnnounceIntervalMinutes);
                 var now = DateTime.Now;

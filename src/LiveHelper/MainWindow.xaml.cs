@@ -88,6 +88,15 @@ namespace LiveHelper
                 if (now.Month == 12 && now.Day >= 24 && now.Day <= 26 && !_snowEnabled)
                     SetSnowEnabled(true);
             };
+            ThemeService.ThemeChanged += () =>
+            {
+                if (_snowEnabled)
+                {
+                    // 换肤后按新主题色重建雪花，避免深色白雪切浅色后隐身
+                    SetSnowEnabled(false);
+                    SetSnowEnabled(true);
+                }
+            };
             Closed += (_, _) => _snowTimer?.Stop();
 
             try
