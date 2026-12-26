@@ -56,6 +56,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-26 13:42 | Gemini | commit `9632f15` | 正式粉蓝渐变应用图标 + 托盘右键菜单完善 + 窗口标题栏实时状态
+- 改了什么：
+  - **应用图标**（`src/LiveHelper/Assets/app.ico`、`LiveHelper.csproj`、`MainWindow.xaml`）：生成 16/32/48/256px 多分辨率粉蓝渐变圆角播放图标，接入 `<ApplicationIcon>` 与窗口 `Icon`，exe 文件、任务栏、窗口标题栏、系统托盘四处图标全部统一。
+  - **托盘右键菜单**（`App.xaml.cs`、`PluginsView.xaml.cs`）：新增「显示 / 隐藏全部悬浮窗」、「切换深色 / 浅色主题」、「打开日志目录」，加粗默认「打开主窗口」。
+  - **标题栏实时状态**（`MainWindow.xaml.cs`）：窗口标题自动同步为 `LiveHelper · 直播中` / `LiveHelper · 已连接` / `LiveHelper`，切任务栏或 `Alt+Tab` 一眼看清状态。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
+
 ### 2026-12-26 01:42 | Gemini | commit `61af33b` | 审计修复 4 项：弹幕 WS 直连、AutoReply 定时公告设置 UI、内置插件同步补全、清死代码
 - 改了什么：
   - **`DanmakuClient.cs`**：`_ws.Options.Proxy = null`，弹幕 WebSocket 与 HTTP API 一样走本地直连，避免系统代理导致断流。
