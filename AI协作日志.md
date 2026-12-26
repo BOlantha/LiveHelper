@@ -56,6 +56,14 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-27 02:48 | Gemini | commit `483482b` | 全应用 Obsidian Studio 无边框 UI 视觉重做 + OBS 场景切换/同步录制/违规安全场景 + 弹幕直发与托盘实时状态
+- 改了什么：
+  1. **Obsidian Studio / Porcelain Frost 全局视觉重做**（`ThemeService.cs`、`Styles.xaml`、`MainWindow.xaml(.cs)`）：深空黑曜蓝 `#0B0D14` + 层次卡片 `#131724` + 极细 `#23283D` 描边 + 珊瑚樱粉 `#FF5C8D` 主色；接入 `WindowChrome` 无边框融合标题栏（支持原生拖动、Win11 贴靠与最大化边距自适应），顶部粉紫蓝三色渐变徽标 + `STUDIO · 直播控制台`，卡片圆角升级 14px 与柔和微阴影。
+  2. **OBS 深度联动**（`ObsWebSocket.cs`、`GoLiveService.cs`、`LiveSession.cs`、`StreamView.xaml(.cs)`、`App.xaml.cs`、`SettingsView.xaml(.cs)`、`ConfigService.cs`）：新增 `GetSceneListAsync` / `SetCurrentSceneAsync` / `StartRecordAsync` / `StopRecordAsync`；推流页右栏与托盘右键菜单均支持一键切换 OBS 场景；设置页新增「开播自动同步开始/停止 OBS 录制」开关与「违规告警自动切换安全场景」配置项。
+  3. **主窗口弹幕增强**（`DanmakuView.xaml(.cs)`）：右键菜单新增「打开 B 站个人主页」；底部新增直接发公屏弹幕输入条（按 Enter 直接发送）。
+  4. **托盘悬停实时状态**（`App.xaml.cs`、`MainWindow.xaml.cs`）：托盘图标 Tooltip 实时同步 `LiveHelper · 直播中 · N人在线` / `已连接`。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；自动拉起最新版 `LiveHelper.exe --show`，实机 `PrintWindow` 截图目视验收通过（深空黑曜配色、无边框融合标题栏、卡片层次及 OBS 场景切换区均清晰整齐）。
+
 ### 2026-12-27 02:39 | Gemini | commit `10371f3` | 4 款插件功能升级：排队公屏通知与持久化、多行公告轮播与礼物答谢、互动快捷短语、统计高能打点时间轴
 - 改了什么：
   1. **`QueueUp`（水友排队）**：新增 `AnnounceInChat` 开关（仅开播时生效，入队带 6s 冷却公屏报排位、点「下一位」公屏叫号）与本地 `queue_state.json` 自动持久化，重启不丢队列。
