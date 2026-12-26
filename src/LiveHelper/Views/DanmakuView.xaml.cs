@@ -1556,6 +1556,13 @@ namespace LiveHelper.Views
             _autoEmbedded = false;
         }
 
+        private void DirectSendBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (DirectSendHint != null)
+                DirectSendHint.Visibility = string.IsNullOrEmpty(DirectSendBox?.Text)
+                    ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         private async void DirectSendBtn_Click(object sender, RoutedEventArgs e)
             => await SendDirectDanmakuAsync();
 

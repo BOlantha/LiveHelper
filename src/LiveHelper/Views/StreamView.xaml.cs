@@ -1760,16 +1760,11 @@ namespace LiveHelper.Views
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (!_isLive) UpdateObsDotOnButton();
+                if (connected) _ = RefreshObsScenesAsync();
                 Log.Info("UI", "OBS connected: " + connected);
             }));
         }
 
-        /// <summary>
-        /// 按控制台模式调整界面。
-        ///
-        /// 控制台模式下禁用开播/下播、人脸认证、重新获取推流码 ——
-        /// 这些都会影响正在进行的直播，这台机器只该看，不该动。
-        /// </summary>
         /// <summary>
         /// 控制台模式下开机播按钮的提示。
         ///

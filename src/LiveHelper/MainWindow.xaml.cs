@@ -191,6 +191,8 @@ namespace LiveHelper
             _liveStatusHandler = live => Dispatcher.BeginInvoke(new Action(() => UpdateLivePill(live)));
             Session.LiveStatusChanged += _liveStatusHandler;
 
+            Session.ViewersUpdated += _ => Dispatcher.BeginInvoke(new Action(UpdateWindowTitle));
+
             _obsStatusHandler = obsOk => Dispatcher.BeginInvoke(new Action(() => UpdateObsPill(obsOk)));
             if (Session.GoLive != null)
                 Session.GoLive.ObsConnectionChanged += _obsStatusHandler;

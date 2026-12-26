@@ -64,20 +64,9 @@
                 <!-- 顶部品牌区 -->
                 <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center"
                             Margin="6,2,6,20">
-                    <Border Width="36" Height="36" CornerRadius="11"
-                            VerticalAlignment="Center" Margin="0,0,11,0">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Color="#FF5C8D" Offset="0"/>
-                                <GradientStop Color="#7C5CFF" Offset="0.55"/>
-                                <GradientStop Color="#38BDF8" Offset="1"/>
-                            </LinearGradientBrush>
-                        </Border.Background>
-                        <Path Data="M10,7 L18,12 L10,17 Z" Fill="White"
-                              Width="14" Height="14" Stretch="Uniform"
-                              HorizontalAlignment="Center" VerticalAlignment="Center"
-                              Margin="1.5,0,0,0"/>
-                    </Border>
+                    <Image Source="Assets/app_logo.png" Width="38" Height="38"
+                           RenderOptions.BitmapScalingMode="HighQuality"
+                           VerticalAlignment="Center" Margin="0,0,11,0"/>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="LiveHelper" FontSize="16" FontWeight="Bold"
                                    Foreground="{DynamicResource TextBrush}"/>

@@ -11,13 +11,6 @@ namespace LiveHelper.Views
 {
     public partial class SettingsView : UserControl
     {
-        /// <summary>
-        /// 已打开的插件窗口（插件 id → 窗口）。
-        /// 同一个插件只允许一个窗口，重复点「打开」就激活已有的那个。
-        /// </summary>
-        private static readonly System.Collections.Generic.Dictionary<string, Window> OpenPluginWindows
-            = new System.Collections.Generic.Dictionary<string, Window>();
-
         public SettingsView()
         {
             InitializeComponent();
