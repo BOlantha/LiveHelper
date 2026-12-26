@@ -56,6 +56,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-26 13:49 | Gemini | commit `83d6475` | 自审修复 4 个边界 Bug：换肤雪花配色同步、定时公告开播守卫、插件窗统一图标与暗色标题栏
+- 改了什么：
+  1. **`MainWindow.xaml.cs`**：订阅 `ThemeService.ThemeChanged`，换肤时若飘雪开启则自动按新主题色重建雪花，修复深色切浅色后白雪花隐身问题。
+  2. **`AutoReplyPlugin.cs`**：`TrySendAnnounce` 增加 `w.CanWrite && _ctx.IsLive` 守卫，未登录或未开播时绝不乱发定时公告。
+  3. **`PluginsView.xaml.cs`**：普通插件主窗口与插件设置窗口统一继承主窗口新图标 `Icon`、动态绑定 `BgBrush`（实时跟换肤）、并接入 `ThemeService.ApplyTitleBarTheme` 同步暗色标题栏；同时给 `水友排队`（`☰`）和 `弹幕投票与抽奖`（`★`）补上专属徽标。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
+
 ### 2026-12-26 13:44 | Gemini | commit `f1ef1d2` | 修复开播预设名称因分区前导缩进空格变成空字符串
 - 根因：分区下拉项 `AreaDisplay` 带有 4 个前导缩进空格（`"    明日方舟：终末地   (手游)"`），原 `Split(' ')[0]` 切出空字符串 `""`，导致预设下拉框显示为空项。
 - 改了什么：`StreamView.xaml.cs` 新增 `DerivePresetName` 先 `Trim()` 再用 `RemoveEmptyEntries` 切分；`RefreshPresetBox` 自动修复已存空名预设并回写配置，无需手动删除重存。
