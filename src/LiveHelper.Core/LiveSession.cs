@@ -632,8 +632,10 @@ namespace LiveHelper.Core
                         foreach (var k in dead) _recentAlerts.Remove(k);
                     }
 
-                    Log.Warn("Alert", $"收到超管警告: {warn.Text}" +
-                        (string.IsNullOrEmpty(warn.Detail) ? "" : " / " + warn.Detail));
+                    string rawPreview = json.Length > 400 ? json.Substring(0, 400) + "…" : json;
+                    Log.Warn("Alert", $"收到违规/超管告警 [{warn.Cmd}]: {warn.Text}" +
+                        (string.IsNullOrEmpty(warn.Detail) ? "" : " / " + warn.Detail) +
+                        $" | raw={rawPreview}");
 
                     LiveWarning?.Invoke(warn);
                 }

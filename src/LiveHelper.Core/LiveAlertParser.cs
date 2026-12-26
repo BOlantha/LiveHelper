@@ -18,7 +18,7 @@ namespace LiveHelper.Core
     /// </summary>
     public static class LiveAlertParser
     {
-        /// <summary>超管警告</summary>
+        /// <summary>超管警告 / 违规弹窗 / 全屏遮罩</summary>
         public sealed class WarningInfo
         {
             /// <summary>警告内容，例如「请勿展示违规内容」</summary>
@@ -29,6 +29,9 @@ namespace LiveHelper.Core
 
             /// <summary>原始 cmd</summary>
             public string Cmd { get; set; } = "";
+
+            /// <summary>是否紧急（如全屏遮罩 FULL_SCREEN_MASK_OPEN，需双响紧急提示音但不自动停流）</summary>
+            public bool IsUrgent { get; set; }
         }
 
         /// <summary>直播间被封禁/切断</summary>
@@ -47,10 +50,12 @@ namespace LiveHelper.Core
         /// 从一条原始消息里提取警告或封禁信息。都不匹配返回 null。
         ///
         /// B站相关 cmd（实测 + 社区记录）：
-        ///   WARNING            超管警告
-        ///   ROOM_BLOCK_MSG     直播间被封锁
-        ///   CUT_OFF            直播被切断
-        ///   LIVE_CUT_OFF       （新版本，同上）
+        ///   WARNING                       超管警告
+        ///   ANCHOR_ECOLOGY_LIVING_DIALOG  新版主播生态/违规弹窗（2026-12-27 实测）
+        ///   FULL_SCREEN_MASK_OPEN         新版全屏遮罩/违规屏蔽（2026-12-27 实测）
+        ///   ROOM_BLOCK_MSG / ROOM_LOCK    直播间被封锁
+        ///   CUT_OFF / CUT_OFF_V2          直播被切断
+        ///   LIVE_CUT_OFF                  （新版本，同上）
         ///   注意这些消息的字段名随版本变化，这里做宽松解析。
         /// </summary>
         public static (WarningInfo Warn, BlockInfo Block) Detect(string json)
@@ -60,10 +65,13 @@ namespace LiveHelper.Core
             try
             {
                 // 先粗略判断，避免对每条弹幕都做完整 JSON 解析
-                bool maybeWarn = json.Contains("WARNING");
+                bool maybeWarn = json.Contains("WARNING") ||
+                                 json.Contains("LIVING_DIALOG") ||
+                                 json.Contains("VIOLATION") ||
+                                 json.Contains("MASK_OPEN");
                 bool maybeBlock = json.Contains("ROOM_BLOCK") ||
-                                  json.Contains("CUT_OFF") ||
-                                  json.Contains("CUT_OFF_MSG");
+                                  json.Contains("ROOM_LOCK") ||
+                                  json.Contains("CUT_OFF");
 
                 if (!maybeWarn && !maybeBlock) return (null, null);
 
@@ -73,30 +81,49 @@ namespace LiveHelper.Core
                 if (!root.TryGetProperty("cmd", out var cmdEl)) return (null, null);
                 string cmd = cmdEl.GetString() ?? "";
 
-                // ── 超管警告 ──
-                if (cmd.StartsWith("WARNING", StringComparison.OrdinalIgnoreCase))
+                // ── 新版全屏遮罩（直播间画面已被违规遮罩，紧急告警但不强行停推流） ──
+                if (cmd.Contains("MASK_OPEN", StringComparison.OrdinalIgnoreCase))
                 {
-                    var w = new WarningInfo { Cmd = cmd };
+                    var w = new WarningInfo { Cmd = cmd, IsUrgent = true };
+                    w.Text = ExtractDialogText(root);
+                    if (string.IsNullOrEmpty(w.Text))
+                        w.Text = "当前直播间涉及违规，画面已被全屏遮罩！请立即排查画面内容";
+                    return (w, null);
+                }
 
-                    // 常见字段：msg / warning / content
-                    w.Text = FirstString(root, "msg", "warning", "content", "message");
+                // ── 超管警告 / 新版主播生态违规弹窗 ──
+                if (cmd.StartsWith("WARNING", StringComparison.OrdinalIgnoreCase) ||
+                    cmd.Contains("LIVING_DIALOG", StringComparison.OrdinalIgnoreCase) ||
+                    cmd.Contains("VIOLATION", StringComparison.OrdinalIgnoreCase))
+                {
+                    var w = new WarningInfo
+                    {
+                        Cmd = cmd,
+                        IsUrgent = cmd.Contains("LIVING_DIALOG", StringComparison.OrdinalIgnoreCase)
+                    };
 
-                    // 有的版本把详情放在 data 里
+                    // 常见字段：msg / warning / content / dialog_title
+                    w.Text = FirstString(root, "msg", "warning", "content", "message", "title");
+
                     if (root.TryGetProperty("data", out var d) && d.ValueKind == JsonValueKind.Object)
                     {
-                        w.Detail = FirstString(d, "detail", "reason", "title", "msg");
-                        if (string.IsNullOrEmpty(w.Text))
-                            w.Text = w.Detail;
+                        string title = FirstString(d, "dialog_title", "title", "msg", "warning");
+                        string detail = ExtractDialogText(d);
+                        if (string.IsNullOrEmpty(w.Text)) w.Text = !string.IsNullOrEmpty(title) ? title : detail;
+                        w.Detail = (!string.IsNullOrEmpty(detail) && detail != w.Text)
+                            ? detail
+                            : FirstString(d, "detail", "reason", "tip", "content");
                     }
 
                     if (string.IsNullOrEmpty(w.Text))
-                        w.Text = "收到超管警告";
+                        w.Text = "收到直播间违规提醒，请立即检查画面或标题";
 
                     return (w, null);
                 }
 
                 // ── 封禁 / 切断 ──
                 if (cmd.Contains("ROOM_BLOCK", StringComparison.OrdinalIgnoreCase) ||
+                    cmd.Contains("ROOM_LOCK", StringComparison.OrdinalIgnoreCase) ||
                     cmd.Contains("CUT_OFF", StringComparison.OrdinalIgnoreCase))
                 {
                     var b = new BlockInfo { Cmd = cmd };
@@ -129,6 +156,39 @@ namespace LiveHelper.Core
                 Log.Ignore("Alert", "解析警告/封禁消息", ex);
                 return (null, null);
             }
+        }
+
+        /// <summary>提取新版生态弹窗/遮罩中的可读文本（兼容 dialog_message_list 等嵌套数组）</summary>
+        private static string ExtractDialogText(JsonElement el)
+        {
+            try
+            {
+                if (el.ValueKind == JsonValueKind.Object)
+                {
+                    string direct = FirstString(el, "msg", "content", "reason", "tip", "dialog_title", "title", "message");
+                    if (el.TryGetProperty("dialog_message_list", out var list) && list.ValueKind == JsonValueKind.Array)
+                    {
+                        var sb = new System.Text.StringBuilder();
+                        foreach (var item in list.EnumerateArray())
+                        {
+                            if (item.ValueKind != JsonValueKind.Object) continue;
+                            string label = FirstString(item, "label", "title");
+                            string content = FirstString(item, "content", "msg", "text");
+                            if (!string.IsNullOrEmpty(content))
+                            {
+                                if (sb.Length > 0) sb.Append("；");
+                                sb.Append(string.IsNullOrEmpty(label) ? content : $"{label}{content}");
+                            }
+                        }
+                        if (sb.Length > 0) return sb.ToString();
+                    }
+                    if (!string.IsNullOrEmpty(direct)) return direct;
+                    if (el.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object)
+                        return ExtractDialogText(data);
+                }
+            }
+            catch { }
+            return "";
         }
 
         /// <summary>按顺序取第一个非空字符串字段</summary>

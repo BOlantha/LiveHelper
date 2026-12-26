@@ -121,7 +121,17 @@ namespace LiveHelper
             {
                 try
                 {
-                    Services.Notifier.ShowWarning(warn.Text, warn.Detail);
+                    if (warn.IsUrgent)
+                    {
+                        string body = string.IsNullOrEmpty(warn.Detail) || warn.Detail == warn.Text
+                            ? warn.Text
+                            : $"{warn.Text}\n{warn.Detail}";
+                        Services.Notifier.Show("直播间涉及违规 / 画面告警", body, System.Windows.Forms.ToolTipIcon.Error);
+                    }
+                    else
+                    {
+                        Services.Notifier.ShowWarning(warn.Text, warn.Detail);
+                    }
                 }
                 catch (Exception ex) { Log.Ignore("UI", "显示超管警告通知", ex); }
             }));
