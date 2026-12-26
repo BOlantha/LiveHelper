@@ -91,16 +91,33 @@ namespace Stats
                 Margin = new Thickness(0, 0, 6, 0)
             };
 
-            var copyBtn = MakeIconButton("📋", "复制本场战报", (s, e) =>
+            var markBtn = MakeIconButton("📌", "记录高能切片时间点", (s, e) =>
             {
                 try
                 {
+                    string stamp = _plugin.AddHighlight();
+                    _titleText.Text = $"已打点 {stamp} ✓";
+                    var reset = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+                    reset.Tick += (_, _) => { reset.Stop(); _titleText.Text = "开播统计"; };
+                    reset.Start();
+                }
+                catch { }
+            });
+            btns.Children.Add(markBtn);
+
+            var copyBtn = MakeIconButton("📋", "复制本场战报（含高能时间轴）", (s, e) =>
+            {
+                try
+                {
+                    var stat = _plugin.Current ?? _plugin.Last;
+                    string timeline = _plugin.FormatHighlightTimeline(stat);
                     string summary =
                         $"【本场直播战报】\n" +
                         $"时长：{_lblDuration.Text}\n" +
                         $"弹幕：{_lblDanmaku.Text} · 进场：{_lblEnter.Text}\n" +
                         $"礼物：{_lblGift.Text} · 在线峰值：{_lblOnline.Text}\n" +
-                        $"最活跃：{_lblBusiest.Text}";
+                        $"最活跃：{_lblBusiest.Text}" +
+                        (string.IsNullOrEmpty(timeline) ? "" : "\n" + timeline);
                     Clipboard.SetText(summary);
                     _titleText.Text = "战报已复制 ✓";
                     var reset = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };

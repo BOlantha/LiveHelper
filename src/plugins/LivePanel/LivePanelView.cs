@@ -79,6 +79,7 @@ namespace LivePanel
             {
                 // 重新算配色（用户可能在设置里换了方案）
                 _pal = ChoosePalette();
+                RebuildQuickBar();
 
                 _ctx?.Log($"[ApplyConfig] 配色={(_plugin.Config.ColorScheme ?? "auto")} " +
                           $"背景=#{_pal.Bg.R:X2}{_pal.Bg.G:X2}{_pal.Bg.B:X2} " +
@@ -522,6 +523,11 @@ namespace LivePanel
                 Visibility = Visibility.Collapsed
             };
             bottom.Children.Add(_hintLabel);
+
+            // 快捷短语栏（开启发言且配置了短语时显示，点击一键发送）
+            _quickBar = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+            bottom.Children.Add(_quickBar);
+            RebuildQuickBar();
 
             var inputRow = new Grid();
             inputRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -1363,6 +1369,67 @@ namespace LivePanel
                 _hintTimer.Start();
             }
             catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
+        }
+
+        private WrapPanel _quickBar;
+
+        private void RebuildQuickBar()
+        {
+            if (_quickBar == null) return;
+            _quickBar.Children.Clear();
+
+            var cfg = _plugin?.Config;
+            if (cfg == null || !cfg.EnableSend || string.IsNullOrWhiteSpace(cfg.QuickPhrases))
+            {
+                _quickBar.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            var rawParts = cfg.QuickPhrases.Split(new[] { '|', '｜' }, StringSplitOptions.RemoveEmptyEntries);
+            var phrases = new System.Collections.Generic.List<string>(6);
+            foreach (var raw in rawParts)
+            {
+                var t = raw.Trim();
+                if (!string.IsNullOrEmpty(t))
+                {
+                    phrases.Add(t);
+                    if (phrases.Count >= 6) break;
+                }
+            }
+
+            if (phrases.Count == 0)
+            {
+                _quickBar.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            _quickBar.Visibility = Visibility.Visible;
+            var bgBrush = new SolidColorBrush(InputBoxBg());
+            var bdBrush = new SolidColorBrush(InputBoxBorder());
+            foreach (var p in phrases)
+            {
+                string phrase = p;
+                var btn = new Button
+                {
+                    Content = phrase,
+                    FontSize = 11,
+                    Padding = new Thickness(8, 2, 8, 2),
+                    Margin = new Thickness(0, 0, 5, 4),
+                    Background = bgBrush,
+                    Foreground = _pal.TextBrush,
+                    BorderBrush = bdBrush,
+                    BorderThickness = new Thickness(1),
+                    Cursor = Cursors.Hand,
+                    ToolTip = "点击一键发送：" + phrase
+                };
+                btn.Click += (_, _) =>
+                {
+                    if (_input == null) return;
+                    _input.Text = phrase;
+                    _ = SendAsync();
+                };
+                _quickBar.Children.Add(btn);
+            }
         }
 
         private async System.Threading.Tasks.Task SendAsync()

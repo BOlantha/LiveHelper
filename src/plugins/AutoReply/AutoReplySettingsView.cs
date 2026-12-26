@@ -18,6 +18,9 @@ namespace AutoReply
         private CheckBox _chkAnnounce;
         private TextBox _txtAnnounceMin;
         private TextBox _txtAnnounceText;
+        private CheckBox _chkThankGift;
+        private TextBox _txtThankMinYuan;
+        private TextBox _txtThankGiftTpl;
         private readonly List<RuleEditor> _editors = new();
         private StackPanel _ruleHost;
 
@@ -125,13 +128,56 @@ namespace AutoReply
             _txtAnnounceText = new TextBox
             {
                 Text = _plugin.Config.AnnounceText ?? "",
+                AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap,
+                Height = 68,
+                Padding = new Thickness(8, 6, 8, 6),
+                Margin = new Thickness(0, 0, 0, 14),
+                VerticalContentAlignment = VerticalAlignment.Top,
+                ToolTip = "每行一条公告，按顺序轮播发送"
+            };
+            root.Children.Add(_txtAnnounceText);
+
+            // 礼物 / 上舰自动答谢
+            root.Children.Add(Head("礼物 / 上舰自动答谢"));
+            _chkThankGift = new CheckBox
+            {
+                Content = "收到付费礼物或上舰时自动公屏答谢（仅开播时生效）",
+                IsChecked = _plugin.Config.ThankGiftEnabled,
+                Margin = new Thickness(0, 6, 0, 8),
+                Foreground = _pal.TextBrush
+            };
+            root.Children.Add(_chkThankGift);
+
+            var thankRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+            thankRow.Children.Add(new TextBlock
+            {
+                Text = "最低金额（元）：",
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = _pal.SubTextBrush,
+                FontSize = 12
+            });
+            _txtThankMinYuan = new TextBox
+            {
+                Text = Math.Max(0, _plugin.Config.ThankGiftMinPrice).ToString("0.##"),
+                Width = 64,
+                Height = 28,
+                MinHeight = 28,
+                VerticalContentAlignment = VerticalAlignment.Center
+            };
+            thankRow.Children.Add(_txtThankMinYuan);
+            root.Children.Add(thankRow);
+
+            _txtThankGiftTpl = new TextBox
+            {
+                Text = _plugin.Config.ThankGiftTemplate ?? "感谢 $USER 送的 $GIFT！",
                 Height = 32,
                 MinHeight = 32,
                 Margin = new Thickness(0, 0, 0, 16),
                 VerticalContentAlignment = VerticalAlignment.Center,
-                ToolTip = "定时发送到直播间的公告内容"
+                ToolTip = "支持占位符：$USER、$GIFT、$NUM"
             };
-            root.Children.Add(_txtAnnounceText);
+            root.Children.Add(_txtThankGiftTpl);
 
             // 保存
             var saveBtn = new Button
@@ -208,6 +254,12 @@ namespace AutoReply
             if (int.TryParse(_txtAnnounceMin.Text?.Trim(), out int mins) && mins >= 3)
                 c.AnnounceIntervalMinutes = mins;
             c.AnnounceText = _txtAnnounceText.Text?.Trim() ?? "";
+            c.ThankGiftEnabled = _chkThankGift.IsChecked == true;
+            if (double.TryParse(_txtThankMinYuan.Text?.Trim(), out double yuan) && yuan >= 0)
+                c.ThankGiftMinPrice = yuan;
+            c.ThankGiftTemplate = string.IsNullOrWhiteSpace(_txtThankGiftTpl.Text)
+                ? "感谢 $USER 送的 $GIFT！"
+                : _txtThankGiftTpl.Text.Trim();
 
                 // 把编辑器里的值写回配置
                 foreach (var ed in _editors)

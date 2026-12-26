@@ -36,6 +36,8 @@ namespace AutoReply
         /// <summary>定时公告定时器（每分钟检查一次）</summary>
         private System.Threading.Timer _announceTimer;
         private DateTime _lastAnnounce = DateTime.MinValue;
+        private int _announceIndex;
+        private DateTime _lastThankAt = DateTime.MinValue;
 
         public AutoReplyConfig Config => _config;
 
@@ -65,6 +67,8 @@ namespace AutoReply
             }
 
             _ctx.DanmakuReceived += OnDanmaku;
+            _ctx.GiftReceived += OnGift;
+            _ctx.GuardReceived += OnGuard;
             _announceTimer = new System.Threading.Timer(_ => TrySendAnnounce(), null,
                 TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
 
@@ -77,6 +81,8 @@ namespace AutoReply
             try { _announceTimer?.Dispose(); } catch { }
             _announceTimer = null;
             try { _ctx.DanmakuReceived -= OnDanmaku; } catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
+            try { _ctx.GiftReceived -= OnGift; } catch { }
+            try { _ctx.GuardReceived -= OnGuard; } catch { }
         }
 
         private async void TrySendAnnounce()
@@ -84,8 +90,13 @@ namespace AutoReply
             try
             {
                 if (_config == null || !_config.Enabled || !_config.AnnounceEnabled) return;
-                string text = _config.AnnounceText?.Trim();
-                if (string.IsNullOrEmpty(text)) return;
+                var lines = (_config.AnnounceText ?? "")
+                    .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(s => s.Trim())
+                    .Where(s => !string.IsNullOrEmpty(s))
+                    .ToArray();
+                if (lines.Length == 0) return;
+
                 var w = _ctx?.Writer;
                 if (w == null || !w.CanWrite || !_ctx.IsLive) return;
 
@@ -94,11 +105,64 @@ namespace AutoReply
                 if (_lastAnnounce != DateTime.MinValue && (now - _lastAnnounce).TotalMinutes < gapMin)
                     return;
 
+                string text = lines[_announceIndex % lines.Length];
+                _announceIndex = (_announceIndex + 1) % lines.Length;
                 _lastAnnounce = now;
                 await w.SendDanmakuAsync(text);
-                _ctx.Log($"[定时公告] 已发送: {text}");
+                _ctx.Log($"[定时公告] 已发送({lines.Length}条轮播): {text}");
             }
             catch (Exception ex) { _ctx?.LogIgnore("定时公告异常", ex); }
+        }
+
+        private void OnGift(object sender, GiftMessage g)
+        {
+            if (g == null || _config == null || !_config.Enabled || !_config.ThankGiftEnabled) return;
+            if (!g.IsPaid) return;
+            double yuan = (g.Price / 1000.0) * Math.Max(1, g.Count);
+            if (yuan < Math.Max(0, _config.ThankGiftMinPrice)) return;
+
+            string tpl = string.IsNullOrWhiteSpace(_config.ThankGiftTemplate)
+                ? "感谢 $USER 送的 $GIFT！"
+                : _config.ThankGiftTemplate;
+            string msg = tpl
+                .Replace("$USER", g.UserName ?? "老板")
+                .Replace("$GIFT", g.GiftName ?? "礼物")
+                .Replace("$NUM", Math.Max(1, g.Count).ToString());
+            TrySendThank(msg);
+        }
+
+        private void OnGuard(object sender, GuardMessage g)
+        {
+            if (g == null || _config == null || !_config.Enabled || !_config.ThankGiftEnabled) return;
+            string tpl = string.IsNullOrWhiteSpace(_config.ThankGuardTemplate)
+                ? "感谢 $USER 上舰 $GUARD！"
+                : _config.ThankGuardTemplate;
+            string msg = tpl
+                .Replace("$USER", g.UserName ?? "老板")
+                .Replace("$GUARD", g.GuardName ?? "舰长");
+            TrySendThank(msg, bypassCooldown: true);
+        }
+
+        private void TrySendThank(string msg, bool bypassCooldown = false)
+        {
+            if (string.IsNullOrWhiteSpace(msg)) return;
+            var w = _ctx?.Writer;
+            if (w == null || !w.CanWrite || !_ctx.IsLive) return;
+
+            var now = DateTime.UtcNow;
+            int cd = Math.Max(5, _config.ThankGiftCooldownSeconds);
+            if (!bypassCooldown && (now - _lastThankAt).TotalSeconds < cd) return;
+            _lastThankAt = now;
+
+            _ = System.Threading.Tasks.Task.Run(async () =>
+            {
+                try
+                {
+                    await w.SendDanmakuAsync(msg);
+                    _ctx?.Log($"[自动答谢] 已发送: {msg}");
+                }
+                catch (Exception ex) { _ctx?.LogIgnore("自动答谢发送失败", ex); }
+            });
         }
 
         /// <summary>命中记录（面板读它）</summary>

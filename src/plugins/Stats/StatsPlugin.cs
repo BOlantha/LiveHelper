@@ -253,6 +253,51 @@ namespace Stats
             }
         }
 
+        /// <summary>记录一个高能切片时间点（返回相对开播时长 HH:mm:ss）</summary>
+        public string AddHighlight(string note = "高能打点")
+        {
+            string stamp;
+            lock (_lock)
+            {
+                EnsureSession();
+                var elapsed = DateTime.Now - _session.StartedAt;
+                if (elapsed < TimeSpan.Zero) elapsed = TimeSpan.Zero;
+                stamp = $"{(int)elapsed.TotalHours:D2}:{elapsed.Minutes:D2}:{elapsed.Seconds:D2}";
+                _session.Highlights.Add($"{stamp} ({note})");
+            }
+            _ctx?.Log($"[高能打点] {stamp}");
+            Raise();
+            return stamp;
+        }
+
+        /// <summary>生成高能切片时间轴文本（手动打点 + 弹幕最活跃 Top 3）</summary>
+        public string FormatHighlightTimeline(SessionStat stat)
+        {
+            if (stat == null) return "";
+            var sb = new StringBuilder();
+            if (stat.Highlights != null && stat.Highlights.Count > 0)
+            {
+                sb.AppendLine("手动打点：" + string.Join("、", stat.Highlights));
+            }
+            if (stat.Minutes != null && stat.Minutes.Count > 0)
+            {
+                var peaks = stat.Minutes
+                    .Where(m => m.Danmaku > 0)
+                    .OrderByDescending(m => m.Danmaku)
+                    .Take(3)
+                    .Select(m =>
+                    {
+                        var rel = m.Time - stat.StartedAt;
+                        if (rel < TimeSpan.Zero) rel = TimeSpan.Zero;
+                        return $"{(int)rel.TotalHours:D2}:{rel.Minutes:D2}({m.Danmaku}条/分)";
+                    })
+                    .ToArray();
+                if (peaks.Length > 0)
+                    sb.AppendLine("弹幕高能峰：" + string.Join("、", peaks));
+            }
+            return sb.ToString().TrimEnd();
+        }
+
         // ── 场次与分钟滚动 ────────────────────
 
         private void StartSession()

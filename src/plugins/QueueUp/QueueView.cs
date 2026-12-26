@@ -81,17 +81,30 @@ namespace QueueUp
             root.Children.Add(listCard);
 
             // 底部选项
+            var footer = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
             _guardFirstBox = new CheckBox
             {
-                Content = "舰长优先插队（弹幕发送「排队」或「上车」即可加入，「取消排队」退出）",
+                Content = "舰长优先插队（弹幕发送「排队」或「上车」加入，「取消排队」退出）",
                 IsChecked = _plugin.Config.GuardPriority,
-                Margin = new Thickness(0, 10, 0, 0),
                 FontSize = 12
             };
             _guardFirstBox.Checked += (_, _) => { _plugin.Config.GuardPriority = true; _plugin.SaveConfig(); };
             _guardFirstBox.Unchecked += (_, _) => { _plugin.Config.GuardPriority = false; _plugin.SaveConfig(); };
-            Grid.SetRow(_guardFirstBox, 3);
-            root.Children.Add(_guardFirstBox);
+            footer.Children.Add(_guardFirstBox);
+
+            var announceBox = new CheckBox
+            {
+                Content = "公屏自动通知入队位置与叫号（仅开播时生效，队列自动本地保存）",
+                IsChecked = _plugin.Config.AnnounceInChat,
+                Margin = new Thickness(0, 6, 0, 0),
+                FontSize = 12
+            };
+            announceBox.Checked += (_, _) => { _plugin.Config.AnnounceInChat = true; _plugin.SaveConfig(); };
+            announceBox.Unchecked += (_, _) => { _plugin.Config.AnnounceInChat = false; _plugin.SaveConfig(); };
+            footer.Children.Add(announceBox);
+
+            Grid.SetRow(footer, 3);
+            root.Children.Add(footer);
 
             Content = root;
 

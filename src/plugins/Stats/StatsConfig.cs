@@ -45,6 +45,9 @@ namespace Stats
         /// <summary>送礼最多的人：昵称 → 价值</summary>
         public Dictionary<string, double> TopGifters { get; set; } = new();
 
+        /// <summary>手动打点的高能切片时间轴（相对开播时长）</summary>
+        public List<string> Highlights { get; set; } = new();
+
         public TimeSpan Duration => EndedAt > StartedAt
             ? EndedAt - StartedAt
             : TimeSpan.Zero;

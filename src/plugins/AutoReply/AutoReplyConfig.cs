@@ -58,7 +58,22 @@ namespace AutoReply
         /// <summary>定时公告间隔（分钟，最小 3 分钟防刷屏）</summary>
         public int AnnounceIntervalMinutes { get; set; } = 20;
 
-        /// <summary>定时公告内容</summary>
+        /// <summary>定时公告内容（支持多行，每行一条按顺序轮播）</summary>
         public string AnnounceText { get; set; } = "喜欢主播可以点个关注哦～";
+
+        /// <summary>是否开启礼物 / 上舰自动公屏答谢（默认关）</summary>
+        public bool ThankGiftEnabled { get; set; } = false;
+
+        /// <summary>礼物答谢最低金额（元，默认 1 元，滤掉免费小礼物）</summary>
+        public double ThankGiftMinPrice { get; set; } = 1.0;
+
+        /// <summary>自动答谢冷却（秒，防连续刷屏）</summary>
+        public int ThankGiftCooldownSeconds { get; set; } = 15;
+
+        /// <summary>礼物答谢模板（支持 $USER、$GIFT、$NUM）</summary>
+        public string ThankGiftTemplate { get; set; } = "感谢 $USER 送的 $GIFT！";
+
+        /// <summary>上舰答谢模板（支持 $USER、$GUARD）</summary>
+        public string ThankGuardTemplate { get; set; } = "感谢 $USER 上舰 $GUARD！";
     }
 }

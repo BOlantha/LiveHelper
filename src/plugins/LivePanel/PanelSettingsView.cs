@@ -12,6 +12,7 @@ namespace LivePanel
         private readonly LivePanelPlugin _plugin;
 
         private CheckBox _chkEnableSend;
+        private TextBox _txtQuickPhrases;
         private CheckBox _chkGift, _chkGuard, _chkSC, _chkEnter, _chkAutoScroll;
         private TextBox _txtMaxLines;
 
@@ -89,9 +90,28 @@ namespace LivePanel
                 Text = "即使关闭，弹幕流依然正常显示，只是不能发言。",
                 FontSize = 11,
                 Foreground = Brush("SubTextBrush"),
-                Margin = new Thickness(0, 2, 0, 16),
+                Margin = new Thickness(0, 2, 0, 10),
                 TextWrapping = TextWrapping.Wrap
             });
+
+            root.Children.Add(new TextBlock
+            {
+                Text = "快捷短语（用 | 分隔，留空隐藏，最多 6 个）：",
+                FontSize = 12,
+                Foreground = Brush("SubTextBrush"),
+                Margin = new Thickness(0, 0, 0, 4)
+            });
+
+            _txtQuickPhrases = new TextBox
+            {
+                Height = 30,
+                MinHeight = 30,
+                FontSize = 12.5,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 16),
+                ToolTip = "例如：稍等马上回来|感谢老板|上车发排队"
+            };
+            root.Children.Add(_txtQuickPhrases);
         }
 
         /// <summary>显示哪些消息类型 + 保留条数</summary>
@@ -287,6 +307,7 @@ namespace LivePanel
         {
             var c = _plugin.Config;
             _chkEnableSend.IsChecked = c.EnableSend;
+            _txtQuickPhrases.Text = c.QuickPhrases ?? "";
             _chkGift.IsChecked = c.ShowGift;
             _chkGuard.IsChecked = c.ShowGuard;
             _chkSC.IsChecked = c.ShowSuperChat;
@@ -344,6 +365,7 @@ namespace LivePanel
             // 说明文字已经在复选框下面写清楚了（发得太频繁可能被禁言），
             // 再弹一次模态框只是打断操作。
             c.EnableSend = _chkEnableSend.IsChecked == true;
+            c.QuickPhrases = _txtQuickPhrases.Text?.Trim() ?? "";
             c.ShowGift = _chkGift.IsChecked == true;
             c.ShowGuard = _chkGuard.IsChecked == true;
             c.ShowSuperChat = _chkSC.IsChecked == true;

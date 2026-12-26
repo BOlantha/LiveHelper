@@ -150,5 +150,8 @@ namespace LivePanel
 
         /// <summary>自动滚动</summary>
         public bool AutoScroll { get; set; } = true;
+
+        /// <summary>快捷短语（用 | 分隔，留空不显示快捷栏）</summary>
+        public string QuickPhrases { get; set; } = "稍等马上回来|感谢老板|上车发排队";
     }
 }
