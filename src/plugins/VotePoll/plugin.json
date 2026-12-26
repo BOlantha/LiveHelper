@@ -1,7 +1,7 @@
 {
   "id": "vote-poll",
   "name": "弹幕投票与抽奖",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "",
   "description": "一键发起弹幕投票（1/2/3/4 自动计票）与口令抽奖（去重随机抽取）",
   "entry": "VotePoll.VotePollPlugin",

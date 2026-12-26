@@ -35,7 +35,7 @@ namespace QueueUp
     public sealed class QueuePlugin : IPlugin
     {
         public string Name => "水友排队";
-        public string Version => "0.1.0";
+        public string Version => "0.2.0";
 
         private IPluginContext _ctx;
         private QueueConfig _config;

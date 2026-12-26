@@ -34,10 +34,9 @@
 ## 最新状态
 
 - 仓库：`C:\Users\Administrator\Desktop\sdk\LiveHelper`　分支 `main`
-- 当前 HEAD：`84b91ad`（2026-12-25 +0800；下一次更新后以 `git log --oneline -3` 为准），工作区干净
-- 主程序版本：`0.2.1`（已发布 release，GitHub tag `v0.2.1`；Gitee 未推）
-- 当前插件版本：Viewers `0.2.2`；LivePanel `0.2.1`；DanmakuTts `0.2.1`；AutoReply `0.1.1`；Stats `0.1.1`
-- **未发布**：`6418626`（动画升级）、`84b91ad`（清编译警告）在 `0.2.1` 之后、还没 bump 版本号/打包
+- 当前 HEAD：已发布 `v0.3.0`（2026-12-27 +0800，以 `git log --oneline -3` 为准），工作区干净
+- 主程序版本：`0.3.0`（已打包 `dist/LiveHelper-0.3.0-setup.exe` 与 `dist/LiveHelper-0.3.0-portable.zip`）
+- 当前插件版本：Viewers `0.3.0`；LivePanel `0.3.0`；DanmakuTts `0.3.0`；AutoReply `0.2.0`；Stats `0.2.0`；QueueUp `0.2.0`；VotePoll `0.2.0`
 - 部署目录：`C:\Users\Administrator\Desktop\LiveHelper\LiveHelper.exe`；日志 `%LOCALAPPDATA%\LiveHelper\logs\YYYY-MM-DD.log`
 - 最近一次确认（2026-12-24 00:33）：LiveHelper 正在运行（PID 21856，本机部署含 c735167）
 - 构建必须用本地 SDK：`C:\Users\Administrator\Desktop\sdk\_setup\dotnet100\dotnet.exe`（8.0.100）；用 `C:\Users\Administrator\Desktop\sdk\build.bat`，**构建前必须停掉 LiveHelper**。系统自带 dotnet 10 不可用。
@@ -55,6 +54,10 @@
 ---
 
 ## 变更记录（最新在最上面）
+
+### 2026-12-27 03:05 | Gemini | release `v0.3.0` | 正式发布 LiveHelper v0.3.0（同步全仓版本号、打包安装包与便携版、推送标签与 Release）
+- 改了什么：同步升级主程序至 `0.3.0`、7 款内置插件（`Viewers/LivePanel/DanmakuTts` → `0.3.0`，`AutoReply/Stats/QueueUp/VotePoll` → `0.2.0`）的 `.csproj`/`plugin.json`/`*Plugin.cs` 共 22 处版本号；运行 `tools/publish.bat` 生成 `LiveHelper-0.3.0-setup.exe`（61.0MB）与 `LiveHelper-0.3.0-portable.zip`（1.49MB）。
+- 验证：Release 编译 **0 错误 / 0 警告**，7 款插件全部正确打包，本机部署拉起最新版 `LiveHelper.exe` 正常运行。
 
 ### 2026-12-27 03:03 | Gemini | commit `c7634f8` | 全新 3D 磨砂极光玻璃应用图标（5 档多分辨率）+ 修复 3 处小 Bug 并清理 2 处废代码
 - 改了什么：

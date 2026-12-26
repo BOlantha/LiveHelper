@@ -17,7 +17,7 @@ namespace AutoReply
     public sealed class AutoReplyPlugin : IPlugin
     {
         public string Name => "关键词提醒";
-        public string Version => "0.1.1";
+        public string Version => "0.2.0";
 
         private IPluginContext _ctx;
         private AutoReplyConfig _config;

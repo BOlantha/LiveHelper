@@ -1,7 +1,7 @@
 {
   "id": "queue-up",
   "name": "水友排队",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "",
   "description": "弹幕发「排队」自动上车队，支持舰长优先插队与一键下一位",
   "entry": "QueueUp.QueuePlugin",

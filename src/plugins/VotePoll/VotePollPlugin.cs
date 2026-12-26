@@ -15,7 +15,7 @@ namespace VotePoll
     public sealed class VotePollPlugin : IPlugin
     {
         public string Name => "弹幕投票与抽奖";
-        public string Version => "0.1.0";
+        public string Version => "0.2.0";
 
         private IPluginContext _ctx;
         private readonly object _lock = new();
