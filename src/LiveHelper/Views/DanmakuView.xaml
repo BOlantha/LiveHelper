@@ -339,11 +339,25 @@
             </Border>
         </Grid>
 
-        <!-- 底部工具栏（收口进统一底栏容器，左右分组） -->
+        <!-- 底部工具栏（上方直发弹幕输入框 + 下方常用操作） -->
         <Border Grid.Row="4" Background="{DynamicResource PanelBgBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
                 Margin="0,12,0,0" Padding="20,10">
-            <Grid>
+            <StackPanel>
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="DirectSendBox" Grid.Column="0" Height="34" MinHeight="34"
+                             VerticalContentAlignment="Center" Padding="12,0"
+                             MaxLength="40" KeyDown="DirectSendBox_KeyDown"
+                             ToolTip="直接发送公屏弹幕，按 Enter 发送"/>
+                    <Button Grid.Column="1" Content="发送弹幕" Style="{StaticResource PrimaryButton}"
+                            Height="34" Padding="16,0" FontSize="12.5" Margin="8,0,0,0"
+                            Click="DirectSendBtn_Click"/>
+                </Grid>
+                <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="清空" Style="{StaticResource GhostButton}"
                             Height="30" Padding="12,0" FontSize="12" Click="Clear_Click"/>
@@ -380,6 +394,7 @@
                     <Button Content="全选" Style="{StaticResource GhostButton}" Click="SelectAll_Click"/>
                 </StackPanel>
             </Grid>
+            </StackPanel>
         </Border>
     </Grid>
 </UserControl>

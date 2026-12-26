@@ -251,6 +251,27 @@
 
                             <TextBlock Text="整串都需要复制，鼠标悬停输入框可查看完整内容"
                                        Style="{StaticResource HintText}" Margin="0,10,0,0"/>
+
+                            <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,18,0,16"/>
+
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock Text="OBS 场景快捷切换" Style="{StaticResource GroupTitle}" Margin="0" VerticalAlignment="Center"/>
+                                <Button Content="↻ 刷新" Style="{StaticResource GhostButton}"
+                                        HorizontalAlignment="Right" Height="24" Padding="8,0" FontSize="11"
+                                        Click="RefreshObsScene_Click"/>
+                            </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="ObsSceneBox" Grid.Column="0" Height="34" MinHeight="34"
+                                          VerticalContentAlignment="Center"
+                                          ToolTip="选择要切换的 OBS 场景"/>
+                                <Button Grid.Column="1" Content="切换" Style="{StaticResource GhostButton}"
+                                        Height="34" Padding="14,0" Margin="8,0,0,0"
+                                        Click="SwitchObsScene_Click"/>
+                            </Grid>
                         </StackPanel>
 
                         <TextBlock Grid.Row="1"

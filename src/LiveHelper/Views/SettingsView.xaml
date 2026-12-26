@@ -104,6 +104,36 @@
                     </StackPanel>
                 </Border>
 
+                <!-- OBS 联动 -->
+                <Border Style="{StaticResource Card}" Margin="{StaticResource GapL}">
+                    <StackPanel>
+                        <TextBlock Text="OBS 联动与应急护航" Style="{StaticResource SectionTitle}"/>
+
+                        <Grid Margin="0,4,0,14">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="开播自动同步开始 / 停止 OBS 录制" FontSize="13.5"/>
+                                <TextBlock Text="开播推流时自动开始本地录屏，下播时自动停止录制" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <CheckBox x:Name="AutoRecordBox" Style="{StaticResource ToggleSwitch}"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,14"/>
+
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="违规告警自动切换安全场景" FontSize="13.5"/>
+                                <TextBlock Text="收到违规弹窗或全屏遮罩时自动切到指定 OBS 场景（如「暂离」），留空不切换" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <TextBox x:Name="SafeSceneBox" Width="180"
+                                     Height="{StaticResource ControlHeight}"
+                                     HorizontalAlignment="Right" VerticalAlignment="Center"
+                                     VerticalContentAlignment="Center"
+                                     ToolTip="填入 OBS 场景准确名称，留空表示不自动切换"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
                 <!-- 日志 -->
                 <Border Style="{StaticResource Card}" Margin="{StaticResource GapL}">
                     <StackPanel>

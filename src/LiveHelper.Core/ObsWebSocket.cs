@@ -411,6 +411,73 @@ namespace LiveHelper.Core
             }
         }
 
+        /// <summary>获取 OBS 场景列表与当前场景名</summary>
+        public async Task<(string Current, System.Collections.Generic.List<string> Scenes)> GetSceneListAsync()
+        {
+            var list = new System.Collections.Generic.List<string>();
+            string current = "";
+            try
+            {
+                var d = await RequestAsync("GetSceneList");
+                if (d.TryGetProperty("currentProgramSceneName", out var c) && c.ValueKind == JsonValueKind.String)
+                    current = c.GetString() ?? "";
+                if (d.TryGetProperty("scenes", out var arr) && arr.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in arr.EnumerateArray())
+                    {
+                        if (item.TryGetProperty("sceneName", out var sn) && sn.ValueKind == JsonValueKind.String)
+                        {
+                            var name = sn.GetString();
+                            if (!string.IsNullOrEmpty(name)) list.Add(name);
+                        }
+                    }
+                    // OBS 返回顺序通常是自下而上，翻转一下更符合 OBS 界面从上到下的习惯
+                    list.Reverse();
+                }
+            }
+            catch (Exception ex) { Log.Ignore("Obs", "获取 OBS 场景列表失败", ex); }
+            return (current, list);
+        }
+
+        /// <summary>切换 OBS 当前场景</summary>
+        public async Task<bool> SetCurrentSceneAsync(string sceneName)
+        {
+            if (string.IsNullOrWhiteSpace(sceneName)) return false;
+            try
+            {
+                await RequestAsync("SetCurrentProgramScene", new { sceneName });
+                Log.Info("Obs", $"已切换 OBS 场景: {sceneName}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Obs", $"切换 OBS 场景失败({sceneName}): {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>开始 OBS 本地录制</summary>
+        public async Task StartRecordAsync()
+        {
+            try
+            {
+                await RequestAsync("StartRecord");
+                Log.Info("Obs", "已通知 OBS 开始录制");
+            }
+            catch (Exception ex) { Log.Warn("Obs", "开始录制失败: " + ex.Message); }
+        }
+
+        /// <summary>停止 OBS 本地录制</summary>
+        public async Task StopRecordAsync()
+        {
+            try
+            {
+                await RequestAsync("StopRecord");
+                Log.Info("Obs", "已通知 OBS 停止录制");
+            }
+            catch (Exception ex) { Log.Warn("Obs", "停止录制失败: " + ex.Message); }
+        }
+
         private async Task SendJsonAsync(object obj, CancellationToken ct)
         {
             string json = JsonSerializer.Serialize(obj);

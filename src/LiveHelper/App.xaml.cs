@@ -306,6 +306,45 @@ namespace LiveHelper
                     Current?.Dispatcher?.BeginInvoke(new Action(Views.PluginsView.ToggleAllPluginWindows));
                 menu.Items.Add(togglePanelsItem);
 
+                var obsSceneMenu = new WinForms.ToolStripMenuItem("OBS 切换场景");
+                obsSceneMenu.DropDownItems.Add(new WinForms.ToolStripMenuItem("未连接 OBS") { Enabled = false });
+                menu.Items.Add(obsSceneMenu);
+
+                menu.Opening += (s, e) =>
+                {
+                    var goLive = LiveHelper.MainWindow.Instance?.Session?.GoLive;
+                    if (goLive == null || !goLive.ObsConnected)
+                    {
+                        obsSceneMenu.DropDownItems.Clear();
+                        obsSceneMenu.DropDownItems.Add(new WinForms.ToolStripMenuItem("未连接 OBS") { Enabled = false });
+                        return;
+                    }
+                    _ = System.Threading.Tasks.Task.Run(async () =>
+                    {
+                        var (cur, scenes) = await goLive.GetObsScenesAsync();
+                        Current?.Dispatcher?.BeginInvoke(new Action(() =>
+                        {
+                            try
+                            {
+                                obsSceneMenu.DropDownItems.Clear();
+                                if (scenes.Count == 0)
+                                {
+                                    obsSceneMenu.DropDownItems.Add(new WinForms.ToolStripMenuItem("无可用场景") { Enabled = false });
+                                    return;
+                                }
+                                foreach (var sc in scenes)
+                                {
+                                    string target = sc;
+                                    var item = new WinForms.ToolStripMenuItem(target) { Checked = target == cur };
+                                    item.Click += (_, _) => _ = goLive.SwitchObsSceneAsync(target);
+                                    obsSceneMenu.DropDownItems.Add(item);
+                                }
+                            }
+                            catch { }
+                        }));
+                    });
+                };
+
                 var themeItem = new WinForms.ToolStripMenuItem("切换深色 / 浅色主题");
                 themeItem.Click += (s, e) => Current?.Dispatcher?.BeginInvoke(new Action(() =>
                 {
@@ -359,6 +398,18 @@ namespace LiveHelper
             {
                 Log.Error("App", "创建托盘失败", ex);
             }
+        }
+
+        /// <summary>更新右下角托盘图标的悬停状态文本（WinForms NotifyIcon.Text 限制 ≤ 63 字符）</summary>
+        public static void UpdateTrayTooltip(string text)
+        {
+            try
+            {
+                if (_tray == null || string.IsNullOrWhiteSpace(text)) return;
+                if (text.Length > 63) text = text.Substring(0, 62) + "…";
+                _tray.Text = text;
+            }
+            catch { }
         }
 
         /// <summary>用程序自带的图标；没有就用系统默认的</summary>

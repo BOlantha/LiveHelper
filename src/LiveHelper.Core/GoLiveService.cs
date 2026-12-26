@@ -44,6 +44,9 @@ namespace LiveHelper.Core
         /// <summary>OBS 连接状态变化（true=已连接）</summary>
         public event Action<bool> ObsConnectionChanged;
 
+        /// <summary>开播/停播时是否同步开始/停止 OBS 本地录制（由外部注入实时读配置）</summary>
+        public Func<bool> ShouldAutoRecord { get; set; }
+
         /// <summary>
         /// OBS 连接设置。
         ///
@@ -341,6 +344,8 @@ namespace LiveHelper.Core
 
                 await _obs.StartStreamAsync();
                 result.ObsStarted = true;
+                if (ShouldAutoRecord?.Invoke() == true)
+                    await _obs.StartRecordAsync();
                 result.Message = "已开播并开始推流";
                 Log.Info("GoLive", "一键开播完成：已让 OBS 开始推流");
             }
@@ -367,6 +372,8 @@ namespace LiveHelper.Core
                     try
                     {
                         await _obs.StopStreamAsync();
+                        if (ShouldAutoRecord?.Invoke() == true)
+                            await _obs.StopRecordAsync();
                         await Task.Delay(300);
                         var (still, _) = await _obs.GetStreamStatusAsync();
                         obsStopped = !still;
@@ -385,6 +392,21 @@ namespace LiveHelper.Core
                 return (ok, obsStopped, msg);
             }
             finally { _streamGate.Release(); }
+        }
+
+        /// <summary>获取 OBS 场景列表与当前场景</summary>
+        public async Task<(string Current, System.Collections.Generic.List<string> Scenes)> GetObsScenesAsync()
+        {
+            if (_obs == null || !_obs.IsConnected)
+                return ("", new System.Collections.Generic.List<string>());
+            return await _obs.GetSceneListAsync();
+        }
+
+        /// <summary>切换 OBS 场景</summary>
+        public async Task<bool> SwitchObsSceneAsync(string sceneName)
+        {
+            if (_obs == null || !_obs.IsConnected) return false;
+            return await _obs.SetCurrentSceneAsync(sceneName);
         }
 
         /// <summary>

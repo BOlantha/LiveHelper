@@ -154,7 +154,10 @@ namespace LiveHelper.Core
             _writer = new LiveWriter(_api);
             _stream = new StreamService(_api);
             _viewers = new ViewerService(_api);
-            GoLive = new GoLiveService(_stream);
+            GoLive = new GoLiveService(_stream)
+            {
+                ShouldAutoRecord = () => Config?.AutoRecordWithStream == true
+            };
             Watchdog = new StreamWatchdog(GoLive);
         }
 

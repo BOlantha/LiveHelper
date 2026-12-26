@@ -1019,6 +1019,24 @@ namespace LiveHelper.Views
                     muteTts.Click += (s2, e2) => AddUserToTtsBlacklist(line.UserName);
                     menu.Items.Add(muteTts);
 
+                    if (line.UserId > 0)
+                    {
+                        var openSpace = new MenuItem { Header = $"打开 {line.UserName} 的 B 站主页" };
+                        openSpace.Click += (s2, e2) =>
+                        {
+                            try
+                            {
+                                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                                {
+                                    FileName = $"https://space.bilibili.com/{line.UserId}",
+                                    UseShellExecute = true
+                                });
+                            }
+                            catch { }
+                        };
+                        menu.Items.Add(openSpace);
+                    }
+
                     menu.Items.Add(new Separator());
                 }
 
@@ -1536,6 +1554,50 @@ namespace LiveHelper.Views
         {
             CloseEmbed_Click(null, null);
             _autoEmbedded = false;
+        }
+
+        private async void DirectSendBtn_Click(object sender, RoutedEventArgs e)
+            => await SendDirectDanmakuAsync();
+
+        private async void DirectSendBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                e.Handled = true;
+                await SendDirectDanmakuAsync();
+            }
+        }
+
+        private async System.Threading.Tasks.Task SendDirectDanmakuAsync()
+        {
+            if (DirectSendBox == null) return;
+            string text = DirectSendBox.Text?.Trim();
+            if (string.IsNullOrEmpty(text)) return;
+
+            var writer = MainWindow.Instance?.Session?.Writer;
+            if (writer == null || !writer.CanWrite)
+            {
+                ShowBriefHint("当前未登录或未连接房间，无法发送");
+                return;
+            }
+
+            try
+            {
+                DirectSendBox.IsEnabled = false;
+                await writer.SendDanmakuAsync(text);
+                DirectSendBox.Text = "";
+                ShowBriefHint("弹幕已发送 ✓");
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Danmaku", "主窗口发弹幕失败: " + ex.Message);
+                ShowBriefHint("发送失败：" + ex.Message);
+            }
+            finally
+            {
+                DirectSendBox.IsEnabled = true;
+                DirectSendBox.Focus();
+            }
         }
     }
 

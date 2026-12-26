@@ -129,6 +129,13 @@ namespace LiveHelper
                         Services.Notifier.Show("直播间涉及违规 / 画面告警", body, System.Windows.Forms.ToolTipIcon.Error);
                         Services.Notifier.SpeakUrgent("警告，直播间收到违规提示或画面被遮罩，请立即查看");
                         ShowViolationBanner("直播间涉及违规 / 画面告警", body.Replace('\n', ' '));
+
+                        string safeScene = Session?.Config?.ViolationSafeScene?.Trim();
+                        if (!string.IsNullOrEmpty(safeScene) && Session?.GoLive?.ObsConnected == true)
+                        {
+                            _ = Session.GoLive.SwitchObsSceneAsync(safeScene);
+                            Log.Warn("UI", $"违规告警已自动切换 OBS 安全场景: {safeScene}");
+                        }
                     }
                     else
                     {
@@ -801,12 +808,27 @@ namespace LiveHelper
         {
             try
             {
+                int online = Session?.LastOnlineCount ?? 0;
                 if (_lastLiveState == true)
+                {
                     Title = "LiveHelper · 直播中";
+                    App.UpdateTrayTooltip(online > 0
+                        ? $"LiveHelper · 直播中 · {online}人在线"
+                        : "LiveHelper · 直播中");
+                }
                 else if (_lastRoomState == true)
+                {
                     Title = "LiveHelper · 已连接";
+                    App.UpdateTrayTooltip(online > 0
+                        ? $"LiveHelper · 已连接 · {online}人在线"
+                        : "LiveHelper · 已连接");
+                }
                 else
+                {
                     Title = "LiveHelper";
+                    App.UpdateTrayTooltip("LiveHelper（双击打开）");
+                }
+                if (ChromeTitleText != null) ChromeTitleText.Text = Title;
             }
             catch { }
         }
@@ -884,8 +906,23 @@ namespace LiveHelper
             catch (Exception ex) { Log.Ignore("MainWindow.xaml", "忽略的异常", ex); }
         }
 
+        private void TitleBarMin_Click(object sender, RoutedEventArgs e)
+            => WindowState = WindowState.Minimized;
+
+        private void TitleBarMax_Click(object sender, RoutedEventArgs e)
+            => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+        private void TitleBarClose_Click(object sender, RoutedEventArgs e)
+            => Close();
+
         private void UpdateBackgroundTimersForVisibility()
         {
+            // WindowChrome 最大化时补 7px 边缘防止系统裁切窗口四边
+            if (RootShell != null)
+                RootShell.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
+            if (TitleBarMaxBtn != null)
+                TitleBarMaxBtn.Content = WindowState == WindowState.Maximized ? "❐" : "□";
+
             bool active = IsVisible && WindowState != WindowState.Minimized;
             if (!active)
             {

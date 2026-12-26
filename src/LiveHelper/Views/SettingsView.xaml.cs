@@ -74,6 +74,8 @@ namespace LiveHelper.Views
             MinimizeToTrayBox.IsChecked = c.MinimizeToTray;
             StartInTrayBox.IsChecked = c.StartInTray;
             PauseOnFullscreenBox.IsChecked = c.PauseViewersOnFullscreen;
+            AutoRecordBox.IsChecked = c.AutoRecordWithStream;
+            SafeSceneBox.Text = c.ViolationSafeScene ?? "";
             MaxLinesBox.Text = c.MaxDanmakuLines.ToString();
             LogKeepBox.Text = c.LogKeepDays.ToString();
 
@@ -145,6 +147,8 @@ namespace LiveHelper.Views
             c.MinimizeToTray = MinimizeToTrayBox.IsChecked == true;
             c.StartInTray = StartInTrayBox.IsChecked == true;
             c.PauseViewersOnFullscreen = PauseOnFullscreenBox.IsChecked == true;
+            c.AutoRecordWithStream = AutoRecordBox.IsChecked == true;
+            c.ViolationSafeScene = SafeSceneBox.Text?.Trim() ?? "";
 
             if (int.TryParse(MaxLinesBox.Text, out int max) && max > 100)
                 c.MaxDanmakuLines = max;

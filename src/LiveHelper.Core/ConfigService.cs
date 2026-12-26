@@ -88,6 +88,12 @@ namespace LiveHelper.Core
         /// <summary>全屏时暂停在线观众刷新</summary>
         public bool PauseViewersOnFullscreen { get; set; } = true;
 
+        /// <summary>开播时自动同步开始/停止 OBS 本地录制</summary>
+        public bool AutoRecordWithStream { get; set; } = false;
+
+        /// <summary>收到违规/全屏遮罩告警时自动切换的 OBS 安全场景名（留空不自动切换）</summary>
+        public string ViolationSafeScene { get; set; } = "";
+
         /// <summary>开播信息快捷预设（分区 + 标题 + 封面路径）</summary>
         public List<StreamPreset> StreamPresets { get; set; } = new();
 

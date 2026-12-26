@@ -123,6 +123,7 @@ namespace LiveHelper.Views
             SubscribeWatchdog();
             SubscribeObsStatus();
             StartStatusPolling();
+            _ = RefreshObsScenesAsync();
 
             // 控制台模式：开播按钮直接禁用，避免误点
             ApplyConsoleModeUi(mw);
@@ -1682,6 +1683,47 @@ namespace LiveHelper.Views
             try { _statusTimer?.Stop(); } catch { }
         }
 
+
+        private async System.Threading.Tasks.Task RefreshObsScenesAsync()
+        {
+            if (ObsSceneBox == null) return;
+            var goLive = MainWindow.Instance?.Session?.GoLive;
+            if (goLive == null || !goLive.ObsConnected)
+            {
+                ObsSceneBox.ItemsSource = null;
+                return;
+            }
+            try
+            {
+                var (cur, scenes) = await goLive.GetObsScenesAsync();
+                ObsSceneBox.ItemsSource = scenes;
+                if (!string.IsNullOrEmpty(cur) && scenes.Contains(cur))
+                    ObsSceneBox.SelectedItem = cur;
+                else if (scenes.Count > 0)
+                    ObsSceneBox.SelectedIndex = 0;
+            }
+            catch { }
+        }
+
+        private async void RefreshObsScene_Click(object sender, RoutedEventArgs e)
+        {
+            await RefreshObsScenesAsync();
+            SetStatus("已刷新 OBS 场景列表");
+        }
+
+        private async void SwitchObsScene_Click(object sender, RoutedEventArgs e)
+        {
+            var scene = ObsSceneBox?.SelectedItem as string;
+            if (string.IsNullOrWhiteSpace(scene)) return;
+            var goLive = MainWindow.Instance?.Session?.GoLive;
+            if (goLive == null || !goLive.ObsConnected)
+            {
+                SetStatus("OBS 未连接，无法切换场景", isError: true);
+                return;
+            }
+            bool ok = await goLive.SwitchObsSceneAsync(scene);
+            SetStatus(ok ? $"已切换 OBS 场景：{scene}" : "切换 OBS 场景失败", isError: !ok);
+        }
 
         private void SetStatus(string text, bool isError = false)
         {
