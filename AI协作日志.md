@@ -56,6 +56,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-27 03:03 | Gemini | commit `c7634f8` | 全新 3D 磨砂极光玻璃应用图标（5 档多分辨率）+ 修复 3 处小 Bug 并清理 2 处废代码
+- 改了什么：
+  1. **全新应用图标与品牌 Logo**（`Assets/app.ico`、`Assets/app_logo.png`、`LiveHelper.csproj`、`MainWindow.xaml`）：使用 AI 设计深空磨砂玻璃圆角底座 + 樱粉/电光紫/天青蓝 3D 霓虹播放与直播信号徽标，精准裁切纯透明圆角蒙版导出 16/32/48/64/256px 5 档真彩 `.ico` 与 256px `app_logo.png`，exe、任务栏、托盘、标题栏、侧边栏左上角五处完全统一。
+  2. **修复 3 处小 Bug**：`StreamView.OnObsConnectionChanged(true)` 自动调用 `RefreshObsScenesAsync()` 解决启动时 OBS 场景下拉框空白；`MainWindow` 订阅 `Session.ViewersUpdated` 实时更新托盘悬停在线人数；`DanmakuView` 底部 `DirectSendBox` 补上占位提示字 `DirectSendHint`。
+  3. **清理 2 处废代码**：删除 `SettingsView.xaml.cs` 残留死字段 `OpenPluginWindows`，清理 `StreamView.xaml.cs` 重复矛盾的旧 `<summary>` 注释。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；已自动拉起最新版 `LiveHelper.exe --show`。
+
 ### 2026-12-27 03:00 | Gemini | commit `1c71ac2` | 排版深度爆改：左下角 Bento 信号仪表舱 + 分组导航 + 开播页 Bento 导播网格
 - 改了什么：
   1. **左下角 Bento 信号仪表舱**（`MainWindow.xaml`）：彻底替换原三根竖排长条，改为顶部居中宽幅「直播中/未开播」主信号条 + 中间「已连接 / OBS 已连」等宽双列状态微卡 + 底部「❄ 飘雪 / ◐ 换肤」等宽快捷双钮；导航栏新增 `WORKSPACE` 与 `EXTENSIONS & SYSTEM` 极简分组标签。
