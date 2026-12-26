@@ -202,9 +202,11 @@
             <views:PluginsView x:Name="ViewPlugins" Visibility="Collapsed"/>
             <views:SettingsView x:Name="ViewSettings" Visibility="Collapsed"/>
         </Grid>
-        <!-- 圣诞飘雪彩蛋覆盖层（不拦截鼠标，仅开启且窗口可见时运行） -->
-        <Canvas x:Name="SnowCanvas" Grid.ColumnSpan="2"
+        <!-- 圣诞飘雪彩蛋覆盖层（铺满整个客户区，不拦截鼠标，仅开启且窗口可见时运行） -->
+        <Canvas x:Name="SnowCanvas" Grid.Column="0" Grid.ColumnSpan="2"
+                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                 IsHitTestVisible="False" ClipToBounds="True"
+                SizeChanged="SnowCanvas_SizeChanged"
                 Visibility="Collapsed"/>
     </Grid>
 </Window>

@@ -342,6 +342,30 @@ namespace LiveHelper
         private readonly System.Collections.Generic.List<SnowFlake> _flakes = new();
         private readonly Random _snowRng = new();
         private bool _snowEnabled;
+        private double _lastSnowW;
+        private double _lastSnowH;
+
+        private void SnowCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            double newW = e.NewSize.Width;
+            double newH = e.NewSize.Height;
+            if (newW <= 10 || newH <= 10) return;
+
+            if (_flakes.Count > 0 && _lastSnowW > 10 && _lastSnowH > 10)
+            {
+                double sx = newW / _lastSnowW;
+                double sy = newH / _lastSnowH;
+                foreach (var f in _flakes)
+                {
+                    f.X *= sx;
+                    f.Y *= sy;
+                    Canvas.SetLeft(f.Visual, f.X);
+                    Canvas.SetTop(f.Visual, f.Y);
+                }
+            }
+            _lastSnowW = newW;
+            _lastSnowH = newH;
+        }
 
         private void SnowBtn_Click(object sender, RoutedEventArgs e)
         {
@@ -368,8 +392,10 @@ namespace LiveHelper
 
             if (_flakes.Count == 0)
             {
-                double w = ActualWidth > 100 ? ActualWidth : 1080;
-                double h = ActualHeight > 100 ? ActualHeight : 740;
+                double w = SnowCanvas.ActualWidth > 10 ? SnowCanvas.ActualWidth : (ActualWidth > 100 ? ActualWidth : 1080);
+                double h = SnowCanvas.ActualHeight > 10 ? SnowCanvas.ActualHeight : (ActualHeight > 100 ? ActualHeight : 660);
+                _lastSnowW = w;
+                _lastSnowH = h;
                 bool dark = Services.ThemeService.IsDark;
 
                 var brushMain = new System.Windows.Media.SolidColorBrush(
@@ -473,8 +499,9 @@ namespace LiveHelper
         private void TickSnow()
         {
             if (!_snowEnabled || !IsVisible || WindowState == WindowState.Minimized) return;
-            double w = ActualWidth > 100 ? ActualWidth : 1080;
-            double h = ActualHeight > 100 ? ActualHeight : 740;
+            double w = SnowCanvas.ActualWidth > 10 ? SnowCanvas.ActualWidth : _lastSnowW;
+            double h = SnowCanvas.ActualHeight > 10 ? SnowCanvas.ActualHeight : _lastSnowH;
+            if (w <= 10 || h <= 10) return;
             foreach (var f in _flakes)
             {
                 f.Y += f.Vy;
