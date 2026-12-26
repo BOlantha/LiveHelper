@@ -56,6 +56,15 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-27 02:32 | Gemini | commit `27dfe49` | 全仓审计 5 项优化：托盘停表、表情包直连与缓存、违规语音+红条告警、不重复抽奖与打包补全
+- 改了什么：
+  1. **托盘隐藏 / 最小化自动停表**（`MainWindow.xaml.cs`）：监听 `IsVisibleChanged` 与 `StateChanged`，主窗口隐藏到托盘或最小化时暂停 `StreamView`（10s 房间轮询）与 `DanmakuView`（1s 统计刷新）定时器，重新显示时按当前页自动恢复。
+  2. **表情包直连与内存缓存**（`DanmakuLine.cs`、`LivePanelWindow.cs`）：两处 `SharedEmoticonHttp` 补上 `UseProxy = false`；`DanmakuLine` 新增上限 300 条静态 `EmoticonCache`，避免主窗口弹幕区重复下载和解码同一表情。
+  3. **违规告警升级为语音直报 + 主窗口红条**（`Notifier.cs`、`MainWindow.xaml(.cs)`）：`Notifier.SpeakUrgent` 通过本地 `System.Speech` 错开 450ms 插队播报紧急中文提示（带 8 秒去重防抖），全屏游戏/专注助手拦截气泡也能听清；主窗口右侧顶部新增可关闭红色 `ViolationBanner` 实时展示违规/遮罩/封禁文案。
+  4. **抽奖优化**（`VotePollPlugin.cs`）：`DrawWinner()` 抽中后移出当前待抽池避免连抽重复中奖；默认抽奖口令改为 `"抽奖"`。
+  5. **打包补全**（`tools/publish.bat`）：内置插件列表补齐 `QueueUp` 与 `VotePoll`。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；自动拉起最新版 `LiveHelper.exe`，实测 1.5s 内完成分区/房间/推流码/弹幕 WS 认证与插件加载，无报错。
+
 ### 2026-12-27 02:23 | Gemini | commit `ad5a2b6` | 补全 B 站新版违规弹窗与全屏遮罩实时告警（气泡 + 双响紧急提示音）
 - 根因（实测日志 `2026-12-27 02:19:01.222`）：B 站下发了 `ANCHOR_ECOLOGY_LIVING_DIALOG=1` 与 `FULL_SCREEN_MASK_OPEN=1`，原 `LiveAlertParser` 只认老版 `WARNING` / `ROOM_BLOCK` / `CUT_OFF`，导致违规遮罩时完全静音无提醒。
 - 改了什么：
