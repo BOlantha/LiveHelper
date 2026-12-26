@@ -22,6 +22,25 @@ namespace LiveHelper.Views
         /// </summary>
         private static readonly Dictionary<string, Window> OpenPluginWindows = new();
 
+        /// <summary>供托盘右键菜单一键显示/隐藏所有已打开的插件悬浮窗</summary>
+        public static void ToggleAllPluginWindows()
+        {
+            bool anyVisible = false;
+            foreach (var win in OpenPluginWindows.Values)
+            {
+                try { if (win.IsVisible) { anyVisible = true; break; } } catch { }
+            }
+            foreach (var win in OpenPluginWindows.Values)
+            {
+                try
+                {
+                    if (anyVisible) win.Hide();
+                    else win.Show();
+                }
+                catch { }
+            }
+        }
+
         public PluginsView()
         {
             InitializeComponent();

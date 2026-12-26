@@ -297,10 +297,44 @@ namespace LiveHelper
                 var menu = new WinForms.ContextMenuStrip();
 
                 var openItem = new WinForms.ToolStripMenuItem("打开主窗口");
+                openItem.Font = new System.Drawing.Font(openItem.Font, System.Drawing.FontStyle.Bold);
                 openItem.Click += (s, e) => ShowMainWindow();
                 menu.Items.Add(openItem);
 
+                var togglePanelsItem = new WinForms.ToolStripMenuItem("显示 / 隐藏全部悬浮窗");
+                togglePanelsItem.Click += (s, e) =>
+                    Current?.Dispatcher?.BeginInvoke(new Action(Views.PluginsView.ToggleAllPluginWindows));
+                menu.Items.Add(togglePanelsItem);
+
+                var themeItem = new WinForms.ToolStripMenuItem("切换深色 / 浅色主题");
+                themeItem.Click += (s, e) => Current?.Dispatcher?.BeginInvoke(new Action(() =>
+                {
+                    var mw = LiveHelper.MainWindow.Instance;
+                    var next = Services.ThemeService.IsDark
+                        ? Services.ThemeService.ThemeMode.Light
+                        : Services.ThemeService.ThemeMode.Dark;
+                    Services.ThemeService.Apply(next);
+                    if (mw?.Session?.Config != null)
+                    {
+                        mw.Session.Config.Theme = next == Services.ThemeService.ThemeMode.Dark ? "dark" : "light";
+                        mw.ConfigService?.Save();
+                    }
+                }));
+                menu.Items.Add(themeItem);
+
                 menu.Items.Add(new WinForms.ToolStripSeparator());
+
+                var logItem = new WinForms.ToolStripMenuItem("打开日志目录");
+                logItem.Click += (s, e) =>
+                {
+                    try
+                    {
+                        if (System.IO.Directory.Exists(AppPaths.LogsDir))
+                            System.Diagnostics.Process.Start("explorer.exe", AppPaths.LogsDir);
+                    }
+                    catch { }
+                };
+                menu.Items.Add(logItem);
 
                 // 自检：确认通知和声音都正常（B 站真发警告前先验一下）
                 var testItem = new WinForms.ToolStripMenuItem("测试通知（弹一条警告）");

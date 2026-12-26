@@ -699,6 +699,7 @@ namespace LiveHelper
                 if (_lastRoomState.HasValue && _lastRoomState.Value != connected)
                     Services.UiMotion.Pop(PillRoom, 0.88, 220);
                 _lastRoomState = connected;
+                UpdateWindowTitle();
             }
             catch (Exception ex) { Log.Ignore("UI", "更新房间状态胶囊", ex); }
         }
@@ -735,8 +736,23 @@ namespace LiveHelper
                 if (_lastLiveState.HasValue && _lastLiveState.Value != live)
                     Services.UiMotion.Pop(PillLive, 0.88, 220);
                 _lastLiveState = live;
+                UpdateWindowTitle();
             }
             catch (Exception ex) { Log.Ignore("UI", "更新直播状态胶囊", ex); }
+        }
+
+        private void UpdateWindowTitle()
+        {
+            try
+            {
+                if (_lastLiveState == true)
+                    Title = "LiveHelper · 直播中";
+                else if (_lastRoomState == true)
+                    Title = "LiveHelper · 已连接";
+                else
+                    Title = "LiveHelper";
+            }
+            catch { }
         }
 
         public void OnLoginSuccess()

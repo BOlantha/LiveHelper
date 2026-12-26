@@ -4,6 +4,7 @@
         xmlns:views="clr-namespace:LiveHelper.Views"
         Title="LiveHelper" Height="660" Width="1080"
         MinHeight="560" MinWidth="860"
+        Icon="Assets/app.ico"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BgBrush}"
         FontFamily="Microsoft YaHei UI">
