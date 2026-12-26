@@ -56,6 +56,15 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-27 02:56 | Gemini | commit `eec9fa6` | Neon-Glass Studio 3.0 结构级 UI 大爆改（全功能零破坏）
+- 改了什么：
+  1. **极光微光背景 + 悬浮岛式导航 Dock**（`MainWindow.xaml`、`Styles.xaml`）：底层加入纯矢量左上樱粉/右下电光蓝径向微光；左侧导航升级为独立圆角浮岛 Dock（`CornerRadius=16`）；卡片升级 16px 大圆角与多层柔和阴影；主按钮升级樱粉→紫红流光渐变；新增 `FilterPillCheckBox` 胶囊筛选样式。
+  2. **开播推流页重构为 Hero 控制台**（`StreamView.xaml`）：顶部 3px 粉紫蓝流光丝带 Hero 横幅卡，集中整合 16:9 封面预览、实时状态、嵌入式房间直连条、主「开播/关闭直播」流光大按钮与人脸认证；下方双栏工作卡（左：直播间信息 + 预设管理；右：OBS 场景快捷切换置顶 + 推流凭证）。
+  3. **实时弹幕导播台**（`DanmakuView.xaml`）：顶部与底部均升级为悬浮圆角浮岛条，5 项筛选全部换装 `FilterPillCheckBox` 现代胶囊开关。
+  4. **插件中心双列扩展商店网格**（`PluginsView.xaml`）：单列长条升级为 `UniformGrid Columns=2` 双列大圆角卡片网格（大图标徽标 + 版本/状态胶囊 + 右上开关 + 底部并排操作条）。
+  5. **偏好设置宽屏双栏仪表布局**（`SettingsView.xaml`、`LoginView.xaml`）：取消窄列限制，重构为左右双栏均衡卡片布局 + 底部浮岛常驻保存栏；全部页面背景透明透出极光氛围层。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show`，实机 `1680×1020` 全窗截图目视验收通过（浮岛导航、极光微光、Hero 横幅、双栏卡片对齐整齐无截断）。
+
 ### 2026-12-27 02:48 | Gemini | commit `483482b` | 全应用 Obsidian Studio 无边框 UI 视觉重做 + OBS 场景切换/同步录制/违规安全场景 + 弹幕直发与托盘实时状态
 - 改了什么：
   1. **Obsidian Studio / Porcelain Frost 全局视觉重做**（`ThemeService.cs`、`Styles.xaml`、`MainWindow.xaml(.cs)`）：深空黑曜蓝 `#0B0D14` + 层次卡片 `#131724` + 极细 `#23283D` 描边 + 珊瑚樱粉 `#FF5C8D` 主色；接入 `WindowChrome` 无边框融合标题栏（支持原生拖动、Win11 贴靠与最大化边距自适应），顶部粉紫蓝三色渐变徽标 + `STUDIO · 直播控制台`，卡片圆角升级 14px 与柔和微阴影。
