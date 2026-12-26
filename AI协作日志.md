@@ -56,6 +56,11 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-26 13:44 | Gemini | commit `f1ef1d2` | 修复开播预设名称因分区前导缩进空格变成空字符串
+- 根因：分区下拉项 `AreaDisplay` 带有 4 个前导缩进空格（`"    明日方舟：终末地   (手游)"`），原 `Split(' ')[0]` 切出空字符串 `""`，导致预设下拉框显示为空项。
+- 改了什么：`StreamView.xaml.cs` 新增 `DerivePresetName` 先 `Trim()` 再用 `RemoveEmptyEntries` 切分；`RefreshPresetBox` 自动修复已存空名预设并回写配置，无需手动删除重存。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**，已自动拉起最新版 `LiveHelper.exe`。
+
 ### 2026-12-26 13:42 | Gemini | commit `9632f15` | 正式粉蓝渐变应用图标 + 托盘右键菜单完善 + 窗口标题栏实时状态
 - 改了什么：
   - **应用图标**（`src/LiveHelper/Assets/app.ico`、`LiveHelper.csproj`、`MainWindow.xaml`）：生成 16/32/48/256px 多分辨率粉蓝渐变圆角播放图标，接入 `<ApplicationIcon>` 与窗口 `Icon`，exe 文件、任务栏、窗口标题栏、系统托盘四处图标全部统一。
