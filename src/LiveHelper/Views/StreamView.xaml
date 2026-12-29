@@ -58,29 +58,39 @@
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                        FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
                             <Image x:Name="CoverPreview" Stretch="UniformToFill"/>
+
+                            <!-- 底部柔和黑底渐变蒙版：与下方卡片自然过渡，无任何按钮框遮挡 -->
+                            <Border VerticalAlignment="Bottom" Height="74" IsHitTestVisible="False">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#00141517" Offset="0"/>
+                                        <GradientStop Color="#E6141517" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+
+                            <!-- 左下角直接显示当前实时直播标题（无外框、不挡画面主体） -->
+                            <TextBlock Text="{Binding Text, ElementName=TitleBox, TargetNullValue='未设置直播标题'}"
+                                       FontSize="16.5" FontWeight="SemiBold"
+                                       Foreground="White"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Bottom"
+                                       Margin="18,0,18,12"
+                                       IsHitTestVisible="False"/>
                         </Grid>
                     </Button>
 
-                    <!-- 中部：实时直播标题 + 预设管理 + 分区 + 标题编辑 -->
+                    <!-- 中部：预设管理 + 分区 + 标题编辑 -->
                     <StackPanel Grid.Row="1" Margin="20,16,20,0">
-                        <Grid Margin="0,0,0,14">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0"
-                                       Text="{Binding Text, ElementName=TitleBox, TargetNullValue='未设置直播标题'}"
-                                       FontSize="16" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextBrush}"
-                                       TextTrimming="CharacterEllipsis"
-                                       VerticalAlignment="Center" Margin="0,0,12,0"/>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <ComboBox x:Name="PresetBox" Width="122" Height="28" MinHeight="28"
+                        <Grid Margin="0,0,0,12">
+                            <TextBlock Text="快捷预设方案" Style="{StaticResource GroupTitle}" Margin="0" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <ComboBox x:Name="PresetBox" Width="134" Height="28" MinHeight="28"
                                           FontSize="12" VerticalContentAlignment="Center"
                                           ToolTip="快速切换已保存的游戏预设（分区+标题+封面）"
                                           SelectionChanged="PresetBox_SelectionChanged"/>
                                 <Button Content="存预设" Style="{StaticResource GhostButton}"
-                                        Height="28" Padding="9,0" FontSize="11.5" Margin="6,0,0,0"
+                                        Height="28" Padding="10,0" FontSize="11.5" Margin="6,0,0,0"
                                         ToolTip="将当前分区、标题和封面保存为预设方案"
                                         Click="SavePreset_Click"/>
                                 <Button Content="删" Style="{StaticResource GhostButton}"
