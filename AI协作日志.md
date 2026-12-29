@@ -55,6 +55,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-30 00:35 | Gemini | commit `5b19478` | Win11 原生 Mica Alt 云母材质 + Linear 极简无框控件质感升级
+- 改了什么：
+  1. **Win11 原生 Mica Alt 云母与系统标题栏**（`ThemeService.cs`、`MainWindow.xaml`、`MainWindow.xaml.cs`）：在 Win11 22H2+ 启用 `DWMWA_SYSTEMBACKDROP_TYPE`（Mica Alt，失败回退 Mica）与 `DWMWA_WINDOW_CORNER_PREFERENCE` 原生圆角阴影，窗口启用 `GlassFrameThickness="-1"` 与 `UseAeroCaptionButtons="True"`（原生支持 Win11 Snap Layouts 贴靠布局，零重影）；旧系统优雅回退实色。
+  2. **Linear 极简无框控件体系**（`ThemeService.cs`、`Styles.xaml`、`MainWindow.xaml.cs`、`StreamView.xaml(.cs)`）：全面去除硬黑洞凹槽输入框、厚重灰框卡片与荧光硬边框状态胶囊，改为极轻半透明叠层与 `1px` 隐形发丝线；主按钮升级高对比纯净实心风格（深色雪白黑字 / 浅色炭黑白字，直播中保持清晰红底白字），左侧选中导航改纯白文字 + 极轻玻璃底 + 3px 玫瑰红滑动指示条；同步更新 `docs/preview.png`。
+- 涉及文件：`ThemeService.cs`、`Styles.xaml`、`MainWindow.xaml`、`MainWindow.xaml.cs`、`StreamView.xaml`、`StreamView.xaml.cs`、`docs/preview.png`。
+- 验证：`build.bat` Release 构建 + 部署成功（**0 错误 / 0 警告**），拉起最新版 `LiveHelper.exe --show` 实机抓图（`1680×1020`）逐项验收通过（已修复初版主按钮白字与原生标题栏按钮重影）。
+
 ### 2026-12-29 10:23 | Gemini | commit `matte-polish` | 精细质感微调：哑光面板漫反射、极淡边缘光泽、窗口 1px 外轮廓与 ClearType 锐利渲染
 - 改了什么：`ThemeService.cs` 新增 2% 哑光漫反射卡片底面 `CardSurfaceBrush`；`Styles.xaml` 给 `PrimaryButton` 补极淡 14% 边缘光泽并统一应用 `CardSurfaceBrush`；`MainWindow.xaml` 开启全局 `ClearType` 锐利字迹渲染与 1px 无边框外轮廓描边；同步更新 `docs/preview.png`。
 - 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show` 并截取实机图。
