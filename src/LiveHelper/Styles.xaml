@@ -93,9 +93,16 @@
         <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
     </Style>
 
-    <!-- 主按钮：纯净单色 Fluent Accent（去渐变） -->
+    <!-- 主按钮：同色系自然受光面 + 顶部 1px 微高光内边（Apple / macOS 实体按键质感） -->
     <Style x:Key="PrimaryButton" TargetType="Button">
-        <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#EA5F88" Offset="0"/>
+                    <GradientStop Color="#D6456F" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
         <Setter Property="Foreground" Value="White"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="18,8"/>
@@ -108,9 +115,13 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="bd" Background="{TemplateBinding Background}"
-                            CornerRadius="6" Padding="{TemplateBinding Padding}"
+                            BorderBrush="#42FFFFFF" BorderThickness="0,1,0,0"
+                            CornerRadius="7" Padding="{TemplateBinding Padding}"
                             RenderTransformOrigin="0.5,0.5"
                             SnapsToDevicePixels="True">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#000000" BlurRadius="8" ShadowDepth="2" Opacity="0.24" Direction="270"/>
+                        </Border.Effect>
                         <Border.RenderTransform>
                             <ScaleTransform x:Name="btnScale" ScaleX="1" ScaleY="1"/>
                         </Border.RenderTransform>
@@ -157,11 +168,11 @@
         </Setter>
     </Style>
 
-    <!-- 次要按钮 -->
+    <!-- 次要按钮（实体微光受光面 + 顶部高光描边） -->
     <Style x:Key="GhostButton" TargetType="Button">
-        <Setter Property="Background" Value="{DynamicResource ControlBgBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource ButtonSurfaceBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardRimBrush}"/>
         <Setter Property="Padding" Value="14,7"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
@@ -531,9 +542,9 @@
         </Setter>
     </Style>
 
-    <!-- 下拉框（完整模板，保证弹出层跟随主题） -->
+    <!-- 下拉框（与输入框统一内凹沉降底色） -->
     <Style TargetType="ComboBox">
-        <Setter Property="Background" Value="{DynamicResource PanelBgBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource ControlBgBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
         <Setter Property="Padding" Value="10,0"/>
@@ -625,14 +636,19 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
     </Style>
 
-    <!-- 卡片（极简 Win11 Fluent 8px 圆角 + 1px 清晰边框，无重阴影） -->
+    <!-- 卡片（顶部 1px 受光高光描边 + 柔和贴地环境影，真实金属/磨砂面板质感） -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource PanelBgBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardRimBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="CornerRadius" Value="9"/>
         <Setter Property="Padding" Value="20"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="Effect">
+            <Setter.Value>
+                <DropShadowEffect Color="#000000" BlurRadius="14" ShadowDepth="2" Opacity="0.22" Direction="270"/>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- 极简筛选标签开关（用于实时弹幕过滤栏） -->

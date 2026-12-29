@@ -45,27 +45,27 @@ namespace LiveHelper.Services
 
         private static readonly Color[] DarkPalette =
         {
-            /* 0 Bg           */ Color.FromRgb(0x14, 0x15, 0x17),
-            /* 1 PanelBg      */ Color.FromRgb(0x1B, 0x1C, 0x20),
-            /* 2 Border       */ Color.FromRgb(0x29, 0x2B, 0x31),
-            /* 3 Text         */ Color.FromRgb(0xEC, 0xEE, 0xF2),
-            /* 4 SubText      */ Color.FromRgb(0x8A, 0x8F, 0x98),
+            /* 0 Bg           */ Color.FromRgb(0x11, 0x12, 0x15),
+            /* 1 PanelBg      */ Color.FromRgb(0x1B, 0x1D, 0x22),
+            /* 2 Border       */ Color.FromRgb(0x2B, 0x2E, 0x36),
+            /* 3 Text         */ Color.FromRgb(0xF4, 0xF5, 0xF8),
+            /* 4 SubText      */ Color.FromRgb(0x84, 0x8A, 0x96),
             /* 5 Accent       */ Color.FromRgb(0xE0, 0x52, 0x7B),
             /* 6 AccentHov    */ Color.FromRgb(0xED, 0x63, 0x8B),
             /* 7 Success      */ Color.FromRgb(0x32, 0xB6, 0x7A),
             /* 8 Danger       */ Color.FromRgb(0xE0, 0x52, 0x5D),
             /* 9 Warn         */ Color.FromRgb(0xE0, 0xA4, 0x32),
-            /* 10 HoverBg     */ Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF),
-            /* 11 PillBg      */ Color.FromRgb(0x22, 0x24, 0x29),
-            /* 12 CardAltBg   */ Color.FromRgb(0x1E, 0x20, 0x25),
+            /* 10 HoverBg     */ Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF),
+            /* 11 PillBg      */ Color.FromRgb(0x22, 0x25, 0x2C),
+            /* 12 CardAltBg   */ Color.FromRgb(0x1F, 0x21, 0x27),
             /* 13 GiftTint    */ Color.FromArgb(0x1C, 0xE0, 0xA4, 0x32),
             /* 14 GuardTint   */ Color.FromArgb(0x1A, 0x38, 0xBD, 0xF8),
             /* 15 ScTint      */ Color.FromArgb(0x1C, 0xE0, 0x52, 0x5D),
             /* 16 DangerTint  */ Color.FromArgb(0x1A, 0xE0, 0x52, 0x5D),
             /* 17 SuccessTint */ Color.FromArgb(0x18, 0x32, 0xB6, 0x7A),
-            /* 18 ControlBg   */ Color.FromRgb(0x19, 0x1A, 0x1E),
-            /* 19 SidebarBg   */ Color.FromRgb(0x18, 0x19, 0x1C),
-            /* 20 AccentTint  */ Color.FromArgb(0x1C, 0xE0, 0x52, 0x7B),
+            /* 18 ControlBg   */ Color.FromRgb(0x10, 0x11, 0x14),
+            /* 19 SidebarBg   */ Color.FromRgb(0x15, 0x17, 0x1B),
+            /* 20 AccentTint  */ Color.FromArgb(0x1E, 0xE0, 0x52, 0x7B),
         };
 
         private static readonly string[] Keys =
@@ -116,6 +116,22 @@ namespace LiveHelper.Services
                 if (brush.CanFreeze) brush.Freeze();
                 app.Resources[Keys[i]] = brush;
             }
+
+            // 物理材质受光高光描边（顶部微亮 → 底部沉稳，模拟真实金属/玻璃切面光感）
+            var rimBrush = new LinearGradientBrush(
+                dark ? Color.FromArgb(0x2A, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0xFF, 0xE8, 0xEA, 0xEE),
+                dark ? Color.FromArgb(0x0E, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0xFF, 0xD8, 0xDC, 0xE3),
+                90.0);
+            if (rimBrush.CanFreeze) rimBrush.Freeze();
+            app.Resources["CardRimBrush"] = rimBrush;
+
+            // 次要按键实体微光面（极克制 4% 上亮下暗，消除纯平纸片感）
+            var btnSurface = new LinearGradientBrush(
+                dark ? Color.FromRgb(0x26, 0x29, 0x31) : Color.FromRgb(0xFF, 0xFF, 0xFF),
+                dark ? Color.FromRgb(0x1F, 0x22, 0x29) : Color.FromRgb(0xF3, 0xF5, 0xF8),
+                90.0);
+            if (btnSurface.CanFreeze) btnSurface.Freeze();
+            app.Resources["ButtonSurfaceBrush"] = btnSurface;
 
             ThemeChanged?.Invoke();
 
