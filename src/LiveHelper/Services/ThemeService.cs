@@ -117,19 +117,17 @@ namespace LiveHelper.Services
                 app.Resources[Keys[i]] = brush;
             }
 
-            // 物理材质受光高光描边（顶部微亮 → 底部沉稳，模拟真实金属/玻璃切面光感）
+            // 卡片极微弱顶部受光边（克制柔和，不发白不拟物）
             var rimBrush = new LinearGradientBrush(
-                dark ? Color.FromArgb(0x2A, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0xFF, 0xE8, 0xEA, 0xEE),
-                dark ? Color.FromArgb(0x0E, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0xFF, 0xD8, 0xDC, 0xE3),
+                dark ? Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0xFF, 0xE6, 0xE8, 0xEC),
+                dark ? Color.FromArgb(0x0A, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0xFF, 0xDC, 0xE0, 0xE6),
                 90.0);
             if (rimBrush.CanFreeze) rimBrush.Freeze();
             app.Resources["CardRimBrush"] = rimBrush;
 
-            // 次要按键实体微光面（极克制 4% 上亮下暗，消除纯平纸片感）
-            var btnSurface = new LinearGradientBrush(
-                dark ? Color.FromRgb(0x26, 0x29, 0x31) : Color.FromRgb(0xFF, 0xFF, 0xFF),
-                dark ? Color.FromRgb(0x1F, 0x22, 0x29) : Color.FromRgb(0xF3, 0xF5, 0xF8),
-                90.0);
+            // 次要按钮现代极简纯平底色（无渐变、无拟物感）
+            var btnSurface = new SolidColorBrush(
+                dark ? Color.FromRgb(0x23, 0x26, 0x2D) : Color.FromRgb(0xFF, 0xFF, 0xFF));
             if (btnSurface.CanFreeze) btnSurface.Freeze();
             app.Resources["ButtonSurfaceBrush"] = btnSurface;
 

@@ -93,16 +93,9 @@
         <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
     </Style>
 
-    <!-- 主按钮：同色系自然受光面 + 顶部 1px 微高光内边（Apple / macOS 实体按键质感） -->
+    <!-- 主按钮：现代极简纯平单色（无拟物高光、无渐变、无阴影） -->
     <Style x:Key="PrimaryButton" TargetType="Button">
-        <Setter Property="Background">
-            <Setter.Value>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Color="#EA5F88" Offset="0"/>
-                    <GradientStop Color="#D6456F" Offset="1"/>
-                </LinearGradientBrush>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
         <Setter Property="Foreground" Value="White"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="18,8"/>
@@ -115,13 +108,9 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="bd" Background="{TemplateBinding Background}"
-                            BorderBrush="#42FFFFFF" BorderThickness="0,1,0,0"
-                            CornerRadius="7" Padding="{TemplateBinding Padding}"
+                            CornerRadius="6" Padding="{TemplateBinding Padding}"
                             RenderTransformOrigin="0.5,0.5"
                             SnapsToDevicePixels="True">
-                        <Border.Effect>
-                            <DropShadowEffect Color="#000000" BlurRadius="8" ShadowDepth="2" Opacity="0.24" Direction="270"/>
-                        </Border.Effect>
                         <Border.RenderTransform>
                             <ScaleTransform x:Name="btnScale" ScaleX="1" ScaleY="1"/>
                         </Border.RenderTransform>
@@ -168,11 +157,11 @@
         </Setter>
     </Style>
 
-    <!-- 次要按钮（实体微光受光面 + 顶部高光描边） -->
+    <!-- 次要按钮（现代极简纯平 + 1px 干净细边框） -->
     <Style x:Key="GhostButton" TargetType="Button">
         <Setter Property="Background" Value="{DynamicResource ButtonSurfaceBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource CardRimBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
         <Setter Property="Padding" Value="14,7"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>

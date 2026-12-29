@@ -55,6 +55,10 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-29 10:15 | Gemini | commit `flat-btn` | 按钮去拟物化：改为现代极简纯平按钮风格
+- 改了什么：`Styles.xaml` 与 `ThemeService.cs` 移除 `PrimaryButton` / `GhostButton` 的纵向渐变面、顶部白高光线与投影，改为纯净单色面 + 1px 细腻边框；同时柔化卡片顶部受光边并更新 `docs/preview.png`。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show` 并截取实机图。
+
 ### 2026-12-29 10:05 | Gemini | commit `9c2ef22` | 全站设计风格统一：五大页面全面对齐 Graphite Pro 物理材质规范
 - 改了什么：将 `PluginsView.xaml`（双列插件卡片）、`DanmakuView.xaml`（顶栏/推流健康条/底栏）、`SettingsView.xaml`（底部保存栏与页头）、`LoginView.xaml`（头像外框）全部统一套用 `Card` / `CardRimBrush` / `PageTitle` 规范（顶部 1px 受光高光边、9px 圆角、柔和贴地环境影与统一字号层级）。
 - 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；已自动拉起最新版 `LiveHelper.exe --show`。
