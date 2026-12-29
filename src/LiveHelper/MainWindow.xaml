@@ -18,42 +18,17 @@
     </WindowChrome.WindowChrome>
 
     <Grid x:Name="RootShell" Background="{DynamicResource BgBrush}">
-        <!-- 底层极光氛围微光（纯矢量径向渐变，零性能开销，不拦截鼠标） -->
-        <Grid IsHitTestVisible="False" ClipToBounds="True">
-            <Ellipse Width="520" Height="520" HorizontalAlignment="Left" VerticalAlignment="Top"
-                     Margin="-160,-180,0,0" Opacity="0.09">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Color="#FF5C8D" Offset="0"/>
-                        <GradientStop Color="#00FF5C8D" Offset="1"/>
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
-            </Ellipse>
-            <Ellipse Width="580" Height="580" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                     Margin="0,0,-180,-200" Opacity="0.08">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Color="#38BDF8" Offset="0"/>
-                        <GradientStop Color="#0038BDF8" Offset="1"/>
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
-            </Ellipse>
-        </Grid>
-
         <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="232"/>
+            <ColumnDefinition Width="224"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- 悬浮岛式左侧导航 Dock -->
+        <!-- 左侧导航栏（Win11 Fluent 极简质感） -->
         <Border Grid.Column="0" Background="{DynamicResource SidebarBgBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                CornerRadius="16" Margin="12,12,0,12"
-                Padding="14,16,14,14">
-            <Border.Effect>
-                <DropShadowEffect Color="#04060C" BlurRadius="24" ShadowDepth="4" Opacity="0.16" Direction="270"/>
-            </Border.Effect>
+                CornerRadius="10" Margin="10,10,0,10"
+                Padding="12,14,12,12">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -63,25 +38,21 @@
 
                 <!-- 顶部品牌区 -->
                 <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center"
-                            Margin="6,2,6,20">
-                    <Image Source="Assets/app_logo.png" Width="38" Height="38"
+                            Margin="6,2,6,18">
+                    <Image Source="Assets/app_logo.png" Width="34" Height="34"
                            RenderOptions.BitmapScalingMode="HighQuality"
-                           VerticalAlignment="Center" Margin="0,0,11,0"/>
+                           VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="LiveHelper" FontSize="16" FontWeight="Bold"
+                        <TextBlock Text="LiveHelper" FontSize="15.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextBrush}"/>
-                        <TextBlock Text="STUDIO · 直播控制台" FontSize="9.5" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource SubTextBrush}" Margin="0,2,0,0"/>
+                        <TextBlock Text="B站直播助手" FontSize="11"
+                                   Foreground="{DynamicResource SubTextBrush}" Margin="0,1,0,0"/>
                     </StackPanel>
                 </StackPanel>
 
-                <!-- 中间：分组纵向导航 + 左侧滑动指示条 -->
+                <!-- 中间：纵向导航 + 左侧滑动指示条 -->
                 <Grid Grid.Row="1" x:Name="TabBarHost" VerticalAlignment="Top">
                     <StackPanel x:Name="TabStrip" Orientation="Vertical">
-                        <TextBlock Text="WORKSPACE" FontSize="9.5" FontWeight="Bold"
-                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.65"
-                                   Margin="12,0,0,6"/>
-
                         <RadioButton x:Name="TabLogin" Style="{StaticResource SidebarNavButton}"
                                      Checked="Tab_Checked" Tag="login" GroupName="MainTabs">
                             <StackPanel Orientation="Horizontal">
@@ -118,9 +89,7 @@
                             </StackPanel>
                         </RadioButton>
 
-                        <TextBlock Text="EXTENSIONS &amp; SYSTEM" FontSize="9.5" FontWeight="Bold"
-                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.65"
-                                   Margin="12,16,0,6"/>
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="10,10,10,10" Opacity="0.7"/>
 
                         <RadioButton x:Name="TabPlugins" Style="{StaticResource SidebarNavButton}"
                                      Checked="Tab_Checked" Tag="plugins" GroupName="MainTabs">
@@ -159,15 +128,15 @@
                     </Border>
                 </Grid>
 
-                <!-- 底部：Bento Studio 信号仪表舱 -->
+                <!-- 底部：简洁状态仪表区 -->
                 <StackPanel Grid.Row="2">
                     <Border Background="{DynamicResource PanelBgBrush}"
                             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="14" Padding="10">
+                            CornerRadius="8" Padding="9">
                         <StackPanel>
-                            <!-- 直播主信号条（顶部居中突出） -->
+                            <!-- 直播主信号条 -->
                             <Border x:Name="PillLive" Style="{StaticResource StatusPill}"
-                                    Padding="10,7" CornerRadius="9" Margin="0,0,0,7"
+                                    Padding="10,6" CornerRadius="6" Margin="0,0,0,6"
                                     ToolTip="当前直播间开播状态">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                     <Ellipse x:Name="PillLiveDot" Width="7" Height="7"
@@ -179,8 +148,8 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- 弹幕 & OBS 双列并排状态微卡 -->
-                            <Grid Margin="0,0,0,8">
+                            <!-- 弹幕 & OBS 双列并排状态 -->
+                            <Grid Margin="0,0,0,7">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="6"/>
@@ -188,7 +157,7 @@
                                 </Grid.ColumnDefinitions>
 
                                 <Border x:Name="PillRoom" Grid.Column="0" Style="{StaticResource StatusPill}"
-                                        Padding="7,6" CornerRadius="9"
+                                        Padding="7,5" CornerRadius="6"
                                         ToolTip="弹幕房间连接状态">
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                         <Ellipse x:Name="PillRoomDot" Width="6" Height="6"
@@ -201,7 +170,7 @@
                                 </Border>
 
                                 <Border x:Name="PillObs" Grid.Column="2" Style="{StaticResource StatusPill}"
-                                        Padding="7,6" CornerRadius="9"
+                                        Padding="7,5" CornerRadius="6"
                                         ToolTip="OBS WebSocket 连接状态">
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                         <Ellipse x:Name="PillObsDot" Width="6" Height="6"

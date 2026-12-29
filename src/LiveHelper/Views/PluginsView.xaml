@@ -44,13 +44,10 @@
                                 Background="{DynamicResource PanelBgBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1"
-                                CornerRadius="16"
-                                Padding="20,18"
-                                Margin="0,0,14,14"
+                                CornerRadius="8"
+                                Padding="18,16"
+                                Margin="0,0,12,12"
                                 SnapsToDevicePixels="True">
-                            <Border.Effect>
-                                <DropShadowEffect Color="#05070E" BlurRadius="18" ShadowDepth="3" Opacity="0.12" Direction="270"/>
-                            </Border.Effect>
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
@@ -66,7 +63,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
 
-                                    <Border x:Name="iconBadge" Grid.Column="0" Width="44" Height="44" CornerRadius="12"
+                                    <Border x:Name="iconBadge" Grid.Column="0" Width="40" Height="40" CornerRadius="8"
                                             Background="{DynamicResource PillBgBrush}"
                                             BorderBrush="{DynamicResource BorderBrush}"
                                             BorderThickness="1"

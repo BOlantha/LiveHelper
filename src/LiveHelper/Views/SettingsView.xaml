@@ -207,10 +207,10 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- 底部浮岛常驻保存条 -->
+        <!-- 底部常驻保存条 -->
         <Border Grid.Row="1" Background="{DynamicResource PanelBgBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                CornerRadius="14" Margin="22,0,22,14" Padding="18,10">
+                CornerRadius="8" Margin="22,0,22,14" Padding="18,10">
             <Grid>
                 <TextBlock x:Name="VersionLabel" VerticalAlignment="Center"
                            FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>

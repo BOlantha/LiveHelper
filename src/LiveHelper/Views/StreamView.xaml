@@ -29,38 +29,23 @@
                                    FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
                         <Image x:Name="CoverPreview" Stretch="UniformToFill"/>
 
-                        <!-- 底部暗色渐变蒙版，保证叠字清晰可读 -->
-                        <Border VerticalAlignment="Bottom" Height="76" IsHitTestVisible="False">
+                        <!-- 底部暗色遮罩，保证叠字清晰 -->
+                        <Border VerticalAlignment="Bottom" Height="64" IsHitTestVisible="False">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="#000B0D14" Offset="0"/>
-                                    <GradientStop Color="#DD0B0D14" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                        </Border>
-
-                        <!-- 顶部 3px 极光流光边 -->
-                        <Border Height="3" VerticalAlignment="Top">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#FF5C8D" Offset="0"/>
-                                    <GradientStop Color="#7C5CFF" Offset="0.5"/>
-                                    <GradientStop Color="#38BDF8" Offset="1"/>
+                                    <GradientStop Color="#001C1C1C" Offset="0"/>
+                                    <GradientStop Color="#D81C1C1C" Offset="1"/>
                                 </LinearGradientBrush>
                             </Border.Background>
                         </Border>
 
                         <Grid VerticalAlignment="Bottom" Margin="18,0,14,12">
-                            <StackPanel VerticalAlignment="Bottom">
-                                <TextBlock Text="LIVE STUDIO" FontSize="10" FontWeight="Bold"
-                                           Foreground="#CCFFFFFF" Opacity="0.8"/>
-                                <TextBlock Text="直播间信息与封面" FontSize="17" FontWeight="Bold"
-                                           Foreground="White" Margin="0,1,0,0"/>
-                            </StackPanel>
+                            <TextBlock Text="直播间信息与封面" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="White" VerticalAlignment="Center"/>
                             <Button x:Name="PickCoverBtn" Content="更换封面"
-                                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center"
                                     Height="28" Padding="12,0" FontSize="11.5"
-                                    Background="#B8131724" Foreground="White"
+                                    Background="#B81C1C1C" Foreground="White"
                                     BorderBrush="#55FFFFFF" BorderThickness="1"
                                     Style="{StaticResource GhostButton}"
                                     ToolTip="支持 JPEG / PNG，≤ 5MB，建议 1146 × 717"
