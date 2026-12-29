@@ -55,6 +55,10 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-29 10:00 | Gemini | commit `2bd902d` | 注入物理材质质感：卡片顶部 1px 受光高光边、内凹沉降输入框与润泽实体按键
+- 改了什么：`ThemeService.cs` 新增 `CardRimBrush`（顶部微亮→底部沉稳受光描边）与 `ButtonSurfaceBrush`（4% 自然受光面），拉大画布/卡片/内凹输入框三层明暗层次；`Styles.xaml` 将卡片、次要按钮、主按钮（同色系受光面 + 顶部 1px 微亮内线）与下拉框全部升级为真实凹凸物理材质感，同步更新 `docs/preview.png`。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show`，实机 `1680×1020` 整窗截图材质层次验收通过。
+
 ### 2026-12-29 09:46 | Gemini | commit `6949e16` / `a31dd26` | 封面恢复底部柔和黑底蒙版 + 左下实时标题叠字（无按钮框）+ 封面加载改本地直连 3 次重试
 - 改了什么：`StreamView.xaml` 在可点击封面上恢复底部柔和黑底渐变蒙版，左下角直接实时显示直播标题、无按钮框遮挡（悬停轻显「点击更换封面」）；`StreamView.xaml.cs` 将封面预览下载改为 `SocketsHttpHandler { UseProxy = false }` 本地直连 + 3 次重试，根治系统代理下偶发空白；同步更新 `docs/preview.png`。
 - 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show`，实机 `1680×1020` 整窗截图封面秒出且效果完美。
