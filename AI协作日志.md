@@ -55,6 +55,10 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-29 10:05 | Gemini | commit `9c2ef22` | 全站设计风格统一：五大页面全面对齐 Graphite Pro 物理材质规范
+- 改了什么：将 `PluginsView.xaml`（双列插件卡片）、`DanmakuView.xaml`（顶栏/推流健康条/底栏）、`SettingsView.xaml`（底部保存栏与页头）、`LoginView.xaml`（头像外框）全部统一套用 `Card` / `CardRimBrush` / `PageTitle` 规范（顶部 1px 受光高光边、9px 圆角、柔和贴地环境影与统一字号层级）。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；已自动拉起最新版 `LiveHelper.exe --show`。
+
 ### 2026-12-29 10:00 | Gemini | commit `2bd902d` | 注入物理材质质感：卡片顶部 1px 受光高光边、内凹沉降输入框与润泽实体按键
 - 改了什么：`ThemeService.cs` 新增 `CardRimBrush`（顶部微亮→底部沉稳受光描边）与 `ButtonSurfaceBrush`（4% 自然受光面），拉大画布/卡片/内凹输入框三层明暗层次；`Styles.xaml` 将卡片、次要按钮、主按钮（同色系受光面 + 顶部 1px 微亮内线）与下拉框全部升级为真实凹凸物理材质感，同步更新 `docs/preview.png`。
 - 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show`，实机 `1680×1020` 整窗截图材质层次验收通过。
