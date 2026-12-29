@@ -55,6 +55,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-29 09:24 | Gemini | commit `56de6b7` | 全面去 AI 味：重构为极简原生 Win11 Fluent 风格 + 极简扁平图标
+- 改了什么：
+  1. **中性 Fluent 色板**（`ThemeService.cs`）：深色模式去除紫蓝赛博底，改用 Win11 原生中性灰黑（`#1C1C1C` 画布、`#262626` 卡片、`#212121` 侧边栏、`#343434` 边框）；浅色模式改用云母灰白（`#F3F3F3` / `#FFFFFF`），全站统一纯净单色樱粉 `#FB7299`。
+  2. **彻底去除 AI 味装饰**（`Styles.xaml`、`MainWindow.xaml`、`StreamView.xaml`、`PluginsView.xaml`、`DanmakuView.xaml`、`SettingsView.xaml`、`LoginView.xaml`）：移除背景极光光晕、三色渐变主按钮、封面与账号卡彩虹流光条、卡片厚重阴影以及全部英文装饰标签（`WORKSPACE` / `LIVE STUDIO` / `EXTENSIONS & SYSTEM` / `STUDIO`），全站圆角收敛至克制的 6px / 8px / 10px。
+  3. **极简扁平矢量图标**（`Assets/app.ico`、`Assets/app_logo.png`）：替换原 3D 霓虹玻璃图标，重绘纯净樱粉圆角 + 纯白播放三角与直播点的扁平 5 档多分辨率图标，同步更新 `docs/preview.png`。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show`，实机 `1680×1020` 全窗截图目视验收通过。
+
 ### 2026-12-27 03:05 | Gemini | release `v0.3.0` | 正式发布 LiveHelper v0.3.0（同步全仓版本号、打包安装包与便携版、推送标签与 Release）
 - 改了什么：同步升级主程序至 `0.3.0`、7 款内置插件（`Viewers/LivePanel/DanmakuTts` → `0.3.0`，`AutoReply/Stats/QueueUp/VotePoll` → `0.2.0`）的 `.csproj`/`plugin.json`/`*Plugin.cs` 共 22 处版本号；运行 `tools/publish.bat` 生成 `LiveHelper-0.3.0-setup.exe`（61.0MB）与 `LiveHelper-0.3.0-portable.zip`（1.49MB）。
 - 验证：Release 编译 **0 错误 / 0 警告**，7 款插件全部正确打包，本机部署拉起最新版 `LiveHelper.exe` 正常运行。
