@@ -469,27 +469,53 @@ namespace LiveHelper.Views
                 Log.Warn("UI", "房间信息里没有分区 id，无法自动选中分区");
             }
 
-            // 封面预览
+            // 封面预览（走本地直连 + 重试，避免 WPF UriSource 走系统代理导致偶发空白）
             if (!string.IsNullOrEmpty(info.UserCover))
             {
-                try
-                {
-                    var bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    bmp.UriSource = new Uri(info.UserCover, UriKind.Absolute);
-                    bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.EndInit();
-                    CoverPreview.Source = bmp;
-                    CoverHint.Visibility = Visibility.Collapsed;
-                }
-                catch (Exception ex)
-                {
-                    Log.Warn("UI", "加载封面失败: " + ex.Message);
-                }
+                _ = LoadCoverFromUrlAsync(info.UserCover);
             }
 
             // 开播状态
             UpdateLiveStatus(info);
+        }
+
+        private static readonly System.Net.Http.HttpClient CoverHttp = new System.Net.Http.HttpClient(
+            new System.Net.Http.SocketsHttpHandler
+            {
+                UseProxy = false,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+                ConnectTimeout = TimeSpan.FromSeconds(5)
+            }) { Timeout = TimeSpan.FromSeconds(10) };
+
+        private async System.Threading.Tasks.Task LoadCoverFromUrlAsync(string url)
+        {
+            for (int attempt = 1; attempt <= 3; attempt++)
+            {
+                try
+                {
+                    var bytes = await CoverHttp.GetByteArrayAsync(url).ConfigureAwait(false);
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.StreamSource = new MemoryStream(bytes);
+                    bmp.EndInit();
+                    bmp.Freeze();
+
+                    await Dispatcher.InvokeAsync(() =>
+                    {
+                        CoverPreview.Source = bmp;
+                        CoverHint.Visibility = Visibility.Collapsed;
+                    });
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    if (attempt == 3)
+                        Log.Warn("UI", "加载封面失败: " + ex.Message);
+                    else
+                        await System.Threading.Tasks.Task.Delay(350 * attempt).ConfigureAwait(false);
+                }
+            }
         }
 
         /// <summary>自动填入自己账号的直播间号</summary>
