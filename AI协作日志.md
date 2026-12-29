@@ -55,6 +55,10 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-29 09:36 | Gemini | commit `cca695d` | 恢复开播页宽幅 16:9 大封面 Bento 排版，融合 Graphite Pro 炭黑配色与贴边侧栏
+- 改了什么：`StreamView.xaml` 恢复左列满宽 16:9 封面视觉卡 + 右列三段式控制台布局，保持去渐变、无英文装饰、仅右上角「开播」为唯一玫瑰红主色按钮的克制视觉规范，并同步更新 `docs/preview.png`。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show`，实机 `1680×1020` 整窗截图验收通过。
+
 ### 2026-12-29 09:32 | Gemini | commit `e398511` | Graphite Pro / Paper Clean 质感升级：彻底拆掉卡片套娃，改为贴边侧栏与 1px 细线分栏工作台
 - 改了什么：
   1. **Graphite Pro / Paper Clean 色板**（`ThemeService.cs`）：深色升级为温润炭黑（`#141517` 画布、`#18191C` 侧边栏、`#292B31` 细线）+ 克制玫瑰红 `#E0527B`；浅色升级为纯净纸白 `#FFFFFF` + 淡灰侧栏 `#F6F7F9`。
