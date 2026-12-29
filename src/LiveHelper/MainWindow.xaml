@@ -24,11 +24,10 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- 左侧导航栏（Win11 Fluent 极简质感） -->
+        <!-- 左侧贴边一体化导航栏 -->
         <Border Grid.Column="0" Background="{DynamicResource SidebarBgBrush}"
-                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                CornerRadius="10" Margin="10,10,0,10"
-                Padding="12,14,12,12">
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0"
+                Padding="12,18,12,14">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -128,82 +127,76 @@
                     </Border>
                 </Grid>
 
-                <!-- 底部：简洁状态仪表区 -->
-                <StackPanel Grid.Row="2">
-                    <Border Background="{DynamicResource PanelBgBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="8" Padding="9">
-                        <StackPanel>
-                            <!-- 直播主信号条 -->
-                            <Border x:Name="PillLive" Style="{StaticResource StatusPill}"
-                                    Padding="10,6" CornerRadius="6" Margin="0,0,0,6"
-                                    ToolTip="当前直播间开播状态">
+                <!-- 底部：无框极简底栏状态区（1px 顶线自然收底） -->
+                <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                        Padding="2,12,2,0">
+                    <StackPanel>
+                        <Border x:Name="PillLive" Style="{StaticResource StatusPill}"
+                                Padding="9,6" CornerRadius="6" Margin="0,0,0,6"
+                                ToolTip="当前直播间开播状态">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Ellipse x:Name="PillLiveDot" Width="6" Height="6"
+                                         Fill="{DynamicResource SubTextBrush}"
+                                         VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                <TextBlock x:Name="PillLiveText" Text="未开播" FontSize="12" FontWeight="Medium"
+                                           Foreground="{DynamicResource SubTextBrush}"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border x:Name="PillRoom" Grid.Column="0" Style="{StaticResource StatusPill}"
+                                    Padding="6,5" CornerRadius="6"
+                                    ToolTip="弹幕房间连接状态">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Ellipse x:Name="PillLiveDot" Width="7" Height="7"
+                                    <Ellipse x:Name="PillRoomDot" Width="5" Height="5"
                                              Fill="{DynamicResource SubTextBrush}"
-                                             VerticalAlignment="Center" Margin="0,0,7,0"/>
-                                    <TextBlock x:Name="PillLiveText" Text="未开播" FontSize="12" FontWeight="SemiBold"
+                                             VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="PillRoomText" Text="未连接" FontSize="11"
                                                Foreground="{DynamicResource SubTextBrush}"
-                                               VerticalAlignment="Center"/>
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </Border>
 
-                            <!-- 弹幕 & OBS 双列并排状态 -->
-                            <Grid Margin="0,0,0,7">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="6"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
+                            <Border x:Name="PillObs" Grid.Column="2" Style="{StaticResource StatusPill}"
+                                    Padding="6,5" CornerRadius="6"
+                                    ToolTip="OBS WebSocket 连接状态">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <Ellipse x:Name="PillObsDot" Width="5" Height="5"
+                                             Fill="{DynamicResource SubTextBrush}"
+                                             VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="PillObsText" Text="OBS" FontSize="11"
+                                               Foreground="{DynamicResource SubTextBrush}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
 
-                                <Border x:Name="PillRoom" Grid.Column="0" Style="{StaticResource StatusPill}"
-                                        Padding="7,5" CornerRadius="6"
-                                        ToolTip="弹幕房间连接状态">
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Ellipse x:Name="PillRoomDot" Width="6" Height="6"
-                                                 Fill="{DynamicResource SubTextBrush}"
-                                                 VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                        <TextBlock x:Name="PillRoomText" Text="未连接" FontSize="11"
-                                                   Foreground="{DynamicResource SubTextBrush}"
-                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                </Border>
-
-                                <Border x:Name="PillObs" Grid.Column="2" Style="{StaticResource StatusPill}"
-                                        Padding="7,5" CornerRadius="6"
-                                        ToolTip="OBS WebSocket 连接状态">
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Ellipse x:Name="PillObsDot" Width="6" Height="6"
-                                                 Fill="{DynamicResource SubTextBrush}"
-                                                 VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                        <TextBlock x:Name="PillObsText" Text="OBS" FontSize="11"
-                                                   Foreground="{DynamicResource SubTextBrush}"
-                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-
-                            <!-- 底部等宽快捷双钮：飘雪 | 换肤 -->
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="6"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Button x:Name="SnowBtn" Grid.Column="0" Content="❄ 飘雪"
-                                        Style="{StaticResource GhostButton}"
-                                        Height="27" Padding="0" FontSize="11"
-                                        ToolTip="圣诞飘雪彩蛋（点击开关）"
-                                        Click="SnowBtn_Click"/>
-                                <Button x:Name="QuickThemeBtn" Grid.Column="2" Content="◐ 换肤"
-                                        Style="{StaticResource GhostButton}"
-                                        Height="27" Padding="0" FontSize="11"
-                                        ToolTip="一键切换深色 / 浅色主题"
-                                        Click="QuickTheme_Click"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="SnowBtn" Grid.Column="0" Content="❄ 飘雪"
+                                    Style="{StaticResource GhostButton}"
+                                    Height="26" Padding="0" FontSize="11"
+                                    ToolTip="圣诞飘雪彩蛋（点击开关）"
+                                    Click="SnowBtn_Click"/>
+                            <Button x:Name="QuickThemeBtn" Grid.Column="2" Content="◐ 换肤"
+                                    Style="{StaticResource GhostButton}"
+                                    Height="26" Padding="0" FontSize="11"
+                                    ToolTip="一键切换深色 / 浅色主题"
+                                    Click="QuickTheme_Click"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
             </Grid>
         </Border>
 
