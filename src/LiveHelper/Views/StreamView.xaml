@@ -231,7 +231,8 @@
                                          Fill="{DynamicResource SubTextBrush}"
                                          VerticalAlignment="Center" Margin="0,0,8,0"/>
                                 <TextBlock x:Name="LiveStateText" Text="未开播"
-                                           FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                           FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                             </StackPanel>
                         </Button>
 

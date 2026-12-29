@@ -208,7 +208,11 @@ namespace LiveHelper
             UpdateLivePill(Session.IsLive);
 
             Loaded += OnLoaded;
-            SourceInitialized += (s, e) => ThemeService.ApplyTitleBarTheme(this);
+            SourceInitialized += (s, e) =>
+            {
+                ThemeService.ApplyTitleBarTheme(this);
+                ThemeService.ApplyBackdrop(this);
+            };
             Closing += OnClosing;
             IsVisibleChanged += (_, _) => UpdateBackgroundTimersForVisibility();
             StateChanged += (_, _) => UpdateBackgroundTimersForVisibility();
@@ -754,7 +758,6 @@ namespace LiveHelper
                 if (PillRoom == null) return;
                 string roomId = Session?.Config?.RoomId;
                 PillRoom.SetResourceReference(Border.BackgroundProperty, connected ? "SuccessTintBrush" : "PillBgBrush");
-                PillRoom.SetResourceReference(Border.BorderBrushProperty, connected ? "SuccessBrush" : "BorderBrush");
                 PillRoomDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, connected ? "SuccessBrush" : "SubTextBrush");
                 PillRoomText.SetResourceReference(TextBlock.ForegroundProperty, connected ? "SuccessBrush" : "SubTextBrush");
                 PillRoomText.Text = connected ? "已连接" : "未连接";
@@ -775,7 +778,6 @@ namespace LiveHelper
             {
                 if (PillObs == null) return;
                 PillObs.SetResourceReference(Border.BackgroundProperty, connected ? "SuccessTintBrush" : "PillBgBrush");
-                PillObs.SetResourceReference(Border.BorderBrushProperty, connected ? "SuccessBrush" : "BorderBrush");
                 PillObsDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, connected ? "SuccessBrush" : "SubTextBrush");
                 PillObsText.SetResourceReference(TextBlock.ForegroundProperty, connected ? "SuccessBrush" : "SubTextBrush");
                 PillObsText.Text = connected ? "OBS 已连" : "OBS";
@@ -793,7 +795,6 @@ namespace LiveHelper
             {
                 if (PillLive == null) return;
                 PillLive.SetResourceReference(Border.BackgroundProperty, live ? "DangerTintBrush" : "PillBgBrush");
-                PillLive.SetResourceReference(Border.BorderBrushProperty, live ? "DangerBrush" : "BorderBrush");
                 PillLiveDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, live ? "DangerBrush" : "SubTextBrush");
                 PillLiveText.SetResourceReference(TextBlock.ForegroundProperty, live ? "DangerBrush" : "SubTextBrush");
                 PillLiveText.Text = live ? "直播中" : "未开播";
@@ -908,22 +909,11 @@ namespace LiveHelper
             catch (Exception ex) { Log.Ignore("MainWindow.xaml", "忽略的异常", ex); }
         }
 
-        private void TitleBarMin_Click(object sender, RoutedEventArgs e)
-            => WindowState = WindowState.Minimized;
-
-        private void TitleBarMax_Click(object sender, RoutedEventArgs e)
-            => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-
-        private void TitleBarClose_Click(object sender, RoutedEventArgs e)
-            => Close();
-
         private void UpdateBackgroundTimersForVisibility()
         {
             // WindowChrome 最大化时补 7px 边缘防止系统裁切窗口四边
             if (RootShell != null)
                 RootShell.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
-            if (TitleBarMaxBtn != null)
-                TitleBarMaxBtn.Content = WindowState == WindowState.Maximized ? "❐" : "□";
 
             bool active = IsVisible && WindowState != WindowState.Minimized;
             if (!active)

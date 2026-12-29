@@ -93,10 +93,10 @@
         <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
     </Style>
 
-    <!-- 主按钮：现代极简纯平单色（无拟物高光、无渐变、无阴影） -->
+    <!-- 主按钮：Linear 高对比纯净实心按钮（深色雪白黑字 / 浅色炭黑白字） -->
     <Style x:Key="PrimaryButton" TargetType="Button">
-        <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Background" Value="{DynamicResource PrimaryBtnBgBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBtnFgBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="18,8"/>
         <Setter Property="FontSize" Value="13"/>
@@ -108,8 +108,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="bd" Background="{TemplateBinding Background}"
-                            BorderBrush="#22FFFFFF" BorderThickness="1"
-                            CornerRadius="6" Padding="{TemplateBinding Padding}"
+                            CornerRadius="8" Padding="{TemplateBinding Padding}"
                             RenderTransformOrigin="0.5,0.5"
                             SnapsToDevicePixels="True">
                         <Border.RenderTransform>
@@ -158,7 +157,7 @@
         </Setter>
     </Style>
 
-    <!-- 次要按钮（现代极简纯平 + 1px 干净细边框） -->
+    <!-- 次要按钮：Linear 无硬框轻盈微透按钮 -->
     <Style x:Key="GhostButton" TargetType="Button">
         <Setter Property="Background" Value="{DynamicResource ButtonSurfaceBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
@@ -173,7 +172,7 @@
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="bd" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
-                            CornerRadius="6" Padding="{TemplateBinding Padding}"
+                            CornerRadius="7" Padding="{TemplateBinding Padding}"
                             RenderTransformOrigin="0.5,0.5"
                             SnapsToDevicePixels="True">
                         <Border.RenderTransform>
@@ -184,7 +183,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource SubTextBrush}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource CardRimBrush}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="bd" Property="Opacity" Value="0.78"/>
@@ -254,13 +253,15 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource SubTextBrush}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource CardRimBrush}"/>
+                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
                         </Trigger>
                         <Trigger Property="IsFocused" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource ControlFocusBrush}"/>
+                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.55"/>
+                            <Setter Property="Opacity" Value="0.50"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -496,13 +497,13 @@
         </Setter>
     </Style>
 
-    <!-- 状态小胶囊 -->
+    <!-- 状态小胶囊（Linear 无硬边框轻盈微透风格） -->
     <Style x:Key="StatusPill" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource PillBgBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="11"/>
-        <Setter Property="Padding" Value="9,3"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="7"/>
+        <Setter Property="Padding" Value="9,4"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
@@ -606,7 +607,9 @@
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="bd" Property="BorderBrush"
-                                    Value="{DynamicResource AccentBrush}"/>
+                                    Value="{DynamicResource ControlFocusBrush}"/>
+                            <Setter TargetName="bd" Property="Background"
+                                    Value="{DynamicResource HoverBgBrush}"/>
                         </Trigger>
                         <Trigger Property="HasItems" Value="False">
                             <Setter TargetName="placeholder" Property="Visibility" Value="Visible"/>
@@ -626,19 +629,14 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
     </Style>
 
-    <!-- 卡片（哑光微漫反射面 + 克制顶部受光描边 + 柔和贴地环境影） -->
+    <!-- 卡片：Linear / Win11 半透明叠层 + 1px 极细发丝边（无厚重投影） -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource CardSurfaceBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource CardRimBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="CornerRadius" Value="10"/>
         <Setter Property="Padding" Value="20"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
-        <Setter Property="Effect">
-            <Setter.Value>
-                <DropShadowEffect Color="#000000" BlurRadius="14" ShadowDepth="2" Opacity="0.20" Direction="270"/>
-            </Setter.Value>
-        </Setter>
     </Style>
 
     <!-- 极简筛选标签开关（用于实时弹幕过滤栏） -->
@@ -753,7 +751,8 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                            <Setter Property="FontWeight" Value="Medium"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>

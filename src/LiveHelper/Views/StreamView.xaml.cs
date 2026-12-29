@@ -824,22 +824,17 @@ namespace LiveHelper.Views
         {
             if (LiveStateBtn == null) return;
 
-            var accent = (System.Windows.Media.Brush)FindResource("AccentBrush");
-            var danger = (System.Windows.Media.Brush)FindResource("DangerBrush");
-
-            // 按钮的「可点击性」和「颜色」跟软件状态走；
-            // 按钮上的「文字」跟直播间真实状态走（见 UpdateLiveLabelText）
             if (live)
             {
-                LiveStateBtn.Background = danger;
+                LiveStateBtn.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "DangerBrush");
                 LiveStateBtn.Foreground = System.Windows.Media.Brushes.White;
                 LiveStateBtn.ToolTip = "点击结束直播";
                 if (ObsDot != null) ObsDot.Visibility = Visibility.Collapsed;
             }
             else
             {
-                LiveStateBtn.Background = accent;
-                LiveStateBtn.Foreground = System.Windows.Media.Brushes.White;
+                LiveStateBtn.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "PrimaryBtnBgBrush");
+                LiveStateBtn.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "PrimaryBtnFgBrush");
                 LiveStateBtn.ToolTip = "点击开播（会先检查是否需要人脸认证）";
                 UpdateObsDotOnButton();
             }
@@ -905,9 +900,9 @@ namespace LiveHelper.Views
                 var goLive = MainWindow.Instance?.Session?.GoLive;
                 bool connected = goLive?.ObsConnected == true;
 
-                ObsDot.Visibility = Visibility.Visible;
-                ObsDot.Fill = (System.Windows.Media.Brush)FindResource(
-                    connected ? "SuccessBrush" : "SubTextBrush");
+                // 仅在 OBS 已连上时显示精致绿点，未连接时保持主按钮干净利落
+                ObsDot.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
+                ObsDot.Fill = (System.Windows.Media.Brush)FindResource("SuccessBrush");
 
                 LiveStateBtn.ToolTip = connected
                     ? "点击开播（OBS 已连接，会自动推流）"

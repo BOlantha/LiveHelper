@@ -6,7 +6,7 @@
         MinHeight="580" MinWidth="880"
         Icon="Assets/app.ico"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource BgBrush}"
+        Background="{DynamicResource WindowBgBrush}"
         FontFamily="Microsoft YaHei UI"
         TextOptions.TextFormattingMode="Ideal"
         TextOptions.TextRenderingMode="ClearType"
@@ -14,14 +14,13 @@
 
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="36"
-                      CornerRadius="10"
-                      GlassFrameThickness="0"
+                      CornerRadius="0"
+                      GlassFrameThickness="-1"
                       ResizeBorderThickness="6"
-                      UseAeroCaptionButtons="False"/>
+                      UseAeroCaptionButtons="True"/>
     </WindowChrome.WindowChrome>
 
-    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-    <Grid x:Name="RootShell" Background="{DynamicResource BgBrush}">
+    <Grid x:Name="RootShell" Background="Transparent">
         <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="224"/>
@@ -204,26 +203,21 @@
             </Grid>
         </Border>
 
-        <!-- 右侧主内容画布（透明透出底层极光微光 + 融合标题栏 + 违规横幅 + 主页面） -->
-        <Grid Grid.Column="1" Background="Transparent">
+        <!-- 右侧主内容画布（微雾承托层，与左侧通透云母自然分层） -->
+        <Grid Grid.Column="1" Background="{DynamicResource ContentSurfaceBrush}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- 现代融合标题栏（支持原生拖动、双击最大化、Win11 贴靠） -->
+            <!-- 现代融合标题栏（使用 Win11 原生标题栏按钮，支持 Snap Layouts 贴靠布局） -->
             <Grid Grid.Row="0" Background="Transparent">
                 <TextBlock x:Name="ChromeTitleText" Text="LiveHelper"
                            FontSize="11.5" FontWeight="Medium"
                            Foreground="{DynamicResource SubTextBrush}"
-                           VerticalAlignment="Center" Margin="20,0,0,0"
+                           VerticalAlignment="Center" Margin="20,0,148,0"
                            IsHitTestVisible="False"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                    <Button Content="─" Style="{StaticResource TitleBarButton}" ToolTip="最小化" Click="TitleBarMin_Click"/>
-                    <Button x:Name="TitleBarMaxBtn" Content="□" Style="{StaticResource TitleBarButton}" ToolTip="最大化 / 还原" Click="TitleBarMax_Click"/>
-                    <Button Content="✕" Style="{StaticResource TitleBarCloseButton}" ToolTip="关闭" Click="TitleBarClose_Click"/>
-                </StackPanel>
             </Grid>
 
             <!-- 违规 / 封禁醒目告警横幅（默认折叠，收到合规弹窗/全屏遮罩/封禁时展开） -->
@@ -269,5 +263,4 @@
                 Visibility="Collapsed"/>
         </Grid>
     </Grid>
-    </Border>
 </Window>
