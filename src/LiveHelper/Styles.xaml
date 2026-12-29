@@ -108,6 +108,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="bd" Background="{TemplateBinding Background}"
+                            BorderBrush="#22FFFFFF" BorderThickness="1"
                             CornerRadius="6" Padding="{TemplateBinding Padding}"
                             RenderTransformOrigin="0.5,0.5"
                             SnapsToDevicePixels="True">
@@ -625,9 +626,9 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
     </Style>
 
-    <!-- 卡片（顶部 1px 受光高光描边 + 柔和贴地环境影，真实金属/磨砂面板质感） -->
+    <!-- 卡片（哑光微漫反射面 + 克制顶部受光描边 + 柔和贴地环境影） -->
     <Style x:Key="Card" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource PanelBgBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource CardSurfaceBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource CardRimBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="9"/>
@@ -635,7 +636,7 @@
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="Effect">
             <Setter.Value>
-                <DropShadowEffect Color="#000000" BlurRadius="14" ShadowDepth="2" Opacity="0.22" Direction="270"/>
+                <DropShadowEffect Color="#000000" BlurRadius="14" ShadowDepth="2" Opacity="0.20" Direction="270"/>
             </Setter.Value>
         </Setter>
     </Style>

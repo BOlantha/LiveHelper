@@ -127,9 +127,17 @@ namespace LiveHelper.Services
 
             // 次要按钮现代极简纯平底色（无渐变、无拟物感）
             var btnSurface = new SolidColorBrush(
-                dark ? Color.FromRgb(0x23, 0x26, 0x2D) : Color.FromRgb(0xFF, 0xFF, 0xFF));
+                dark ? Color.FromRgb(0x22, 0x25, 0x2C) : Color.FromRgb(0xFF, 0xFF, 0xFF));
             if (btnSurface.CanFreeze) btnSurface.Freeze();
             app.Resources["ButtonSurfaceBrush"] = btnSurface;
+
+            // 哑光卡片极微 2% 漫反射底面（肉眼看不出渐变，但消除纯色死板感）
+            var cardSurface = new LinearGradientBrush(
+                dark ? Color.FromRgb(0x1E, 0x20, 0x26) : Color.FromRgb(0xFF, 0xFF, 0xFF),
+                dark ? Color.FromRgb(0x19, 0x1B, 0x20) : Color.FromRgb(0xFA, 0xFB, 0xFD),
+                90.0);
+            if (cardSurface.CanFreeze) cardSurface.Freeze();
+            app.Resources["CardSurfaceBrush"] = cardSurface;
 
             ThemeChanged?.Invoke();
 

@@ -55,6 +55,10 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-29 10:23 | Gemini | commit `matte-polish` | 精细质感微调：哑光面板漫反射、极淡边缘光泽、窗口 1px 外轮廓与 ClearType 锐利渲染
+- 改了什么：`ThemeService.cs` 新增 2% 哑光漫反射卡片底面 `CardSurfaceBrush`；`Styles.xaml` 给 `PrimaryButton` 补极淡 14% 边缘光泽并统一应用 `CardSurfaceBrush`；`MainWindow.xaml` 开启全局 `ClearType` 锐利字迹渲染与 1px 无边框外轮廓描边；同步更新 `docs/preview.png`。
+- 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show` 并截取实机图。
+
 ### 2026-12-29 10:15 | Gemini | commit `flat-btn` | 按钮去拟物化：改为现代极简纯平按钮风格
 - 改了什么：`Styles.xaml` 与 `ThemeService.cs` 移除 `PrimaryButton` / `GhostButton` 的纵向渐变面、顶部白高光线与投影，改为纯净单色面 + 1px 细腻边框；同时柔化卡片顶部受光边并更新 `docs/preview.png`。
 - 验证：`build.bat` Release 构建 + 部署成功，**0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show` 并截取实机图。
