@@ -79,10 +79,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <!-- 圆形头像 -->
-                            <Border Grid.Column="0" Width="74" Height="74" CornerRadius="37"
-                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="2"
-                                    Padding="2" Margin="0,0,20,0" VerticalAlignment="Center">
+                        <!-- 圆形头像 -->
+                        <Border Grid.Column="0" Width="74" Height="74" CornerRadius="37"
+                                BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="2"
+                                Padding="2" Margin="0,0,20,0" VerticalAlignment="Center">
                                 <Grid>
                                     <Ellipse Fill="{DynamicResource PanelBgBrush}"/>
                                     <TextBlock x:Name="AvatarFallback" Text="?"

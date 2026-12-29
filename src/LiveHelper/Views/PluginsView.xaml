@@ -15,7 +15,7 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                    <TextBlock Text="插件中心" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                    <TextBlock Text="插件中心" Style="{StaticResource PageTitle}"/>
                     <TextBlock Style="{StaticResource PageSubtitle}"
                                Text="管理内置与扩展插件，开关即时生效，独立悬浮窗支持游戏内透明置顶"/>
                 </StackPanel>
@@ -41,13 +41,9 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border x:Name="pluginCard"
-                                Background="{DynamicResource PanelBgBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="8"
+                                Style="{StaticResource Card}"
                                 Padding="18,16"
-                                Margin="0,0,12,12"
-                                SnapsToDevicePixels="True">
+                                Margin="0,0,12,12">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>

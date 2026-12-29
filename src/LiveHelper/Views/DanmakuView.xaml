@@ -11,10 +11,9 @@
             <RowDefinition Height="Auto"/>   <!-- 浮岛底栏 -->
         </Grid.RowDefinitions>
 
-        <!-- 顶栏 -->
-        <Border Grid.Row="0" Background="{DynamicResource PanelBgBrush}"
-                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                CornerRadius="8" Margin="20,6,20,0" Padding="16,10">
+        <!-- 顶栏（统一 Card 物理材质） -->
+        <Border Grid.Row="0" Style="{StaticResource Card}"
+                Margin="20,6,20,0" Padding="16,10">
             <Grid>
                 <StackPanel Orientation="Horizontal">
                     <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{DynamicResource SubTextBrush}"
@@ -63,10 +62,8 @@
 
         <!-- 推流状态：从推流码页移过来，放这里能一直看到 -->
         <Border x:Name="StreamStatusCard" Grid.Row="1" Visibility="Collapsed"
-                Margin="20,10,20,0" Padding="14,9"
-                Background="{DynamicResource PanelBgBrush}"
-                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                CornerRadius="10">
+                Style="{StaticResource Card}"
+                Margin="20,10,20,0" Padding="14,9">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -339,10 +336,9 @@
             </Border>
         </Grid>
 
-        <!-- 底栏（上方直发弹幕 + 下方常用操作） -->
-        <Border Grid.Row="4" Background="{DynamicResource PanelBgBrush}"
-                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                CornerRadius="8" Margin="20,10,20,14" Padding="16,10">
+        <!-- 底栏（上方直发弹幕 + 下方常用操作，统一 Card 物理材质） -->
+        <Border Grid.Row="4" Style="{StaticResource Card}"
+                Margin="20,10,20,14" Padding="16,10">
             <StackPanel>
                 <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>

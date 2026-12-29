@@ -15,7 +15,7 @@
 
                 <!-- 页头 -->
                 <StackPanel Margin="0,0,0,20">
-                    <TextBlock Text="偏好设置" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                    <TextBlock Text="偏好设置" Style="{StaticResource PageTitle}"/>
                     <TextBlock Text="调整外观主题、启动行为、OBS 联动护航与日志诊断选项" Style="{StaticResource PageSubtitle}"/>
                 </StackPanel>
 
@@ -207,10 +207,9 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- 底部常驻保存条 -->
-        <Border Grid.Row="1" Background="{DynamicResource PanelBgBrush}"
-                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                CornerRadius="8" Margin="22,0,22,14" Padding="18,10">
+        <!-- 底部常驻保存条（统一 Card 物理材质） -->
+        <Border Grid.Row="1" Style="{StaticResource Card}"
+                Margin="22,0,22,14" Padding="18,10">
             <Grid>
                 <TextBlock x:Name="VersionLabel" VerticalAlignment="Center"
                            FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
