@@ -55,6 +55,15 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-30 11:30 | Gemini | commit `fdc11bf` | 推翻骨架级平面设计大爆改：砍掉左侧栏改顶部杂志报头横导航 + 全站超大号数据色块与强反差版式
+- 改了什么：
+  1. **彻底推翻本体骨架**（`MainWindow.xaml`、`MainWindow.xaml.cs`、`Styles.xaml`）：砍掉左侧 216px 侧边栏，改为 `54px` 顶部杂志报头横导航（`01 账号`~`05 设置` + 玫瑰红水平滑动指示条 + 右侧紧凑信号灯与 `❄`/`◐` 图标钮），内容画布全面释放为 100% 满宽。
+  2. **账号中心（横向登机牌通行证）**（`LoginView.xaml`）：左深云母 `38px` 超大昵称与 `96px` 头像 + 右侧高对比反差色块（`ON AIR` + 玫瑰红「打开网页直播间 ↗」），下方 3 列 `28px` 巨型玫瑰红编号瑞士网格。
+  3. **插件中心（海报数据色块柱 + 3 列画廊）**（`PluginsView.xaml`）：左 `244px` 竖向海报柱（顶部高对比雪白超大号 `5/7 已启用` 数据色块），右侧释放满宽升级为 **3 列瑞士海报网格**。
+  4. **实时弹幕 & 偏好设置**（`DanmakuView.xaml`、`SettingsView.xaml`）：弹幕顶栏加入高对比状态色块与满宽沉浸舞台；偏好设置采用 `32px Bold` 报头 + `28px` 巨型编号双栏索引 + 版本号高对比色块；同步更新 `docs/preview.png`。
+- 涉及文件：`MainWindow.xaml`、`MainWindow.xaml.cs`、`Styles.xaml`、`LoginView.xaml`、`DanmakuView.xaml`、`PluginsView.xaml`、`SettingsView.xaml`、`docs/preview.png`。
+- 验证：`build.bat` Release 构建 + 部署 **0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show` 批量抓取 5 页实机图并合成 4 页总览图逐页验收通过。
+
 ### 2026-12-30 11:20 | Gemini | commit `d2d5095` | 瑞士平面网格全站大爆改：软件本体外壳、账号中心、实时弹幕、插件中心与偏好设置全面升级杂志级平面设计感
 - 改了什么：
   1. **本体外壳**（`MainWindow.xaml`）：左侧栏 `216px`，导航项配等宽微缩索引 `01`~`05`；左下角状态区重构为三行左标右值平面硬件仪表（`LIVE` / `CHAT` / `OBS`），彻底告别三层胶囊堆砌。
