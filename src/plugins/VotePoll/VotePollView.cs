@@ -27,8 +27,8 @@ namespace VotePoll
 
             // ── 卡片 1：弹幕投票 ──
             var voteCard = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(16), Margin = new Thickness(0, 0, 0, 14) };
-            voteCard.SetResourceReference(Border.BackgroundProperty, "PanelBgBrush");
-            voteCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+            voteCard.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
+            voteCard.SetResourceReference(Border.BorderBrushProperty, "CardRimBrush");
             var voteStack = new StackPanel();
 
             var vTitle = new TextBlock { Text = "弹幕投票（观众发 1 / 2 / 3 自动去重计票）", FontSize = 14.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) };
@@ -64,8 +64,8 @@ namespace VotePoll
 
             // ── 卡片 2：口令抽奖 ──
             var raffleCard = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(16) };
-            raffleCard.SetResourceReference(Border.BackgroundProperty, "PanelBgBrush");
-            raffleCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+            raffleCard.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
+            raffleCard.SetResourceReference(Border.BorderBrushProperty, "CardRimBrush");
             var rStack = new StackPanel();
 
             var rTitle = new TextBlock { Text = "口令抽奖（发送口令自动去重入池）", FontSize = 14.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) };

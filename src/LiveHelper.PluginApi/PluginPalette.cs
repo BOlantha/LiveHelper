@@ -44,12 +44,13 @@ namespace LiveHelper.PluginApi
                 return fallback;
             }
 
-            var panel = Get("PanelBgBrush", Color.FromRgb(0x21, 0x23, 0x27));
+            var panel = Get("PanelBgBrush", Color.FromRgb(0x1B, 0x1D, 0x22));
             var bg = Get("BgBrush", panel);
-            var border = Get("BorderBrush", Color.FromRgb(0x2E, 0x31, 0x36));
-            var text = Get("TextBrush", Color.FromRgb(0xE8, 0xEA, 0xED));
-            var sub = Get("SubTextBrush", Color.FromRgb(0x9A, 0x9F, 0xA8));
-            var accent = Get("AccentBrush", Color.FromRgb(0x00, 0xBB, 0xF5));
+            var border = Get("BorderBrush", Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF));
+            var text = Get("TextBrush", Color.FromRgb(0xF5, 0xF6, 0xFA));
+            var sub = Get("SubTextBrush", Color.FromRgb(0x8A, 0x90, 0x9E));
+            var accent = Get("AccentBrush", Color.FromRgb(0xE0, 0x52, 0x7B));
+            var hover = Get("HoverBgBrush", Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
 
             return new PluginPalette
             {
@@ -59,7 +60,7 @@ namespace LiveHelper.PluginApi
                 SubText = sub,
                 Accent = accent,
                 Border = border,
-                Hover = BlendProps(border, text, 0.12)
+                Hover = hover
             };
         }
 
@@ -67,27 +68,7 @@ namespace LiveHelper.PluginApi
         public static PluginPalette Fallback()
         {
             bool dark = IsSystemDark();
-            return dark
-                ? new PluginPalette
-                {
-                    Bg = Color.FromRgb(0x21, 0x23, 0x27),
-                    BgAlt = Color.FromRgb(0x18, 0x19, 0x1C),
-                    Text = Color.FromRgb(0xE8, 0xEA, 0xED),
-                    SubText = Color.FromRgb(0x9A, 0x9F, 0xA8),
-                    Accent = Color.FromRgb(0x00, 0xBB, 0xF5),
-                    Border = Color.FromRgb(0x2E, 0x31, 0x36),
-                    Hover = Color.FromRgb(0x33, 0x36, 0x3C)
-                }
-                : new PluginPalette
-                {
-                    Bg = Color.FromRgb(0xF4, 0xF5, 0xF7),
-                    BgAlt = Color.FromRgb(0xFF, 0xFF, 0xFF),
-                    Text = Color.FromRgb(0x18, 0x1A, 0x1C),
-                    SubText = Color.FromRgb(0x8A, 0x8F, 0x99),
-                    Accent = Color.FromRgb(0x00, 0xAE, 0xEC),
-                    Border = Color.FromRgb(0xE1, 0xE4, 0xEA),
-                    Hover = Color.FromRgb(0xE8, 0xEA, 0xEE)
-                };
+            return dark ? DarkTheme() : LightTheme();
         }
 
         /// <summary>系统是不是深色主题</summary>
@@ -106,33 +87,33 @@ namespace LiveHelper.PluginApi
         }
 
         /// <summary>
-        /// 深色主题：深底 + 白字。
+        /// 深色主题：Graphite / Linear 炭黑 + 纯白字 + 玫瑰红点缀。
         /// 背景和文字成对定义，不可能出现深底深字。
         /// </summary>
         public static PluginPalette DarkTheme() => new PluginPalette
         {
-            Bg = Color.FromRgb(0x21, 0x23, 0x27),
-            BgAlt = Color.FromRgb(0x2B, 0x2E, 0x33),
-            Text = Color.FromRgb(0xF0, 0xF2, 0xF5),        // 白字
-            SubText = Color.FromRgb(0xB4, 0xB9, 0xC2),
-            Accent = Color.FromRgb(0x00, 0xBB, 0xF5),
-            Border = Color.FromRgb(0x3A, 0x3E, 0x44),
-            Hover = Color.FromRgb(0x33, 0x36, 0x3C)
+            Bg = Color.FromRgb(0x16, 0x18, 0x1D),
+            BgAlt = Color.FromRgb(0x1E, 0x20, 0x27),
+            Text = Color.FromRgb(0xF5, 0xF6, 0xFA),
+            SubText = Color.FromRgb(0x8A, 0x90, 0x9E),
+            Accent = Color.FromRgb(0xE0, 0x52, 0x7B),
+            Border = Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF),
+            Hover = Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF)
         };
 
         /// <summary>
-        /// 浅色主题：白底 + 黑字。
+        /// 浅色主题：Paper Clean 纸白 + 深墨字 + 玫瑰红点缀。
         /// 背景和文字成对定义，不可能出现白底白字。
         /// </summary>
         public static PluginPalette LightTheme() => new PluginPalette
         {
-            Bg = Color.FromRgb(0xFA, 0xFB, 0xFC),
-            BgAlt = Color.FromRgb(0xF0, 0xF2, 0xF5),
-            Text = Color.FromRgb(0x18, 0x1A, 0x1C),        // 黑字
-            SubText = Color.FromRgb(0x5A, 0x60, 0x68),
-            Accent = Color.FromRgb(0x00, 0xAE, 0xEC),
-            Border = Color.FromRgb(0xDD, 0xE1, 0xE7),
-            Hover = Color.FromRgb(0xE8, 0xEA, 0xEE)
+            Bg = Color.FromRgb(0xF8, 0xF9, 0xFB),
+            BgAlt = Color.FromRgb(0xFF, 0xFF, 0xFF),
+            Text = Color.FromRgb(0x14, 0x16, 0x1B),
+            SubText = Color.FromRgb(0x64, 0x6B, 0x78),
+            Accent = Color.FromRgb(0xE0, 0x4E, 0x78),
+            Border = Color.FromArgb(0x1A, 0x0F, 0x17, 0x2A),
+            Hover = Color.FromArgb(0x0D, 0x0F, 0x17, 0x2A)
         };
 
         /// <summary>旧名字，保留兼容</summary>

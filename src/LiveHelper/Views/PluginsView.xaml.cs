@@ -629,14 +629,22 @@ namespace LiveHelper.Views
                 {
                     Title = plugin.DisplayName + " 设置",
                     Icon = MainWindow.Instance?.Icon,
-                    Width = 480,
-                    Height = 620,
+                    Width = 540,
+                    Height = 650,
+                    MinWidth = 440,
+                    MinHeight = 460,
                     Owner = Window.GetWindow(this),
                     WindowStartupLocation = WindowStartupLocation.CenterOwner,
                     Content = view
                 };
-                win.SetResourceReference(Control.BackgroundProperty, "BgBrush");
-                win.SourceInitialized += (_, _) => Services.ThemeService.ApplyTitleBarTheme(win);
+                System.Windows.Media.TextOptions.SetTextFormattingMode(win, System.Windows.Media.TextFormattingMode.Ideal);
+                System.Windows.Media.TextOptions.SetTextRenderingMode(win, System.Windows.Media.TextRenderingMode.ClearType);
+                win.SetResourceReference(Control.BackgroundProperty, "WindowBgBrush");
+                win.SourceInitialized += (_, _) =>
+                {
+                    Services.ThemeService.ApplyTitleBarTheme(win);
+                    Services.ThemeService.ApplyBackdrop(win);
+                };
 
                 win.ShowDialog();
             }

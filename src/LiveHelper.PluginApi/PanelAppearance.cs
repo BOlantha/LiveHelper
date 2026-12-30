@@ -148,6 +148,67 @@ namespace LiveHelper.PluginApi
         /// <summary>设置页内容最大宽度（避免拉太宽）</summary>
         public const double ContentMaxWidth = 620;
 
+        /// <summary>创建与主程序完全同源的 Linear 极简卡片容器</summary>
+        public static Border CreateSettingsCard(UIElement child, Thickness? margin = null, Thickness? padding = null)
+        {
+            var card = new Border
+            {
+                Child = child,
+                Margin = margin ?? new Thickness(0, 0, 0, 14),
+                CornerRadius = new CornerRadius(10),
+                BorderThickness = new Thickness(1),
+                Padding = padding ?? new Thickness(18, 16, 18, 16),
+                SnapsToDevicePixels = true
+            };
+            card.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
+            card.SetResourceReference(Border.BorderBrushProperty, "CardRimBrush");
+            return card;
+        }
+
+        /// <summary>创建卡片内统一的区块标题</summary>
+        public static TextBlock CreateSectionHeader(string title, Thickness? margin = null)
+        {
+            var tb = new TextBlock
+            {
+                Text = title,
+                FontSize = 14.5,
+                FontWeight = FontWeights.SemiBold,
+                Margin = margin ?? new Thickness(0, 0, 0, 12)
+            };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            return tb;
+        }
+
+        /// <summary>创建与主程序同源的高对比主按钮（深色雪白黑字 / 浅色炭黑白字）</summary>
+        public static Button CreatePrimaryButton(string text, double height = 36, Thickness? padding = null)
+        {
+            var btn = new Button
+            {
+                Content = text,
+                Height = height,
+                Padding = padding ?? new Thickness(20, 0, 20, 0),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            if (Application.Current?.TryFindResource("PrimaryButton") is Style st)
+                btn.Style = st;
+            return btn;
+        }
+
+        /// <summary>创建与主程序同源的 Linear 无硬框次要按钮</summary>
+        public static Button CreateGhostButton(string text, double height = 34, Thickness? padding = null)
+        {
+            var btn = new Button
+            {
+                Content = text,
+                Height = height,
+                Padding = padding ?? new Thickness(14, 0, 14, 0),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            if (Application.Current?.TryFindResource("GhostButton") is Style st)
+                btn.Style = st;
+            return btn;
+        }
+
         /// <summary>
         /// 无选中/无悬停高亮的 ListBoxItem 样式。
         ///

@@ -36,7 +36,7 @@ namespace DanmakuTts
             _plugin = plugin;
             _cfg = plugin.Config;
 
-            Background = (Brush)Application.Current.TryFindResource("BgBrush") ?? Brushes.White;
+            Background = Brushes.Transparent;
             Build();
             LoadValues();
         }
@@ -53,11 +53,23 @@ namespace DanmakuTts
                 Content = root
             };
 
-            BuildMasterSwitch(root);
-            BuildVoiceSection(root);
-            BuildContentSection(root);
-            BuildFilterSection(root);
-            BuildTestSection(root);
+            var topCard = new StackPanel();
+            BuildMasterSwitch(topCard);
+            BuildVoiceSection(topCard);
+            root.Children.Add(LiveHelper.PluginApi.PanelAppearance.CreateSettingsCard(topCard));
+
+            var contentCard = new StackPanel();
+            BuildContentSection(contentCard);
+            root.Children.Add(LiveHelper.PluginApi.PanelAppearance.CreateSettingsCard(contentCard));
+
+            var filterCard = new StackPanel();
+            BuildFilterSection(filterCard);
+            root.Children.Add(LiveHelper.PluginApi.PanelAppearance.CreateSettingsCard(filterCard));
+
+            var testCard = new StackPanel();
+            BuildTestSection(testCard);
+            root.Children.Add(LiveHelper.PluginApi.PanelAppearance.CreateSettingsCard(testCard));
+
             BuildSaveSection(root);
         }
 
@@ -412,9 +424,9 @@ namespace DanmakuTts
         private static TextBlock Header(string text) => new TextBlock
         {
             Text = text,
-            FontSize = 14,
+            FontSize = 14.5,
             FontWeight = FontWeights.SemiBold,
-            Margin = new Thickness(0, 16, 0, 10)
+            Margin = new Thickness(0, 0, 0, 12)
         };
 
         private static TextBlock Label(string text) => new TextBlock

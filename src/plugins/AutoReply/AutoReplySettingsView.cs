@@ -36,23 +36,24 @@ namespace AutoReply
         {
             Background = Brushes.Transparent;
 
-            var root = new StackPanel { Margin = LiveHelper.PluginApi.PanelAppearance.PagePadding };
+            var root = new StackPanel { Margin = PanelAppearance.PagePadding };
 
-            root.Children.Add(Head("关键词提醒"));
-            root.Children.Add(Note(
+            // 卡片 1：基础开关
+            var basicCard = new StackPanel();
+            basicCard.Children.Add(PanelAppearance.CreateSectionHeader("关键词提醒", new Thickness(0, 0, 0, 6)));
+            basicCard.Children.Add(Note(
                 "弹幕里出现关键词时提醒你。默认只提醒、不自动发弹幕 —— " +
                 "自动发有被判刷屏的风险，需要的话自己开。"));
-
-            root.Children.Add(new Border { Height = 12 });
+            basicCard.Children.Add(new Border { Height = 12 });
 
             _chkEnabled = new CheckBox
             {
                 Content = "启用关键词提醒",
                 IsChecked = _plugin.Config.Enabled,
-                Margin = new Thickness(0, 0, 0, 8),
+                Margin = new Thickness(0, 0, 0, 10),
                 Foreground = _pal.TextBrush
             };
-            root.Children.Add(_chkEnabled);
+            basicCard.Children.Add(_chkEnabled);
 
             _chkRemindOnly = new CheckBox
             {
@@ -61,28 +62,20 @@ namespace AutoReply
                 Margin = new Thickness(0, 0, 0, 4),
                 Foreground = _pal.TextBrush
             };
-            root.Children.Add(_chkRemindOnly);
+            basicCard.Children.Add(_chkRemindOnly);
+            basicCard.Children.Add(Note("关掉这个开关后，命中关键词会自动用你的账号发一条回复。"));
+            root.Children.Add(PanelAppearance.CreateSettingsCard(basicCard));
 
-            root.Children.Add(Note("关掉这个开关后，命中关键词会自动用你的账号发一条回复。"));
-            root.Children.Add(new Border { Height = 16 });
+            // 卡片 2：规则列表
+            var rulesCard = new StackPanel();
+            rulesCard.Children.Add(PanelAppearance.CreateSectionHeader("关键词规则", new Thickness(0, 0, 0, 6)));
+            rulesCard.Children.Add(Note("关键词多个用 | 分隔，例如：配置|怎么设置|在哪"));
 
-            // 规则列表
-            root.Children.Add(Head("规则"));
-            root.Children.Add(Note("关键词多个用 | 分隔，例如：配置|怎么设置|在哪"));
+            _ruleHost = new StackPanel { Margin = new Thickness(0, 10, 0, 8) };
+            rulesCard.Children.Add(_ruleHost);
 
-            _ruleHost = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
-            root.Children.Add(_ruleHost);
-
-            var addBtn = new Button
-            {
-                Content = "+ 添加规则",
-                Height = 32,
-                Margin = new Thickness(0, 0, 0, 16),
-                Cursor = System.Windows.Input.Cursors.Hand,
-                Background = _pal.BgAltBrush,
-                Foreground = _pal.TextBrush,
-                BorderBrush = _pal.BorderBrush
-            };
+            var addBtn = PanelAppearance.CreateGhostButton("+ 添加规则", 32);
+            addBtn.HorizontalAlignment = HorizontalAlignment.Left;
             addBtn.Click += (s, e) =>
             {
                 _plugin.Config.Rules.Add(new ReplyRule
@@ -93,20 +86,22 @@ namespace AutoReply
                 });
                 ReloadRules();
             };
-            root.Children.Add(addBtn);
+            rulesCard.Children.Add(addBtn);
+            root.Children.Add(PanelAppearance.CreateSettingsCard(rulesCard));
 
-            // 定时公告
-            root.Children.Add(Head("定时公告"));
+            // 卡片 3：定时公告
+            var annCard = new StackPanel();
+            annCard.Children.Add(PanelAppearance.CreateSectionHeader("定时公告"));
             _chkAnnounce = new CheckBox
             {
                 Content = "开启定时自动发公告",
                 IsChecked = _plugin.Config.AnnounceEnabled,
-                Margin = new Thickness(0, 6, 0, 8),
+                Margin = new Thickness(0, 0, 0, 10),
                 Foreground = _pal.TextBrush
             };
-            root.Children.Add(_chkAnnounce);
+            annCard.Children.Add(_chkAnnounce);
 
-            var annRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+            var annRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
             annRow.Children.Add(new TextBlock
             {
                 Text = "间隔（分钟，≥3）：",
@@ -117,39 +112,40 @@ namespace AutoReply
             _txtAnnounceMin = new TextBox
             {
                 Text = Math.Max(3, _plugin.Config.AnnounceIntervalMinutes).ToString(),
-                Width = 64,
-                Height = 28,
-                MinHeight = 28,
+                Width = 72,
+                Height = 32,
+                MinHeight = 32,
                 VerticalContentAlignment = VerticalAlignment.Center
             };
             annRow.Children.Add(_txtAnnounceMin);
-            root.Children.Add(annRow);
+            annCard.Children.Add(annRow);
 
             _txtAnnounceText = new TextBox
             {
                 Text = _plugin.Config.AnnounceText ?? "",
                 AcceptsReturn = true,
                 TextWrapping = TextWrapping.Wrap,
-                Height = 68,
-                Padding = new Thickness(8, 6, 8, 6),
-                Margin = new Thickness(0, 0, 0, 14),
+                Height = 72,
+                Padding = new Thickness(10, 6, 10, 6),
                 VerticalContentAlignment = VerticalAlignment.Top,
                 ToolTip = "每行一条公告，按顺序轮播发送"
             };
-            root.Children.Add(_txtAnnounceText);
+            annCard.Children.Add(_txtAnnounceText);
+            root.Children.Add(PanelAppearance.CreateSettingsCard(annCard));
 
-            // 礼物 / 上舰自动答谢
-            root.Children.Add(Head("礼物 / 上舰自动答谢"));
+            // 卡片 4：礼物 / 上舰自动答谢
+            var thankCard = new StackPanel();
+            thankCard.Children.Add(PanelAppearance.CreateSectionHeader("礼物 / 上舰自动答谢"));
             _chkThankGift = new CheckBox
             {
                 Content = "收到付费礼物或上舰时自动公屏答谢（仅开播时生效）",
                 IsChecked = _plugin.Config.ThankGiftEnabled,
-                Margin = new Thickness(0, 6, 0, 8),
+                Margin = new Thickness(0, 0, 0, 10),
                 Foreground = _pal.TextBrush
             };
-            root.Children.Add(_chkThankGift);
+            thankCard.Children.Add(_chkThankGift);
 
-            var thankRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+            var thankRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
             thankRow.Children.Add(new TextBlock
             {
                 Text = "最低金额（元）：",
@@ -160,35 +156,28 @@ namespace AutoReply
             _txtThankMinYuan = new TextBox
             {
                 Text = Math.Max(0, _plugin.Config.ThankGiftMinPrice).ToString("0.##"),
-                Width = 64,
-                Height = 28,
-                MinHeight = 28,
+                Width = 72,
+                Height = 32,
+                MinHeight = 32,
                 VerticalContentAlignment = VerticalAlignment.Center
             };
             thankRow.Children.Add(_txtThankMinYuan);
-            root.Children.Add(thankRow);
+            thankCard.Children.Add(thankRow);
 
             _txtThankGiftTpl = new TextBox
             {
                 Text = _plugin.Config.ThankGiftTemplate ?? "感谢 $USER 送的 $GIFT！",
-                Height = 32,
-                MinHeight = 32,
-                Margin = new Thickness(0, 0, 0, 16),
+                Height = 34,
+                MinHeight = 34,
                 VerticalContentAlignment = VerticalAlignment.Center,
                 ToolTip = "支持占位符：$USER、$GIFT、$NUM"
             };
-            root.Children.Add(_txtThankGiftTpl);
+            thankCard.Children.Add(_txtThankGiftTpl);
+            root.Children.Add(PanelAppearance.CreateSettingsCard(thankCard));
 
             // 保存
-            var saveBtn = new Button
-            {
-                Content = "保存设置",
-                Height = 36,
-                Background = _pal.AccentBrush,
-                Foreground = Brushes.White,
-                BorderThickness = new Thickness(0),
-                Cursor = System.Windows.Input.Cursors.Hand
-            };
+            var saveBtn = PanelAppearance.CreatePrimaryButton("保存设置", 36);
+            saveBtn.HorizontalAlignment = HorizontalAlignment.Left;
             saveBtn.Click += (s, e) => Save();
             root.Children.Add(saveBtn);
 
@@ -292,11 +281,11 @@ namespace AutoReply
                 _rule = rule;
                 _pal = pal;
 
-                Background = pal.BgAltBrush;
-                BorderBrush = pal.BorderBrush;
+                SetResourceReference(BackgroundProperty, "CardAltBgBrush");
+                SetResourceReference(BorderBrushProperty, "BorderBrush");
                 BorderThickness = new Thickness(1);
-                CornerRadius = new CornerRadius(6);
-                Padding = new Thickness(10);
+                CornerRadius = new CornerRadius(8);
+                Padding = new Thickness(12);
                 Margin = new Thickness(0, 0, 0, 8);
 
                 var stack = new StackPanel();

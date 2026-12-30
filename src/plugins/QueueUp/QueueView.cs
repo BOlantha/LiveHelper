@@ -73,8 +73,8 @@ namespace QueueUp
 
             // 排队列表
             var listCard = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(10) };
-            listCard.SetResourceReference(Border.BackgroundProperty, "PanelBgBrush");
-            listCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+            listCard.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
+            listCard.SetResourceReference(Border.BorderBrushProperty, "CardRimBrush");
             _listPanel = new StackPanel();
             listCard.Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _listPanel };
             Grid.SetRow(listCard, 2);

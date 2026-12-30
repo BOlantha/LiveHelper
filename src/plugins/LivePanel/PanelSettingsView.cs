@@ -24,12 +24,23 @@ namespace LivePanel
         {
             _plugin = plugin;
 
+            Background = Brushes.Transparent;
             var root = new StackPanel();
 
             BuildWarning(root);
-            BuildSendToggle(root);
-            BuildDisplayOptions(root);
-            BuildAppearance(root);
+
+            var sendCard = new StackPanel();
+            BuildSendToggle(sendCard);
+            root.Children.Add(PanelAppearance.CreateSettingsCard(sendCard));
+
+            var displayCard = new StackPanel();
+            BuildDisplayOptions(displayCard);
+            root.Children.Add(PanelAppearance.CreateSettingsCard(displayCard));
+
+            var appearCard = new StackPanel();
+            BuildAppearance(appearCard);
+            root.Children.Add(PanelAppearance.CreateSettingsCard(appearCard));
+
             BuildSaveButton(root);
 
             Content = new ScrollViewer
@@ -50,12 +61,12 @@ namespace LivePanel
         {
             var warnBox = new Border
             {
-                Background = Brush("BgBrush"),
-                BorderBrush = Brush("WarnBrush"),
+                Background = Brush("GiftTintBrush"),
+                BorderBrush = Brush("CardRimBrush"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(14, 12, 14, 12),
-                Margin = new Thickness(0, 0, 0, 18)
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(16, 12, 16, 12),
+                Margin = new Thickness(0, 0, 0, 14)
             };
 
             warnBox.Child = new TextBlock
@@ -254,11 +265,8 @@ namespace LivePanel
 
             _cmbScheme = new ComboBox
             {
-                Height = 30,
-                Margin = new Thickness(0, 0, 0, 8),
-                Background = Brush("PanelBgBrush"),
-                Foreground = Brush("TextBrush"),
-                BorderBrush = Brush("BorderBrush")
+                Height = 34,
+                Margin = new Thickness(0, 0, 0, 8)
             };
 
             _cmbScheme.Items.Add(new ComboBoxItem { Content = "跟随主程序", Tag = "auto" });
@@ -284,23 +292,11 @@ namespace LivePanel
         /// <summary>保存按钮</summary>
         private void BuildSaveButton(StackPanel root)
         {
-            // ── 保存 ──
-            var saveBtn = new Button
-            {
-                Content = "保存设置",
-                Height = 34,
-                MinWidth = 110,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                FontSize = 13,
-                BorderThickness = new Thickness(0),
-                Cursor = System.Windows.Input.Cursors.Hand
-            };
-            var accent = Brush("AccentBrush");
-            saveBtn.Background = accent;
-            saveBtn.Foreground = Brushes.White;
+            var saveBtn = PanelAppearance.CreatePrimaryButton("保存设置", 36);
+            saveBtn.MinWidth = 112;
+            saveBtn.HorizontalAlignment = HorizontalAlignment.Left;
             saveBtn.Click += (s, e) => Save();
             root.Children.Add(saveBtn);
-
         }
 
         private void Load()

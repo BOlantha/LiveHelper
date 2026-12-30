@@ -39,9 +39,19 @@ namespace Viewers
             var root = new StackPanel();
 
             BuildTip(root);
-            BuildRefreshSection(root);
-            BuildDisplaySection(root);
-            BuildAppearanceSection(root);
+
+            var refreshCard = new StackPanel();
+            BuildRefreshSection(refreshCard);
+            root.Children.Add(LiveHelper.PluginApi.PanelAppearance.CreateSettingsCard(refreshCard));
+
+            var displayCard = new StackPanel();
+            BuildDisplaySection(displayCard);
+            root.Children.Add(LiveHelper.PluginApi.PanelAppearance.CreateSettingsCard(displayCard));
+
+            var appearCard = new StackPanel();
+            BuildAppearanceSection(appearCard);
+            root.Children.Add(LiveHelper.PluginApi.PanelAppearance.CreateSettingsCard(appearCard));
+
             BuildSaveButton(root);
 
             // 内边距放在 ScrollViewer 上：之前放在外层 Border 里，
@@ -60,26 +70,18 @@ namespace Viewers
         /// <summary>顶部说明卡片：解释这是高能榜不是全部观众</summary>
         private void BuildTip(StackPanel root)
         {
-            // 说明卡片：用 BgAlt（比窗口底略深/略浅一档），
-            // 和背景同色的话边框看不出来，整块会糊在一起。
-            var tip = new Border
-            {
-                Background = _pal.BgAltBrush,
-                BorderBrush = Comm("BorderBrush"),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(14, 12, 14, 12),
-                Margin = new Thickness(0, 0, 0, 18)
-            };
-            tip.Child = new TextBlock
-            {
-                Text = "这只是「高能榜」，不是全部观众。\n" +
-                       "只有发过弹幕、投过心、送过礼的人才会出现在列表里。\n" +
-                       "纯围观的观众 B 站不提供名单。",
-                FontSize = 12,
-                TextWrapping = TextWrapping.Wrap,
-                Foreground = Comm("SubTextBrush")
-            };
+            var tip = LiveHelper.PluginApi.PanelAppearance.CreateSettingsCard(
+                new TextBlock
+                {
+                    Text = "这只是「高能榜」，不是全部观众。\n" +
+                           "只有发过弹幕、投过心、送过礼的人才会出现在列表里。\n" +
+                           "纯围观的观众 B 站不提供名单。",
+                    FontSize = 12,
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = Comm("SubTextBrush")
+                },
+                new Thickness(0, 0, 0, 14),
+                new Thickness(16, 12, 16, 12));
             root.Children.Add(tip);
         }
 
@@ -167,11 +169,8 @@ namespace Viewers
 
             _cmbScheme = new ComboBox
             {
-                Height = 30,
-                Margin = new Thickness(0, 0, 0, 20),
-                Background = _pal.BgAltBrush,
-                Foreground = _pal.TextBrush,
-                BorderBrush = _pal.BorderBrush
+                Height = 34,
+                Margin = new Thickness(0, 0, 0, 4)
             };
 
             _cmbScheme.Items.Add(new ComboBoxItem { Content = "跟随主程序", Tag = "auto" });
@@ -187,22 +186,11 @@ namespace Viewers
         /// <summary>保存按钮</summary>
         private void BuildSaveButton(StackPanel root)
         {
-            // 保存
-            var saveBtn = new Button
-            {
-                Content = "保存设置",
-                Height = 34,
-                MinWidth = 110,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                FontSize = 13,
-                BorderThickness = new Thickness(0),
-                Background = Comm("AccentBrush"),
-                Foreground = Brushes.White,
-                Cursor = System.Windows.Input.Cursors.Hand
-            };
+            var saveBtn = LiveHelper.PluginApi.PanelAppearance.CreatePrimaryButton("保存设置", 36);
+            saveBtn.MinWidth = 112;
+            saveBtn.HorizontalAlignment = HorizontalAlignment.Left;
             saveBtn.Click += (s, e) => Save();
             root.Children.Add(saveBtn);
-
         }
 
         private void Load()
