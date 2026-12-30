@@ -55,6 +55,15 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-31 02:44 | Gemini | commit `f537a89` | 清理残留文件与死样式 + 升级 Stats 弹幕趋势迷你折线图与 VotePoll 粉丝牌过滤/历史中奖名单
+- 改了什么：
+  1. **清理废文件与死样式**：删除早期残留的 `src/LiveHelper/App.xaml.withstyles`，清理 `Styles.xaml` 中已废弃的 `SidebarNavButton`、`TitleBarButton`、`TitleBarCloseButton`（净减 142 行）。
+  2. **开播统计 (`Stats`) 迷你弹幕趋势折线图**（`StatsPanelView.cs`）：新增近 15 分钟每分钟弹幕量趋势折线图（`Polyline` + 实时峰值标注 `峰值 X/分`）。
+  3. **投票抽奖 (`VotePoll`) 升级**（`VotePollPlugin.cs`、`VotePollView.cs`）：新增「仅限佩戴粉丝牌的观众参与」开关（按 `FanMedalLevel > 0` 过滤），以及「历史中奖名单」记录与「复制名单 / 清空」按钮。
+  4. **浅色模式核验**：确认 `ThemeService.cs` 浅色模式下高对比色块自动翻转为墨黑底 `#16181D` + 纯白字 `#FFFFFF`，云母与发丝边对比度完整。
+- 涉及文件：`App.xaml.withstyles`（删）、`Styles.xaml`、`StatsPanelView.cs`、`VotePollPlugin.cs`、`VotePollView.cs`。
+- 验证：`build.bat` Release 构建 + 部署 **0 错误 / 0 警告**；独立进程拉起最新版 `LiveHelper.exe --show`（PID 12348）正常运行。
+
 ### 2026-12-31 02:34 | Gemini | commit `ee8b937` | 插件悬浮窗锁定模式收紧：锁定时除解锁 🔒 按钮外全部彻底穿透，无法选中或误点任何控件
 - 改了什么：
   1. **严格锁定穿透判定**（`PluginsView.WindowChrome.cs`）：`IsCursorOverInteractive` 在 `IsLocked(win)` 为 `true` 时，仅放行 `IsLockToggleButton`（带 `Tag="lock-toggle"` 或锁图标/解锁提示的按钮），其余输入框、发送按钮、设置按钮、关闭按钮、滑块、滚动条和标题栏一律返回 `false` 保持 `WS_EX_TRANSPARENT` 穿透。
