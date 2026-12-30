@@ -55,6 +55,14 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-30 10:02 | Gemini | commit `e154801` | 全插件外观与设置页全面统一至 Win11 Mica 云母 + Linear 极简无框体系
+- 改了什么：
+  1. **公共配色与控件底座**（`PluginPalette.cs`、`PanelAppearance.cs`）：`PluginPalette` 淘汰旧版 `#212327` 与过时亮蓝 `#00BBF5`，全面同步为 Graphite / Linear 炭黑与 Paper Clean 浅色 + 玫瑰红 `#E0527B` 点缀 + 透明极细发丝边；`PanelAppearance` 新增 `CreateSettingsCard` / `CreateSectionHeader` / `CreatePrimaryButton` / `CreateGhostButton` 统一工厂。
+  2. **插件设置弹窗宿主升级**（`PluginsView.xaml.cs`）：插件设置弹窗启用 Win11 原生 `ApplyBackdrop` 云母材质、`WindowBgBrush`、`ClearType` 锐利渲染，默认尺寸调整为 `540×650`。
+  3. **全部 5 个插件设置页 + 2 个无设置页插件视图重构**（`TtsSettingsView.cs`、`StatsSettingsView.cs`、`ViewerSettingsView.cs`、`PanelSettingsView.cs`、`AutoReplySettingsView.cs`、`VotePollView.cs`、`QueueView.cs`）：全部升级为透明云母画布 + Linear 极简卡片分组 + 统一高对比主按钮 / 无硬框次要按钮，移除所有写死的旧底色与亮色硬边框。
+- 涉及文件：`PluginPalette.cs`、`PanelAppearance.cs`、`PluginsView.xaml.cs`、全部 7 款插件视图/设置页（共 10 个文件）。
+- 验证：`build.bat` Release 构建 + 部署 **0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe`，日志确认全部插件无报错正常加载与运行。
+
 ### 2026-12-30 09:29 | Gemini | commit `5e1f730` | 弹幕朗读插件升级至 v0.4.0：接入微软 Edge 神经语音（Sec-MS-GEC v2）、可配置礼物连击合并与跳过清空队列
 - 改了什么：
   1. **微软 Edge 免费神经语音引擎**（`Tts/EdgeTtsEngine.cs`）：零外部依赖移植最新 `Sec-MS-GEC v2` 鉴权协议与 WebSocket MP3 流直出，内置晓晓、云希、晓伊、云健、云扬、东北晓北、陕西晓妮、粤语晓佳、台湾晓臻、日语 Nanami 共 10 款神经音色；支持直连优先、失败自动切系统代理；Edge 偶发失败时自动无缝回退百度免费在线语音。
