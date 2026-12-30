@@ -13,9 +13,11 @@ namespace VotePoll
         private readonly StackPanel _voteResultPanel;
 
         private readonly TextBox _raffleKwBox;
+        private readonly CheckBox _medalOnlyBox;
         private readonly Button _raffleBtn;
         private readonly TextBlock _raffleStatus;
         private readonly TextBlock _winnerText;
+        private readonly TextBlock _historyText;
 
         public VotePollView(VotePollPlugin plugin)
         {
@@ -103,6 +105,17 @@ namespace VotePoll
             _raffleStatus.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
             rStack.Children.Add(_raffleStatus);
 
+            _medalOnlyBox = new CheckBox
+            {
+                Content = "仅限佩戴粉丝牌的观众参与",
+                IsChecked = _plugin.RequireMedal,
+                FontSize = 12,
+                Margin = new Thickness(0, 0, 0, 10)
+            };
+            _medalOnlyBox.Checked += (_, _) => _plugin.RequireMedal = true;
+            _medalOnlyBox.Unchecked += (_, _) => _plugin.RequireMedal = false;
+            rStack.Children.Add(_medalOnlyBox);
+
             var winBox = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(12, 10, 12, 10) };
             winBox.SetResourceReference(Border.BackgroundProperty, "AccentTintBrush");
             winBox.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
@@ -110,6 +123,37 @@ namespace VotePoll
             _winnerText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
             winBox.Child = _winnerText;
             rStack.Children.Add(winBox);
+
+            // 历史中奖记录 + 复制/清空
+            var histHeader = new Grid { Margin = new Thickness(0, 12, 0, 6) };
+            var histTitle = new TextBlock { Text = "历史中奖名单", FontSize = 12, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center };
+            histTitle.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
+            var histBtns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var copyWinBtn = new Button { Content = "复制名单", Height = 24, Padding = new Thickness(10, 0, 10, 0), FontSize = 11, Margin = new Thickness(0, 0, 6, 0) };
+            copyWinBtn.SetResourceReference(StyleProperty, "GhostButton");
+            copyWinBtn.Click += (_, _) =>
+            {
+                var hist = _plugin.WinnerHistory();
+                if (hist.Count > 0) Clipboard.SetText(string.Join("\n", hist));
+            };
+            var clearWinBtn = new Button { Content = "清空", Height = 24, Padding = new Thickness(10, 0, 10, 0), FontSize = 11 };
+            clearWinBtn.SetResourceReference(StyleProperty, "GhostButton");
+            clearWinBtn.Click += (_, _) => _plugin.ClearWinners();
+            histBtns.Children.Add(copyWinBtn);
+            histBtns.Children.Add(clearWinBtn);
+            histHeader.Children.Add(histTitle);
+            histHeader.Children.Add(histBtns);
+            rStack.Children.Add(histHeader);
+
+            _historyText = new TextBlock
+            {
+                Text = "暂无中奖记录",
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 20
+            };
+            _historyText.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
+            rStack.Children.Add(_historyText);
 
             raffleCard.Child = rStack;
             root.Children.Add(raffleCard);
@@ -156,6 +200,9 @@ namespace VotePoll
             _winnerText.Text = string.IsNullOrEmpty(_plugin.LastWinner)
                 ? "中奖水友：暂未开奖"
                 : $"🎉 中奖水友：{_plugin.LastWinner}";
+
+            var hist = _plugin.WinnerHistory();
+            _historyText.Text = hist.Count == 0 ? "暂无中奖记录" : string.Join("\n", hist);
         }
     }
 }

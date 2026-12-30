@@ -22,6 +22,9 @@ namespace Stats
         private TextBlock _lblOnline;
         private TextBlock _lblEnter;
         private TextBlock _lblBusiest;
+        private System.Windows.Shapes.Polyline _sparkLine;
+        private Canvas _sparkCanvas;
+        private TextBlock _sparkPeakLabel;
         private bool _embedded;
 
         public StatsPanelView(StatsPlugin plugin)
@@ -39,7 +42,7 @@ namespace Stats
 
         public string WindowTitle => "开播统计";
         public double WindowWidth => 300;
-        public double WindowHeight => 300;
+        public double WindowHeight => 360;
         public double WindowMinWidth => 240;
         public double WindowMinHeight => 180;
         public bool CompactChrome => true;
@@ -148,6 +151,47 @@ namespace Stats
 
             root.Children.Add(new Border { Height = 8 });
 
+            // 迷你弹幕趋势折线图（近 15 分钟每分钟弹幕量）
+            var sparkHeader = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+            sparkHeader.Children.Add(new TextBlock
+            {
+                Text = "弹幕趋势（近 15 分钟）",
+                FontSize = 10.5,
+                Foreground = _pal.SubTextBrush
+            });
+            _sparkPeakLabel = new TextBlock
+            {
+                Text = "",
+                FontSize = 10.5,
+                FontFamily = new FontFamily("Consolas"),
+                Foreground = _pal.SubTextBrush,
+                HorizontalAlignment = HorizontalAlignment.Right
+            };
+            sparkHeader.Children.Add(_sparkPeakLabel);
+            root.Children.Add(sparkHeader);
+
+            var sparkBorder = new Border
+            {
+                Height = 42,
+                CornerRadius = new CornerRadius(6),
+                BorderBrush = _pal.BorderBrush,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(4, 4, 4, 4),
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            _sparkCanvas = new Canvas { ClipToBounds = true };
+            _sparkLine = new System.Windows.Shapes.Polyline
+            {
+                Stroke = _pal.AccentBrush,
+                StrokeThickness = 1.6,
+                StrokeLineJoin = PenLineJoin.Round,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round
+            };
+            _sparkCanvas.Children.Add(_sparkLine);
+            sparkBorder.Child = _sparkCanvas;
+            root.Children.Add(sparkBorder);
+
             var hint = new TextBlock
             {
                 Text = "下播后会自动保存小结",
@@ -255,6 +299,7 @@ namespace Stats
                     _lblEnter.Text = "0 人次";
                     _lblOnline.Text = "0 人";
                     _lblBusiest.Text = "—";
+                    UpdateSparkline(null);
                     return;
                 }
 
@@ -277,8 +322,51 @@ namespace Stats
                 _lblBusiest.Text = best != null && best.Danmaku > 0
                     ? $"{best.TimeText}（{best.Danmaku}）"
                     : "—";
+                UpdateSparkline(s);
             }
             catch (Exception ex) { _plugin.Context?.LogIgnore("忽略的异常", ex); }
+        }
+
+        private void UpdateSparkline(SessionStat s)
+        {
+            if (_sparkLine == null || _sparkCanvas == null) return;
+            var pts = new PointCollection();
+            if (s == null || s.Minutes == null || s.Minutes.Count == 0)
+            {
+                _sparkLine.Points = pts;
+                if (_sparkPeakLabel != null) _sparkPeakLabel.Text = "";
+                return;
+            }
+
+            double w = _sparkCanvas.ActualWidth > 10 ? _sparkCanvas.ActualWidth : 240;
+            double h = _sparkCanvas.ActualHeight > 10 ? _sparkCanvas.ActualHeight : 32;
+
+            int count = Math.Min(15, s.Minutes.Count);
+            int start = s.Minutes.Count - count;
+            int max = 1;
+            for (int i = start; i < s.Minutes.Count; i++)
+                if (s.Minutes[i].Danmaku > max) max = s.Minutes[i].Danmaku;
+
+            if (_sparkPeakLabel != null) _sparkPeakLabel.Text = $"峰值 {max}/分";
+
+            if (count == 1)
+            {
+                double y = h - (s.Minutes[start].Danmaku / (double)max) * (h - 6) - 3;
+                pts.Add(new Point(0, y));
+                pts.Add(new Point(w, y));
+            }
+            else
+            {
+                double step = w / (count - 1);
+                for (int i = 0; i < count; i++)
+                {
+                    int val = s.Minutes[start + i].Danmaku;
+                    double x = i * step;
+                    double y = h - (val / (double)max) * (h - 6) - 3;
+                    pts.Add(new Point(x, y));
+                }
+            }
+            _sparkLine.Points = pts;
         }
 
         private static string FormatDuration(TimeSpan d)

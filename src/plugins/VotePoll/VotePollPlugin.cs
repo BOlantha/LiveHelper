@@ -29,9 +29,26 @@ namespace VotePoll
         // 抽奖状态
         private readonly List<string> _pool = new();
         private readonly HashSet<string> _poolSet = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<string> _winners = new();
         public bool RaffleActive { get; private set; }
+        public bool RequireMedal { get; set; }
         public string RaffleKeyword { get; private set; } = "抽奖";
         public string LastWinner { get; private set; } = "";
+
+        public List<string> WinnerHistory()
+        {
+            lock (_lock) return new List<string>(_winners);
+        }
+
+        public void ClearWinners()
+        {
+            lock (_lock)
+            {
+                _winners.Clear();
+                LastWinner = "";
+            }
+            Changed?.Invoke();
+        }
 
         public event Action Changed;
 
@@ -111,6 +128,7 @@ namespace VotePoll
                     // 抽中后移出当前待抽池，避免连抽多名中奖者时重复抽中同一人
                     _pool.RemoveAt(idx);
                     LastWinner = winner;
+                    _winners.Insert(0, $"{DateTime.Now:HH:mm:ss} · {winner}");
                 }
             }
             Changed?.Invoke();
@@ -143,7 +161,11 @@ namespace VotePoll
                 if (RaffleActive && !string.IsNullOrEmpty(RaffleKeyword) &&
                     text.Equals(RaffleKeyword, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (_poolSet.Add(userKey))
+                    if (RequireMedal && m.FanMedalLevel <= 0)
+                    {
+                        // 仅限粉丝牌参与
+                    }
+                    else if (_poolSet.Add(userKey))
                     {
                         _pool.Add(m.UserName ?? userKey);
                         dirty = true;
