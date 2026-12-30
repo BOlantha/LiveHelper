@@ -316,13 +316,18 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="CodeBox" Grid.Column="0" Height="34" MinHeight="34" IsReadOnly="True"
                                      Style="{StaticResource MonoTextBox}"
                                      Background="{DynamicResource ControlBgBrush}"
                                      HorizontalScrollBarVisibility="Hidden"/>
-                            <Button Grid.Column="1" Content="复制" Style="{StaticResource GhostButton}"
-                                    Height="34" Padding="12,0" Margin="8,0,0,0" Click="CopyCode_Click"/>
+                            <Button x:Name="ToggleCodeMaskBtn" Grid.Column="1" Content="显示" Style="{StaticResource GhostButton}"
+                                    Height="34" Padding="10,0" Margin="6,0,0,0"
+                                    ToolTip="切换推流码显示 / 隐藏（默认隐藏防直播误露）"
+                                    Click="ToggleCodeMask_Click"/>
+                            <Button Grid.Column="2" Content="复制" Style="{StaticResource GhostButton}"
+                                    Height="34" Padding="12,0" Margin="6,0,0,0" Click="CopyCode_Click"/>
                         </Grid>
                     </StackPanel>
                 </Border>

@@ -98,7 +98,9 @@ namespace LiveHelper.Views
             _pendingAreaId = 0;
             RoomIdBox.Text = "";
             AddressBox.Text = "";
-            CodeBox.Text = "";
+            _rawStreamCode = "";
+            _showStreamCode = false;
+            ApplyStreamCodeDisplay();
             TitleBox.Text = "";
             try { if (CoverPreview != null) CoverPreview.Source = null; } catch { }
             _coverBytes = null;
@@ -623,7 +625,7 @@ namespace LiveHelper.Views
             if (mw == null || _roomId <= 0) return false;
 
             // 界面上已经有码，且不是强制刷新 → 保持不动
-            if (!force && !string.IsNullOrWhiteSpace(CodeBox.Text))
+            if (!force && !string.IsNullOrWhiteSpace(_rawStreamCode))
             {
                 Log.Info("UI", "已有推流码，跳过自动刷新（避免 trid 变化）");
                 return true;
@@ -765,7 +767,7 @@ namespace LiveHelper.Views
             var mw = MainWindow.Instance;
             if (mw == null || _busy) return;
 
-            if (_isLive && !string.IsNullOrWhiteSpace(CodeBox.Text))
+            if (_isLive && !string.IsNullOrWhiteSpace(_rawStreamCode))
             {
                 var r = MessageBox.Show(
                     "你现在正在直播。\n\n" +
@@ -1501,6 +1503,41 @@ namespace LiveHelper.Views
             }
         }
 
+        private string _rawStreamCode = "";
+        private bool _showStreamCode;
+
+        private void ApplyStreamCodeDisplay()
+        {
+            if (CodeBox == null) return;
+            if (string.IsNullOrEmpty(_rawStreamCode))
+            {
+                CodeBox.Text = "";
+                CodeBox.ToolTip = null;
+                if (CodeLenLabel != null) CodeLenLabel.Text = "";
+            }
+            else if (_showStreamCode)
+            {
+                CodeBox.Text = _rawStreamCode;
+                CodeBox.ToolTip = _rawStreamCode;
+                if (CodeLenLabel != null) CodeLenLabel.Text = $"{_rawStreamCode.Length} 字符";
+            }
+            else
+            {
+                CodeBox.Text = "••••••••••••••••••••••••••••";
+                CodeBox.ToolTip = "推流码已打码隐藏防误露；点「复制」直接复制完整推流码，或点「显示」查看";
+                if (CodeLenLabel != null) CodeLenLabel.Text = $"已隐藏 · {_rawStreamCode.Length} 字符";
+            }
+
+            if (ToggleCodeMaskBtn != null)
+                ToggleCodeMaskBtn.Content = _showStreamCode ? "隐藏" : "显示";
+        }
+
+        private void ToggleCodeMask_Click(object sender, RoutedEventArgs e)
+        {
+            _showStreamCode = !_showStreamCode;
+            ApplyStreamCodeDisplay();
+        }
+
         /// <summary>填充推流信息并显示长度</summary>
         private void FillStreamInfo(string address, string code)
         {
@@ -1508,15 +1545,14 @@ namespace LiveHelper.Views
             if (!string.IsNullOrEmpty(address)) AddressBox.Text = address;
             if (!string.IsNullOrEmpty(code))
             {
-                CodeBox.Text = code;
-                CodeLenLabel.Text = $"{code.Length} 字符";
-                CodeBox.ToolTip = code;
+                _rawStreamCode = code;
+                ApplyStreamCodeDisplay();
             }
             if (!string.IsNullOrEmpty(address)) AddressBox.ToolTip = address;
         }
 
         private void CopyAddress_Click(object sender, RoutedEventArgs e) => CopyText(AddressBox.Text);
-        private void CopyCode_Click(object sender, RoutedEventArgs e) => CopyText(CodeBox.Text);
+        private void CopyCode_Click(object sender, RoutedEventArgs e) => CopyText(_rawStreamCode);
 
         private void CopyText(string text)
         {
