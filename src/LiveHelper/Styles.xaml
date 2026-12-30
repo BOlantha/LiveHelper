@@ -114,7 +114,13 @@
                         <Border.RenderTransform>
                             <ScaleTransform x:Name="btnScale" ScaleX="1" ScaleY="1"/>
                         </Border.RenderTransform>
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <ContentPresenter.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -639,7 +645,7 @@
         <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
-    <!-- 极简筛选标签开关（用于实时弹幕过滤栏） -->
+    <!-- 极简筛选标签开关（Linear 柔和玻璃态，无刺眼亮框） -->
     <Style x:Key="FilterPillCheckBox" TargetType="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
         <Setter Property="FontSize" Value="12"/>
@@ -650,28 +656,27 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <Border x:Name="pill" CornerRadius="6" Padding="11,4"
-                            Background="{DynamicResource ControlBgBrush}"
+                    <Border x:Name="pill" CornerRadius="7" Padding="11,4.5"
+                            Background="Transparent"
                             BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="1" SnapsToDevicePixels="True">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse x:Name="dot" Width="5" Height="5" Margin="0,0,6,0"
-                                     Fill="{DynamicResource SubTextBrush}" Opacity="0.45"
-                                     VerticalAlignment="Center"/>
-                            <ContentPresenter VerticalAlignment="Center"/>
-                        </StackPanel>
+                        <ContentPresenter VerticalAlignment="Center">
+                            <ContentPresenter.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=CheckBox}}"/>
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="pill" Property="Background" Value="{DynamicResource AccentTintBrush}"/>
-                            <Setter TargetName="pill" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                            <Setter TargetName="dot" Property="Fill" Value="{DynamicResource AccentBrush}"/>
-                            <Setter TargetName="dot" Property="Opacity" Value="1"/>
-                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter TargetName="pill" Property="Background" Value="{DynamicResource ButtonSurfaceBrush}"/>
+                            <Setter TargetName="pill" Property="BorderBrush" Value="{DynamicResource CardRimBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                            <Setter Property="FontWeight" Value="Medium"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="pill" Property="BorderBrush" Value="{DynamicResource SubTextBrush}"/>
+                            <Setter TargetName="pill" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
