@@ -55,6 +55,14 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-31 02:28 | Gemini | commit `6e2b60b` | 封禁/切断时长自动识别与实时倒计时展示（解析推送包 + 主动反查 `room_init` `lock_till`）
+- 改了什么：
+  1. **推送包时长解析 & 统一格式化**（`LiveAlertParser.cs`）：`BlockInfo` 新增 `UnlockTime` 与 `LockSummary`，兼容解析 `ROOM_LOCK` / `CUT_OFF` / `cut_off_data` 中的 `expire`、`lock_till`、`lock_time`、`unlock_time`、`end_time`（Unix 秒/毫秒与日期字符串）；新增 `FormatLockTime` 统一输出「封禁至 HH:mm / MM-dd HH:mm（剩余 X 天/小时/分钟）」或「永久封禁」。
+  2. **主动反查封禁截止时间**（`BiliApi.cs`）：新增 `GetRoomLockStatusAsync(roomId)` 查询 `room/v1/Room/room_init` 的 `is_locked` / `lock_till` / `is_hidden` / `hidden_till`。
+  3. **全链路展示与实时倒计时**（`MainWindow.xaml.cs`、`StreamView.xaml.cs`、`StreamService.cs`、`LiveSession.cs`）：收到 `CUT_OFF` / `ROOM_LOCK` 时若推送未带时长，自动反查 `room_init`（并在 1.8s 后补查一次以防 B 站后端写入延迟），在系统通知、顶部红色告警横幅（每 15s 自动刷新剩余时长倒计时）与开播页状态栏同步展示；重启软件进入开播页或封禁中点「开播」报错时，同样自动查出并显示解封时间与剩余时长；封禁日志同时落盘原始 JSON 片段便于后续排查。
+- 涉及文件：`LiveAlertParser.cs`、`BiliApi.cs`、`LiveSession.cs`、`StreamService.cs`、`MainWindow.xaml.cs`、`StreamView.xaml.cs`。
+- 验证：`build.bat` Release 构建 + 部署 **0 错误 / 0 警告**；实测公开 `room_init` 返回结构含 `is_locked`/`lock_till`；拉起最新版 `LiveHelper.exe --show`（PID 5108）启动与自动初始化日志全部正常（真封禁场景待下次触发时实测验证）。
+
 ### 2026-12-30 19:08 | Gemini | commit `53ef316` | 全站「灵动微动效」升级：呼吸信号灯、封面悬停缓放、画廊卡轻浮、阶梯入场与弹性控件反馈
 - 改了什么：
   1. **动效原语扩展**（`Services/UiMotion.cs`）：新增 `StartPulseRing` / `StopPulseRing`（同心雷达呼吸光环，支持最小化/断开彻底释放时钟）、`StaggerIn`（多栏/多区块阶梯依次入场）与 `RevealExpand`（折叠区滑入）。
