@@ -331,7 +331,9 @@ namespace Stats
         {
             if (_sparkLine == null || _sparkCanvas == null) return;
             var pts = new PointCollection();
-            if (s == null || s.Minutes == null || s.Minutes.Count == 0)
+            MinuteStat[] snap = null;
+            try { snap = s?.Minutes?.ToArray(); } catch { }
+            if (snap == null || snap.Length == 0)
             {
                 _sparkLine.Points = pts;
                 if (_sparkPeakLabel != null) _sparkPeakLabel.Text = "";
@@ -341,17 +343,17 @@ namespace Stats
             double w = _sparkCanvas.ActualWidth > 10 ? _sparkCanvas.ActualWidth : 240;
             double h = _sparkCanvas.ActualHeight > 10 ? _sparkCanvas.ActualHeight : 32;
 
-            int count = Math.Min(15, s.Minutes.Count);
-            int start = s.Minutes.Count - count;
+            int count = Math.Min(15, snap.Length);
+            int start = snap.Length - count;
             int max = 1;
-            for (int i = start; i < s.Minutes.Count; i++)
-                if (s.Minutes[i].Danmaku > max) max = s.Minutes[i].Danmaku;
+            for (int i = start; i < snap.Length; i++)
+                if (snap[i].Danmaku > max) max = snap[i].Danmaku;
 
             if (_sparkPeakLabel != null) _sparkPeakLabel.Text = $"峰值 {max}/分";
 
             if (count == 1)
             {
-                double y = h - (s.Minutes[start].Danmaku / (double)max) * (h - 6) - 3;
+                double y = h - (snap[start].Danmaku / (double)max) * (h - 6) - 3;
                 pts.Add(new Point(0, y));
                 pts.Add(new Point(w, y));
             }
@@ -360,7 +362,7 @@ namespace Stats
                 double step = w / (count - 1);
                 for (int i = 0; i < count; i++)
                 {
-                    int val = s.Minutes[start + i].Danmaku;
+                    int val = snap[start + i].Danmaku;
                     double x = i * step;
                     double y = h - (val / (double)max) * (h - 6) - 3;
                     pts.Add(new Point(x, y));

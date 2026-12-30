@@ -366,19 +366,41 @@ namespace LivePanel
                     catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
                 }));
 
+            void ApplyHighlight(Border bd)
+            {
+                if (bd == null) return;
+                if (bd.DataContext is PanelLine ln && ln.IsHighlighted)
+                {
+                    bd.Background = new SolidColorBrush(Color.FromArgb(0x2E, 0xE0, 0x52, 0x7B));
+                    bd.BorderBrush = _pal.AccentBrush;
+                    bd.BorderThickness = new Thickness(2.5, 0, 0, 0);
+                    bd.CornerRadius = new CornerRadius(4);
+                    bd.Padding = new Thickness(6, 2, 6, 2);
+                    bd.Margin = new Thickness(-2, 1, 0, 1);
+                }
+                else
+                {
+                    bd.Background = Brushes.Transparent;
+                    bd.BorderBrush = null;
+                    bd.BorderThickness = new Thickness(0);
+                    bd.Padding = new Thickness(0);
+                    bd.Margin = new Thickness(0);
+                }
+            }
+
             var rowBorder = new FrameworkElementFactory(typeof(Border));
             rowBorder.AppendChild(tb);
             rowBorder.AddHandler(FrameworkElement.LoadedEvent,
                 new RoutedEventHandler((s, e) =>
                 {
-                    if (s is Border bd && bd.DataContext is PanelLine ln && ln.IsHighlighted)
+                    if (s is Border bd)
                     {
-                        bd.Background = new SolidColorBrush(Color.FromArgb(0x2E, 0xE0, 0x52, 0x7B));
-                        bd.BorderBrush = _pal.AccentBrush;
-                        bd.BorderThickness = new Thickness(2.5, 0, 0, 0);
-                        bd.CornerRadius = new CornerRadius(4);
-                        bd.Padding = new Thickness(6, 2, 6, 2);
-                        bd.Margin = new Thickness(-2, 1, 0, 1);
+                        ApplyHighlight(bd);
+                        if (bd.Tag as string != "hl-hooked")
+                        {
+                            bd.Tag = "hl-hooked";
+                            bd.DataContextChanged += (_, _) => ApplyHighlight(bd);
+                        }
                     }
                 }));
 

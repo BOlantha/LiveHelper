@@ -971,9 +971,16 @@ namespace LiveHelper
             if (!active)
             {
                 // 窗口隐藏到托盘或最小化时暂停当前页的后台轮询定时器，省 CPU 与无意义 API 请求
+                try { _banCountdownTimer?.Stop(); } catch { }
                 try { ViewDanmaku?.OnLeave(); } catch { }
                 try { ViewStream?.OnLeave(); } catch { }
                 return;
+            }
+            if (_activeBanUnlockTime.HasValue && ViolationBanner?.Visibility == Visibility.Visible)
+            {
+                RefreshBanBannerText();
+                if (_activeBanUnlockTime.HasValue && _activeBanUnlockTime.Value > DateTime.Now && _activeBanUnlockTime.Value.Year < 2099)
+                    try { _banCountdownTimer?.Start(); } catch { }
             }
 
             if (!_initialized) return;
