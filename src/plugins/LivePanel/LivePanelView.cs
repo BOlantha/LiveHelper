@@ -736,6 +736,7 @@ namespace LivePanel
                     ? "窗口已锁定：固定在最前，且不能拖动"
                     : "窗口已解锁：可以拖动，会被其他窗口盖住");
             }, "Segoe MDL2 Assets");
+            _pinBtn.Tag = "lock-toggle";
 
             ApplyPinStyle(_pinBtn, _pinned);
             btns.Children.Add(_pinBtn);

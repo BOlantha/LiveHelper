@@ -147,6 +147,8 @@ namespace LiveHelper.Views
                 p.X > win.ActualWidth || p.Y > win.ActualHeight)
                 return false;
 
+            bool locked = IsLocked(win);
+
             // ⚠ 窗口四周那一圈「缩放边」必须算可交互 —— 但仅在允许缩放时。
             //
             //   缩放是靠 PreviewMouseMove 抓的，而屏幕四周本来就是空白，
@@ -157,7 +159,7 @@ namespace LiveHelper.Views
             //   锁定后必须取消：否则鼠标移到边缘还是被窗口吃掉（不穿透），
             //   而且光标可能保持缩放箭头，等于锁了个寂寞。
             const double ResizeBand = 8.0;
-            if (!IsLocked(win) &&
+            if (!locked &&
                 (p.X <= ResizeBand || p.Y <= ResizeBand ||
                  p.X >= win.ActualWidth - ResizeBand ||
                  p.Y >= win.ActualHeight - ResizeBand))
@@ -179,6 +181,15 @@ namespace LiveHelper.Views
             DependencyObject cur = hit.VisualHit;
             while (cur != null)
             {
+                // 锁定态严格收紧：除解锁 🔒 按钮外，其余任何按钮/输入框/滚动条/区域一律穿透，
+                // 防止打游戏或桌面操作时误点或误选中悬浮窗里的内容。
+                if (locked)
+                {
+                    if (IsLockToggleButton(cur)) return true;
+                    cur = System.Windows.Media.VisualTreeHelper.GetParent(cur);
+                    continue;
+                }
+
                 if (cur is Button || cur is TextBox || cur is PasswordBox ||
                     cur is ComboBox || cur is Slider ||
                     cur is System.Windows.Controls.Primitives.Thumb ||
@@ -192,6 +203,18 @@ namespace LiveHelper.Views
                 cur = System.Windows.Media.VisualTreeHelper.GetParent(cur);
             }
 
+            return false;
+        }
+
+        /// <summary>判断控件是否为悬浮窗的「锁定/解锁」按钮（锁定时唯一允许点击的控件）</summary>
+        private static bool IsLockToggleButton(DependencyObject obj)
+        {
+            if (obj is not Button btn) return false;
+            if (btn.Tag as string == "lock-toggle") return true;
+            if (btn.Content is string s && (s == "\uE72E" || s == "\uE785" || s == "🔒" || s == "🔓"))
+                return true;
+            if (btn.ToolTip is string tip && (tip.Contains("解锁") || tip.Contains("锁定")))
+                return true;
             return false;
         }
 
