@@ -55,6 +55,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-31 02:48 | Gemini | commit `5ed0fbb` | 弹幕悬浮窗 (`LivePanel`) 新增重点关键词高亮（玫瑰红左竖条 + 柔和底色）
+- 改了什么：
+  1. **配置与设置页**（`LivePanelPlugin.cs`、`PanelSettingsView.cs`）：`PanelConfig` 新增 `HighlightKeywords`，设置页新增「重点关键词高亮」输入框（支持逗号、顿号、`|`、换行分隔多个词，留空关闭）。
+  2. **命中与高亮渲染**（`PanelLine.cs`、`LivePanelView.cs`、`LivePanelWindow.cs`）：收到弹幕时按不区分大小写匹配关键词并标记 `IsHighlighted`，悬浮窗行模板自动为命中行套上 `2.5px` 玫瑰红左竖条与半透明玫瑰红柔和底色。
+- 涉及文件：`LivePanelPlugin.cs`、`PanelLine.cs`、`LivePanelView.cs`、`LivePanelWindow.cs`、`PanelSettingsView.cs`。
+- 验证：`build.bat` Release 构建 + 部署 **0 错误 / 0 警告**；独立进程拉起最新版 `LiveHelper.exe --show`（PID 26452）正常运行。
+
 ### 2026-12-31 02:44 | Gemini | commit `f537a89` | 清理残留文件与死样式 + 升级 Stats 弹幕趋势迷你折线图与 VotePoll 粉丝牌过滤/历史中奖名单
 - 改了什么：
   1. **清理废文件与死样式**：删除早期残留的 `src/LiveHelper/App.xaml.withstyles`，清理 `Styles.xaml` 中已废弃的 `SidebarNavButton`、`TitleBarButton`、`TitleBarCloseButton`（净减 142 行）。
