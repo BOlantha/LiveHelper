@@ -139,6 +139,17 @@ namespace LiveHelper
 
             Log.Info("App", "启动模式：显示窗口（命令行强制）");
             ShowMainWindow(false);
+
+            if (HasArg(e.Args, "--test-ban"))
+            {
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _mainWindow?.ShowBanBanner(
+                        "直播已被切断（模拟预览）",
+                        "模拟违规原因：画面内容存在违规信息 · 已自动停止 OBS 推流",
+                        DateTime.Now.AddMinutes(48));
+                }), System.Windows.Threading.DispatcherPriority.Loaded);
+            }
         }
 
         /// <summary>
