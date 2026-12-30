@@ -55,6 +55,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-30 10:56 | Gemini | commit `1387382` / `dcdbd7f` | 实时弹幕页爆改（无框极简聊天导播台）+ 根治全站 `PrimaryButton` 文字色继承与筛选胶囊玻璃化
+- 改了什么：
+  1. **实时弹幕页爆改**（`DanmakuView.xaml`）：拆掉原先 4 层厚重卡片盒子；顶栏改无框极简 Header（1px 底线）并把「嵌入插件 ▾」移至右上角；视图开关（隐藏已读/自动滚动）归入筛选条；底部重构为现代聊天发射栏（满宽输入框 + 高对比「发送」主按钮 + 下方极轻工具微行），大幅扩展主阅读面积。
+  2. **根治全站按钮文字色继承 & 筛选胶囊质感升级**（`Styles.xaml`）：在 `PrimaryButton` 与 `FilterPillCheckBox` 的 `ContentPresenter` 内显式绑定 `TextBlock.Foreground` 继承父级 `Foreground`，彻底修复纯字符串雪白主按钮白底白字问题（全站及所有插件设置页同步受益）；筛选胶囊去除刺眼亮粉框，升级为 Linear 柔和玻璃态。
+- 涉及文件：`src/LiveHelper/Views/DanmakuView.xaml`、`src/LiveHelper/Styles.xaml`。
+- 验证：`build.bat` Release 构建 + 部署 **0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show` 切至实时弹幕页实机抓图（`1680×1020`）验收通过。
+
 ### 2026-12-30 10:44 | Gemini | commit `1b084ba` | 彻底爆改开播推流页：顶部满宽电影感封面舞台 Hero Stage + 下方无框极简双栏 + 可折叠推流凭证
 - 改了什么：彻底推翻旧版「左右表单卡套娃」结构，重构 `StreamView.xaml`——上半区打造横跨全宽的 `236px` 电影感封面舞台（点图换封面、右上深玻璃房间直连胶囊、左下实时分区胶囊 + 状态微标 + `24px` 超大号实时标题、右下「人脸认证 + 雪白开播主按钮」）；下半区拆掉所有卡片外框直接透出 Win11 云母底，用 1px 极细发丝竖线轻分两栏（左：标题/分区/预设，右：OBS 场景 + 默认收起的「手动推流凭证」折叠条，支持不展开一键复制推流码）；同步更新 `docs/preview.png`。
 - 涉及文件：`src/LiveHelper/Views/StreamView.xaml`、`docs/preview.png`。
