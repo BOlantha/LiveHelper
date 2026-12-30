@@ -77,6 +77,13 @@
                     <Border Width="1" Height="16" Background="{DynamicResource BorderBrush}"
                             Margin="14,0" VerticalAlignment="Center"/>
 
+                    <Button x:Name="SilentListBtn" Content="禁言列表"
+                            Style="{StaticResource GhostButton}"
+                            Height="34" Padding="13,0" FontSize="12"
+                            Margin="0,0,6,0"
+                            ToolTip="查看当前直播间被禁言的观众、剩余时长并一键解禁"
+                            Click="OpenSilentList_Click"/>
+
                     <Button x:Name="EmbedBtn" Content="嵌入插件 ▾"
                             Style="{StaticResource GhostButton}"
                             Height="34" Padding="14,0" FontSize="12"

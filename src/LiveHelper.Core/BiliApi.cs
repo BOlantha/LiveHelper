@@ -229,6 +229,125 @@ namespace LiveHelper.Core
             }
         }
 
+        /// <summary>直播间被禁言观众条目</summary>
+        public sealed class SilentUserItem
+        {
+            public long Id { get; set; }
+            public long Uid { get; set; }
+            public string UserName { get; set; } = "";
+            public string AdminName { get; set; } = "";
+            public string CreatedAt { get; set; } = "";
+            public string EndTimeRaw { get; set; } = "";
+            public DateTime? EndTime { get; set; }
+
+            /// <summary>格式化剩余时长（例如「剩余 45 分钟」「永久禁言」）</summary>
+            public string DurationLabel
+            {
+                get
+                {
+                    if (!EndTime.HasValue)
+                    {
+                        if (!string.IsNullOrEmpty(EndTimeRaw) && EndTimeRaw.Contains("永"))
+                            return "永久禁言";
+                        return string.IsNullOrEmpty(EndTimeRaw) ? "永久禁言" : EndTimeRaw;
+                    }
+                    var dt = EndTime.Value;
+                    var now = DateTime.Now;
+                    if (dt.Year >= 2099 || (dt - now).TotalDays > 3650)
+                        return "永久禁言";
+                    var rem = dt - now;
+                    if (rem <= TimeSpan.Zero)
+                        return "即将解禁";
+                    if (rem.TotalDays >= 1)
+                    {
+                        int d = (int)rem.TotalDays;
+                        return rem.Hours > 0 ? $"剩余 {d} 天 {rem.Hours} 小时" : $"剩余 {d} 天";
+                    }
+                    if (rem.TotalHours >= 1)
+                    {
+                        int h = (int)rem.TotalHours;
+                        return rem.Minutes > 0 ? $"剩余 {h} 小时 {rem.Minutes} 分钟" : $"剩余 {h} 小时";
+                    }
+                    if (rem.TotalMinutes >= 1)
+                        return $"剩余 {(int)Math.Ceiling(rem.TotalMinutes)} 分钟";
+                    return $"剩余 {Math.Max(1, (int)rem.TotalSeconds)} 秒";
+                }
+            }
+
+            /// <summary>解禁时间展示</summary>
+            public string EndTimeDisplay
+            {
+                get
+                {
+                    if (!EndTime.HasValue) return string.IsNullOrEmpty(EndTimeRaw) ? "永久" : EndTimeRaw;
+                    if (EndTime.Value.Year >= 2099) return "永久";
+                    return EndTime.Value.Date == DateTime.Now.Date
+                        ? EndTime.Value.ToString("今天 HH:mm")
+                        : EndTime.Value.ToString("MM-dd HH:mm");
+                }
+            }
+        }
+
+        /// <summary>获取直播间禁言观众列表（需主播或房管权限）</summary>
+        public async Task<(bool Ok, string Message, List<SilentUserItem> Items, int TotalPage)> GetSilentUserListAsync(
+            long roomId, int page = 1)
+        {
+            var items = new List<SilentUserItem>();
+            if (roomId <= 0) return (false, "无效的房间号", items, 0);
+
+            try
+            {
+                var json = await PostFormAsync(
+                    "https://api.live.bilibili.com/xlive/web-ucenter/v1/banned/GetSilentUserList",
+                    ("room_id", roomId.ToString()),
+                    ("ps", Math.Max(1, page).ToString()),
+                    ("visit_id", ""),
+                    ("csrf", _csrf),
+                    ("csrf_token", _csrf));
+
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                int code = root.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.Number
+                    ? c.GetInt32() : -1;
+                if (code != 0)
+                    return (false, $"获取禁言列表失败({code}): {Msg(root)}", items, 0);
+
+                int totalPage = 1;
+                if (root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object)
+                {
+                    totalPage = (int)Math.Max(1, GetLong(data, "total_page"));
+                    if (data.TryGetProperty("data", out var arr) && arr.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var el in arr.EnumerateArray())
+                        {
+                            if (el.ValueKind != JsonValueKind.Object) continue;
+                            var it = new SilentUserItem
+                            {
+                                Id = GetLong(el, "id"),
+                                Uid = GetLong(el, "tuid"),
+                                UserName = GetStr(el, "tname"),
+                                AdminName = GetStr(el, "name"),
+                                CreatedAt = GetStr(el, "ctime"),
+                                EndTimeRaw = GetStr(el, "block_end_time")
+                            };
+                            if (string.IsNullOrEmpty(it.UserName))
+                                it.UserName = $"UID {it.Uid}";
+                            if (!string.IsNullOrEmpty(it.EndTimeRaw) &&
+                                DateTime.TryParse(it.EndTimeRaw, out var dt) && dt.Year > 2000)
+                                it.EndTime = dt;
+                            items.Add(it);
+                        }
+                    }
+                }
+                return (true, "ok", items, totalPage);
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Api", "获取禁言列表异常: " + ex.Message);
+                return (false, "获取禁言列表异常: " + ex.Message, items, 0);
+            }
+        }
+
         /// <summary>解除禁言</summary>
         public async Task<(bool Ok, string Message)> UnsilenceUserAsync(
             long roomId, long uid)

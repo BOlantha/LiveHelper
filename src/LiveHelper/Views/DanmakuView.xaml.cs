@@ -1163,6 +1163,235 @@ namespace LiveHelper.Views
             }
         }
 
+        private void OpenSilentList_Click(object sender, RoutedEventArgs e)
+        {
+            var mw = MainWindow.Instance;
+            long rid = RoomIdOf(mw);
+            if (mw == null || rid <= 0)
+            {
+                MessageBox.Show("请先连接直播间后再查看禁言列表。", "禁言列表",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var win = new Window
+            {
+                Title = $"观众禁言列表 · 房间 {rid}",
+                Width = 560,
+                Height = 520,
+                MinWidth = 460,
+                MinHeight = 360,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = mw,
+                FontFamily = new FontFamily("Microsoft YaHei UI")
+            };
+            win.SetResourceReference(Window.BackgroundProperty, "WindowBgBrush");
+            TextOptions.SetTextFormattingMode(win, TextFormattingMode.Ideal);
+            TextOptions.SetTextRenderingMode(win, TextRenderingMode.ClearType);
+            win.SourceInitialized += (_, _) =>
+            {
+                Services.ThemeService.ApplyTitleBarTheme(win);
+                Services.ThemeService.ApplyBackdrop(win);
+            };
+
+            var root = new Grid { Margin = new Thickness(22, 18, 22, 18) };
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            // 顶栏
+            var header = new Grid { Margin = new Thickness(0, 0, 0, 14) };
+            var titleStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var titleTb = new TextBlock { Text = "观众禁言列表", FontSize = 18, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
+            titleTb.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            var countBadge = new Border { CornerRadius = new CornerRadius(5), Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(10, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            countBadge.SetResourceReference(Border.BackgroundProperty, "PillBgBrush");
+            var countTb = new TextBlock { Text = "加载中…", FontSize = 11.5, FontFamily = new FontFamily("Consolas") };
+            countTb.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
+            countBadge.Child = countTb;
+            titleStack.Children.Add(titleTb);
+            titleStack.Children.Add(countBadge);
+
+            var refreshBtn = new Button
+            {
+                Content = "↻ 刷新",
+                Height = 30,
+                Padding = new Thickness(12, 0, 12, 0),
+                FontSize = 12,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            if (TryFindResource("GhostButton") is Style ghostStyle)
+                refreshBtn.Style = ghostStyle;
+
+            header.Children.Add(titleStack);
+            header.Children.Add(refreshBtn);
+            Grid.SetRow(header, 0);
+            root.Children.Add(header);
+
+            // 列表容器
+            var scroll = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+            };
+            var listPanel = new StackPanel();
+            scroll.Content = listPanel;
+            Grid.SetRow(scroll, 1);
+            root.Children.Add(scroll);
+
+            win.Content = root;
+
+            async System.Threading.Tasks.Task LoadAsync()
+            {
+                refreshBtn.IsEnabled = false;
+                countTb.Text = "加载中…";
+                listPanel.Children.Clear();
+
+                var all = new List<BiliApi.SilentUserItem>();
+                bool ok = false;
+                string err = "";
+                for (int p = 1; p <= 5; p++)
+                {
+                    var res = await mw.Session.Api.GetSilentUserListAsync(rid, p);
+                    ok = res.Ok;
+                    err = res.Message;
+                    if (!res.Ok) break;
+                    all.AddRange(res.Items);
+                    if (p >= res.TotalPage || res.Items.Count == 0) break;
+                }
+
+                refreshBtn.IsEnabled = true;
+
+                if (!ok)
+                {
+                    countTb.Text = "加载失败";
+                    var errTb = new TextBlock
+                    {
+                        Text = err,
+                        FontSize = 12.5,
+                        TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(0, 24, 0, 0),
+                        HorizontalAlignment = HorizontalAlignment.Center
+                    };
+                    errTb.SetResourceReference(TextBlock.ForegroundProperty, "DangerBrush");
+                    listPanel.Children.Add(errTb);
+                    return;
+                }
+
+                countTb.Text = $"{all.Count} 人";
+                if (all.Count == 0)
+                {
+                    var emptyTb = new TextBlock
+                    {
+                        Text = "当前直播间没有被禁言的观众",
+                        FontSize = 13,
+                        Margin = new Thickness(0, 48, 0, 0),
+                        HorizontalAlignment = HorizontalAlignment.Center
+                    };
+                    emptyTb.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
+                    listPanel.Children.Add(emptyTb);
+                    return;
+                }
+
+                foreach (var item in all)
+                {
+                    var rowCard = new Border
+                    {
+                        CornerRadius = new CornerRadius(9),
+                        BorderThickness = new Thickness(1),
+                        Padding = new Thickness(14, 10, 14, 10),
+                        Margin = new Thickness(0, 0, 0, 8)
+                    };
+                    rowCard.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
+                    rowCard.SetResourceReference(Border.BorderBrushProperty, "CardRimBrush");
+
+                    var rowGrid = new Grid();
+                    rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                    var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+                    var topLine = new StackPanel { Orientation = Orientation.Horizontal };
+                    var nameTb = new TextBlock { Text = item.UserName, FontSize = 13.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+                    nameTb.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+                    var uidTb = new TextBlock { Text = $"  UID {item.Uid}", FontSize = 11, FontFamily = new FontFamily("Consolas"), VerticalAlignment = VerticalAlignment.Center };
+                    uidTb.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
+                    topLine.Children.Add(nameTb);
+                    topLine.Children.Add(uidTb);
+
+                    var subLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 5, 0, 0) };
+                    var durPill = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(6, 1.5, 6, 1.5), Margin = new Thickness(0, 0, 8, 0) };
+                    durPill.SetResourceReference(Border.BackgroundProperty, "DangerTintBrush");
+                    var durTb = new TextBlock { Text = item.DurationLabel, FontSize = 11, FontWeight = FontWeights.Medium };
+                    durTb.SetResourceReference(TextBlock.ForegroundProperty, "DangerBrush");
+                    durPill.Child = durTb;
+
+                    string meta = $"解禁: {item.EndTimeDisplay}";
+                    if (!string.IsNullOrEmpty(item.AdminName)) meta += $"  ·  操作人: {item.AdminName}";
+                    var metaTb = new TextBlock { Text = meta, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
+                    metaTb.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
+
+                    subLine.Children.Add(durPill);
+                    subLine.Children.Add(metaTb);
+
+                    left.Children.Add(topLine);
+                    left.Children.Add(subLine);
+                    Grid.SetColumn(left, 0);
+                    rowGrid.Children.Add(left);
+
+                    var unbanBtn = new Button
+                    {
+                        Content = "解除禁言",
+                        Height = 28,
+                        Padding = new Thickness(12, 0, 12, 0),
+                        FontSize = 11.5,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                    if (TryFindResource("GhostButton") is Style gs)
+                        unbanBtn.Style = gs;
+
+                    unbanBtn.Click += async (_, _) =>
+                    {
+                        unbanBtn.IsEnabled = false;
+                        unbanBtn.Content = "处理中…";
+                        var (uOk, uMsg) = await mw.Session.Api.UnsilenceUserAsync(rid, item.Uid);
+                        if (uOk)
+                        {
+                            listPanel.Children.Remove(rowCard);
+                            int remain = listPanel.Children.Count;
+                            countTb.Text = $"{remain} 人";
+                            if (remain == 0)
+                            {
+                                var emptyTb = new TextBlock
+                                {
+                                    Text = "当前直播间没有被禁言的观众",
+                                    FontSize = 13,
+                                    Margin = new Thickness(0, 48, 0, 0),
+                                    HorizontalAlignment = HorizontalAlignment.Center
+                                };
+                                emptyTb.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
+                                listPanel.Children.Add(emptyTb);
+                            }
+                        }
+                        else
+                        {
+                            unbanBtn.IsEnabled = true;
+                            unbanBtn.Content = "解除禁言";
+                            MessageBox.Show(uMsg, "解除失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        }
+                    };
+                    Grid.SetColumn(unbanBtn, 1);
+                    rowGrid.Children.Add(unbanBtn);
+
+                    rowCard.Child = rowGrid;
+                    listPanel.Children.Add(rowCard);
+                }
+            }
+
+            refreshBtn.Click += async (_, _) => await LoadAsync();
+            win.Loaded += async (_, _) => await LoadAsync();
+            win.ShowDialog();
+        }
+
         private async System.Threading.Tasks.Task UnsilenceAsync(Line line)
         {
             var mw = MainWindow.Instance;
