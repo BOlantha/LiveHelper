@@ -55,6 +55,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-31 02:34 | Gemini | commit `ee8b937` | 插件悬浮窗锁定模式收紧：锁定时除解锁 🔒 按钮外全部彻底穿透，无法选中或误点任何控件
+- 改了什么：
+  1. **严格锁定穿透判定**（`PluginsView.WindowChrome.cs`）：`IsCursorOverInteractive` 在 `IsLocked(win)` 为 `true` 时，仅放行 `IsLockToggleButton`（带 `Tag="lock-toggle"` 或锁图标/解锁提示的按钮），其余输入框、发送按钮、设置按钮、关闭按钮、滑块、滚动条和标题栏一律返回 `false` 保持 `WS_EX_TRANSPARENT` 穿透。
+  2. **显式标记锁按钮**（`LivePanelView.cs`、`ViewersView.cs`）：给 `_pinBtn` / `pinBtn` 加上 `Tag = "lock-toggle"`，确保精准命中。
+- 涉及文件：`PluginsView.WindowChrome.cs`、`LivePanelView.cs`、`ViewersView.cs`。
+- 验证：`build.bat` Release 构建 + 部署 **0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show`（PID 27472）正常运行。
+
 ### 2026-12-31 02:32 | Gemini | commit `86a5594` | 实时弹幕页新增「观众禁言列表与时长」管理弹窗（Win11 云母 + 一键解禁）
 - 改了什么：
   1. **禁言列表接口与时长格式化**（`BiliApi.cs`）：新增 `SilentUserItem` 与 `GetSilentUserListAsync(roomId, page)`，接入 B 站 `xlive/web-ucenter/v1/banned/GetSilentUserList`，解析被禁观众昵称、UID、操作人、解禁时间并自动计算可读剩余时长（「剩余 X 分钟/小时/天」「永久禁言」）。
