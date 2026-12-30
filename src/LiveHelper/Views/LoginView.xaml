@@ -3,19 +3,19 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="Transparent">
     <Grid>
-        <!-- 未登录态：极简平面双栏扫码舞台 -->
+        <!-- 未登录态：居中扫码海报 -->
         <ScrollViewer x:Name="QrScroll"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
             <Grid MinHeight="{Binding ViewportHeight, ElementName=QrScroll}">
                 <Border x:Name="QrCard" Style="{StaticResource Card}"
-                        Width="360" Padding="30,30" Margin="0,24"
+                        Width="380" Padding="32,32" Margin="0,24"
                         HorizontalAlignment="Center" VerticalAlignment="Center">
                     <StackPanel>
-                        <TextBlock Text="01 / SIGN IN" FontSize="10.5" FontFamily="Consolas"
-                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.7"
+                        <TextBlock Text="01 / SIGN IN" FontSize="11" FontFamily="Consolas"
+                                   Foreground="{DynamicResource AccentBrush}"
                                    HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                        <TextBlock Text="扫码登录" FontSize="24" FontWeight="Bold"
+                        <TextBlock Text="扫码登录" FontSize="28" FontWeight="Bold"
                                    HorizontalAlignment="Center" Margin="0,0,0,6"/>
                         <TextBlock Text="使用哔哩哔哩手机客户端扫描下方二维码" FontSize="12"
                                    Foreground="{DynamicResource SubTextBrush}"
@@ -27,7 +27,6 @@
                                 HorizontalAlignment="Center">
                             <Grid>
                                 <Image x:Name="QrImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-
                                 <Border x:Name="QrOverlay" Background="#CCFFFFFF" CornerRadius="6">
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock x:Name="OverlayIcon" Text="⟳" FontSize="36"
@@ -53,149 +52,223 @@
             </Grid>
         </ScrollViewer>
 
-        <!-- ═══ 已登录态：杂志封面级开放式平面网格账号中心 ═══ -->
+        <!-- ═══ 已登录态：横向登机牌式主播通行证 + 高对比反差色块 ═══ -->
         <ScrollViewer x:Name="LoggedInPanel" Visibility="Collapsed"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
-                      Padding="28,10,28,28">
-            <StackPanel>
-                <!-- 平面报头 -->
-                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
-                        Padding="0,0,0,16" Margin="0,0,0,28">
-                    <Grid>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="01 / ACCOUNT" FontSize="10.5" FontFamily="Consolas"
-                                       Foreground="{DynamicResource SubTextBrush}" Opacity="0.7"
-                                       Margin="0,0,0,4"/>
-                            <TextBlock Text="账号中心" FontSize="26" FontWeight="Bold"
-                                       Foreground="{DynamicResource TextBrush}"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
-                            <Button Content="打开直播间" Style="{StaticResource PrimaryButton}"
-                                    Height="36" Padding="20,0" Margin="0,0,8,0"
-                                    Click="OpenRoomWeb_Click"/>
-                            <Button Content="退出登录" Style="{StaticResource GhostButton}"
-                                    Height="36" Padding="16,0"
-                                    Click="Logout_Click"/>
-                        </StackPanel>
-                    </Grid>
-                </Border>
+                      Padding="36,28,36,28">
+            <StackPanel MaxWidth="1040">
 
-                <!-- 核心主播身份展台（无框开放式大字号排版） -->
-                <Grid Margin="0,0,0,32">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <!-- 大圆形头像 + 极细外环 -->
-                    <Border Grid.Column="0" Width="92" Height="92" CornerRadius="46"
-                            BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="1.5"
-                            Padding="3" Margin="0,0,26,0" VerticalAlignment="Center">
-                        <Grid>
-                            <Ellipse Fill="{DynamicResource PanelBgBrush}"/>
-                            <TextBlock x:Name="AvatarFallback" Text="?"
-                                       FontSize="30" FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource SubTextBrush}"/>
-                            <Ellipse x:Name="AvatarClip" Margin="2" ClipToBounds="True">
-                                <Ellipse.Fill>
-                                    <ImageBrush x:Name="AvatarBrush" Stretch="UniformToFill"/>
-                                </Ellipse.Fill>
-                            </Ellipse>
-                        </Grid>
-                    </Border>
-
-                    <!-- 超大号昵称 + 极简元数据标尺 -->
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
-                            <TextBlock x:Name="LoggedInUser" FontSize="30" FontWeight="Bold"
-                                       Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                            <Border Background="{DynamicResource SuccessTintBrush}"
-                                    CornerRadius="5" Padding="9,3" Margin="14,4,0,0" VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="5.5" Height="5.5" Fill="{DynamicResource SuccessBrush}"
-                                             VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock Text="已认证" FontSize="11" FontWeight="Medium"
-                                               Foreground="{DynamicResource SuccessBrush}"
-                                               VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock x:Name="LoggedInUid" FontSize="12.5" FontFamily="Consolas"
-                                       Foreground="{DynamicResource SubTextBrush}"/>
-                            <TextBlock Text="  /  " FontSize="12" FontFamily="Consolas"
-                                       Foreground="{DynamicResource SubTextBrush}" Opacity="0.45"/>
-                            <TextBlock x:Name="LoggedInRoom" FontSize="12.5" FontFamily="Consolas"
-                                       Foreground="{DynamicResource SubTextBrush}"/>
-                        </StackPanel>
-                    </StackPanel>
-                </Grid>
-
-                <!-- 瑞士发丝线分隔的 3 列索引面板（零卡片套娃） -->
-                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,24,0,0">
+                <!-- 1. 横向主播通行证大模块（左深云母 66% + 右高对比强反差色块 34%） -->
+                <Border CornerRadius="14" ClipToBounds="True"
+                        BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="1"
+                        Margin="0,0,0,34">
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1*"/>
-                            <ColumnDefinition Width="33"/>
-                            <ColumnDefinition Width="1*"/>
-                            <ColumnDefinition Width="33"/>
+                            <ColumnDefinition Width="1.9*"/>
                             <ColumnDefinition Width="1*"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- 列 01：我的直播间 -->
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="01" FontSize="11" FontFamily="Consolas"
-                                       Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6"/>
-                            <TextBlock Text="我的直播间" FontSize="15.5" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
-                            <TextBlock x:Name="RoomUrlText" Text="https://live.bilibili.com/"
-                                       FontSize="12" FontFamily="Consolas"
-                                       Foreground="{DynamicResource SubTextBrush}"
-                                       TextTrimming="CharacterEllipsis" Margin="0,0,0,16"/>
-                            <Button x:Name="CopyRoomUrlBtn" Content="复制直播间链接"
-                                    Style="{StaticResource GhostButton}"
-                                    Height="32" HorizontalAlignment="Left"
-                                    Click="CopyRoomUrl_Click"/>
-                        </StackPanel>
+                        <!-- 左：通透深底 + 超大号昵称与身份标识 -->
+                        <Border Grid.Column="0" Background="{DynamicResource CardSurfaceBrush}" Padding="32,28">
+                            <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
 
-                        <Border Grid.Column="1" Width="1" Background="{DynamicResource BorderBrush}"
-                                HorizontalAlignment="Center" VerticalAlignment="Stretch"/>
+                            <Grid Grid.Row="0" Margin="0,0,0,22">
+                                <TextBlock Text="01 / BROADCASTER PASS" FontSize="11" FontFamily="Consolas"
+                                           Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                                <Border HorizontalAlignment="Right" Background="{DynamicResource SuccessTintBrush}"
+                                        CornerRadius="5" Padding="10,3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="6" Height="6" Fill="{DynamicResource SuccessBrush}"
+                                                 VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="登录态有效" FontSize="11" FontWeight="Medium"
+                                                   Foreground="{DynamicResource SuccessBrush}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
 
-                        <!-- 列 02：快速工作台 -->
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="02" FontSize="11" FontFamily="Consolas"
-                                       Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6"/>
-                            <TextBlock Text="快速工作台" FontSize="15.5" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
-                            <TextBlock Text="直达高频开播控制台与实时弹幕监控"
-                                       Style="{StaticResource HintText}" FontSize="12" Margin="0,0,0,16"/>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="开播推流" Style="{StaticResource GhostButton}"
-                                        Height="32" Padding="14,0" Margin="0,0,8,0"
-                                        Click="GoStream_Click"/>
-                                <Button Content="实时弹幕" Style="{StaticResource GhostButton}"
-                                        Height="32" Padding="14,0"
-                                        Click="GoDanmaku_Click"/>
+                            <Grid Grid.Row="1" Margin="0,0,0,24">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Width="96" Height="96" CornerRadius="48"
+                                        BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="2"
+                                        Padding="3" Margin="0,0,26,0" VerticalAlignment="Center">
+                                    <Grid>
+                                        <Ellipse Fill="{DynamicResource PanelBgBrush}"/>
+                                        <TextBlock x:Name="AvatarFallback" Text="?"
+                                                   FontSize="32" FontWeight="Bold"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource SubTextBrush}"/>
+                                        <Ellipse x:Name="AvatarClip" Margin="2" ClipToBounds="True">
+                                            <Ellipse.Fill>
+                                                <ImageBrush x:Name="AvatarBrush" Stretch="UniformToFill"/>
+                                            </Ellipse.Fill>
+                                        </Ellipse>
+                                    </Grid>
+                                </Border>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="LoggedInUser" FontSize="38" FontWeight="Bold"
+                                               Foreground="{DynamicResource TextBrush}"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock x:Name="LoggedInUid" FontSize="13.5" FontFamily="Consolas"
+                                                   Foreground="{DynamicResource SubTextBrush}"/>
+                                        <TextBlock Text="  ·  " FontSize="13.5" FontFamily="Consolas"
+                                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.45"/>
+                                        <TextBlock x:Name="LoggedInRoom" FontSize="13.5" FontFamily="Consolas"
+                                                   Foreground="{DynamicResource SubTextBrush}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                                    Padding="0,14,0,0">
+                                <Grid>
+                                    <TextBlock x:Name="RoomUrlText" Text="https://live.bilibili.com/"
+                                               FontSize="12" FontFamily="Consolas"
+                                               Foreground="{DynamicResource SubTextBrush}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                               Margin="0,0,16,0"/>
+                                    <Button x:Name="CopyRoomUrlBtn" Content="复制直播间链接"
+                                            Style="{StaticResource GhostButton}"
+                                            Height="30" Padding="14,0" FontSize="12"
+                                            HorizontalAlignment="Right"
+                                            Click="CopyRoomUrl_Click"/>
+                                </Grid>
+                            </Border>
+                            </Grid>
+                        </Border>
+
+                        <!-- 右：高对比强反差平面色块（深色下雪白底墨黑字 / 浅色下墨黑底雪白字） -->
+                        <Border Grid.Column="1" Background="{DynamicResource PrimaryBtnBgBrush}" Padding="28,28">
+                            <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Text="ON AIR" FontSize="36" FontWeight="Bold" FontFamily="Consolas"
+                                       Foreground="{DynamicResource PrimaryBtnFgBrush}" Opacity="0.92"/>
+
+                            <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="0,10,0,16">
+                                <TextBlock Text="直连通道已就绪" FontSize="15" FontWeight="Bold"
+                                           Foreground="{DynamicResource PrimaryBtnFgBrush}" Margin="0,0,0,6"/>
+                                <TextBlock Text="所有接口由本机宽带直连 B 站官方，零第三方中转。"
+                                           FontSize="12" TextWrapping="Wrap" LineHeight="19"
+                                           Foreground="{DynamicResource PrimaryBtnFgBrush}" Opacity="0.72"/>
                             </StackPanel>
-                        </StackPanel>
 
-                        <Border Grid.Column="3" Width="1" Background="{DynamicResource BorderBrush}"
-                                HorizontalAlignment="Center" VerticalAlignment="Stretch"/>
+                            <StackPanel Grid.Row="2">
+                                <Button Content="打开网页直播间 ↗" Height="38" Margin="0,0,0,8"
+                                        FontSize="13" FontWeight="SemiBold" Cursor="Hand"
+                                        Background="{DynamicResource AccentBrush}" Foreground="White"
+                                        BorderThickness="0" FocusVisualStyle="{x:Null}"
+                                        Click="OpenRoomWeb_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="8">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <ContentPresenter.Resources>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="White"/>
+                                                        </Style>
+                                                    </ContentPresenter.Resources>
+                                                </ContentPresenter>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="bd" Property="Opacity" Value="0.9"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
 
-                        <!-- 列 03：本地直连隐私 -->
-                        <StackPanel Grid.Column="4">
-                            <TextBlock Text="03" FontSize="11" FontFamily="Consolas"
-                                       Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6"/>
-                            <TextBlock Text="直连与隐私" FontSize="15.5" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
-                            <TextBlock Text="登录凭据仅保存在本机目录，所有接口经本地宽带直连 B 站官方，无任何第三方中转，降低异地风控。"
-                                       Style="{StaticResource HintText}" FontSize="12" LineHeight="19"/>
-                        </StackPanel>
+                                <Button Content="退出当前账号" Height="34"
+                                        FontSize="12" Cursor="Hand"
+                                        Background="Transparent" Foreground="{DynamicResource PrimaryBtnFgBrush}"
+                                        BorderBrush="{DynamicResource PrimaryBtnFgBrush}" BorderThickness="1"
+                                        FocusVisualStyle="{x:Null}" Opacity="0.75"
+                                        Click="Logout_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="bd" Background="Transparent"
+                                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                                    CornerRadius="8">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <ContentPresenter.Resources>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                                        </Style>
+                                                    </ContentPresenter.Resources>
+                                                </ContentPresenter>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Opacity" Value="1"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </StackPanel>
+                            </Grid>
+                        </Border>
                     </Grid>
                 </Border>
+
+                <!-- 2. 下方巨型数字索引瑞士三栏网格 -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1*"/>
+                        <ColumnDefinition Width="37"/>
+                        <ColumnDefinition Width="1*"/>
+                        <ColumnDefinition Width="37"/>
+                        <ColumnDefinition Width="1*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="01" FontSize="28" FontWeight="Bold" FontFamily="Consolas"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
+                        <TextBlock Text="开播控制台" FontSize="16" FontWeight="Bold" Margin="0,0,0,6"/>
+                        <TextBlock Text="一键同步推流码、切换 OBS 场景与实时修改分区。"
+                                   Style="{StaticResource HintText}" FontSize="12" LineHeight="19" Margin="0,0,0,16"/>
+                        <Button Content="进入开播推流 →" Style="{StaticResource GhostButton}"
+                                Height="34" HorizontalAlignment="Left" Click="GoStream_Click"/>
+                    </StackPanel>
+
+                    <Border Grid.Column="1" Width="1" Background="{DynamicResource BorderBrush}" HorizontalAlignment="Center"/>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="02" FontSize="28" FontWeight="Bold" FontFamily="Consolas"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
+                        <TextBlock Text="实时弹幕监控" FontSize="16" FontWeight="Bold" Margin="0,0,0,6"/>
+                        <TextBlock Text="全量监听弹幕、礼物、上舰与醒目留言，支持直发公屏。"
+                                   Style="{StaticResource HintText}" FontSize="12" LineHeight="19" Margin="0,0,0,16"/>
+                        <Button Content="进入实时弹幕 →" Style="{StaticResource GhostButton}"
+                                Height="34" HorizontalAlignment="Left" Click="GoDanmaku_Click"/>
+                    </StackPanel>
+
+                    <Border Grid.Column="3" Width="1" Background="{DynamicResource BorderBrush}" HorizontalAlignment="Center"/>
+
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="03" FontSize="28" FontWeight="Bold" FontFamily="Consolas"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
+                        <TextBlock Text="本地隐私安全" FontSize="16" FontWeight="Bold" Margin="0,0,0,6"/>
+                        <TextBlock Text="登录凭据仅保存在本机用户目录，不上传云端，大幅降低异地登录与人脸风控概率。"
+                                   Style="{StaticResource HintText}" FontSize="12" LineHeight="19"/>
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </ScrollViewer>
     </Grid>

@@ -4,45 +4,46 @@
              Background="Transparent">
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
-                  Padding="28,10,28,28">
-        <StackPanel>
+                  Padding="36,24,36,32">
+        <StackPanel MaxWidth="1040">
 
-            <!-- ═══ 平面报头（右上角直放「保存设置」主按钮，彻底告别底部悬浮保存盒） ═══ -->
+            <!-- ═══ 平面海报级报头（大号主标题 + 右侧高对比保存按钮） ═══ -->
             <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
-                    Padding="0,0,0,16" Margin="0,0,0,4">
+                    Padding="0,0,0,18" Margin="0,0,0,4">
                 <Grid>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="05 / PREFERENCES" FontSize="10.5" FontFamily="Consolas"
-                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.7"
-                                   Margin="0,0,0,4"/>
-                        <TextBlock Text="偏好设置" FontSize="26" FontWeight="Bold"
+                        <TextBlock Text="05 / SYSTEM PREFERENCES" FontSize="11" FontFamily="Consolas"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6"/>
+                        <TextBlock Text="偏好设置" FontSize="32" FontWeight="Bold"
                                    Foreground="{DynamicResource TextBrush}"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
-                        <TextBlock x:Name="SaveToast" Text="" FontSize="12"
+                        <TextBlock x:Name="SaveToast" Text="" FontSize="12.5"
                                    Foreground="{DynamicResource SuccessBrush}"
                                    VerticalAlignment="Center" Margin="0,0,14,0"
                                    Visibility="Collapsed"/>
                         <Button Content="保存设置" Style="{StaticResource PrimaryButton}"
-                                Height="36" Padding="22,0" Click="Save_Click"/>
+                                Height="38" Padding="24,0" Click="Save_Click"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
             <!-- ─── 01 外观主题 ─── -->
-            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,22">
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,24">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="220"/>
+                        <ColumnDefinition Width="280"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Margin="0,0,24,0">
-                        <TextBlock Text="01" FontSize="11" FontFamily="Consolas"
-                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,4"/>
-                        <TextBlock Text="外观主题" FontSize="15.5" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-                        <TextBlock Text="切换后立即生效并自动保存" Style="{StaticResource HintText}"/>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
+                        <TextBlock Text="01" FontSize="28" FontWeight="Bold" FontFamily="Consolas"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,-3,16,0" VerticalAlignment="Top"/>
+                        <StackPanel>
+                            <TextBlock Text="外观主题" FontSize="16" FontWeight="Bold"
+                                       Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                            <TextBlock Text="切换后立即生效并自动保存" Style="{StaticResource HintText}"/>
+                        </StackPanel>
                     </StackPanel>
 
                     <Grid Grid.Column="1" VerticalAlignment="Center">
@@ -50,7 +51,7 @@
                             <TextBlock Text="界面色彩模式" FontSize="13.5"/>
                             <TextBlock Text="支持跟随 Windows 11 系统云母深浅自动切换" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
                         </StackPanel>
-                        <ComboBox x:Name="ThemeBox" Width="156"
+                        <ComboBox x:Name="ThemeBox" Width="168"
                                   Height="{StaticResource ControlHeight}"
                                   VerticalContentAlignment="Center"
                                   HorizontalAlignment="Right" VerticalAlignment="Center"
@@ -64,19 +65,21 @@
             </Border>
 
             <!-- ─── 02 常规行为 ─── -->
-            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,22">
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,24">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="220"/>
+                        <ColumnDefinition Width="280"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Margin="0,0,24,0">
-                        <TextBlock Text="02" FontSize="11" FontFamily="Consolas"
-                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,4"/>
-                        <TextBlock Text="常规行为" FontSize="15.5" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-                        <TextBlock Text="启动、托盘驻留与全屏游戏节能" Style="{StaticResource HintText}"/>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
+                        <TextBlock Text="02" FontSize="28" FontWeight="Bold" FontFamily="Consolas"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,-3,16,0" VerticalAlignment="Top"/>
+                        <StackPanel>
+                            <TextBlock Text="常规行为" FontSize="16" FontWeight="Bold"
+                                       Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                            <TextBlock Text="启动、托盘驻留与全屏节能" Style="{StaticResource HintText}"/>
+                        </StackPanel>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1">
@@ -89,7 +92,7 @@
                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
 
-                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.65" Margin="0,0,0,14"/>
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.6" Margin="0,0,0,14"/>
 
                         <Grid Margin="0,0,0,14">
                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
@@ -100,7 +103,7 @@
                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
 
-                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.65" Margin="0,0,0,14"/>
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.6" Margin="0,0,0,14"/>
 
                         <Grid Margin="0,0,0,14">
                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
@@ -111,7 +114,7 @@
                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
 
-                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.65" Margin="0,0,0,14"/>
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.6" Margin="0,0,0,14"/>
 
                         <Grid Margin="0,0,0,14">
                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
@@ -122,14 +125,14 @@
                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
 
-                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.65" Margin="0,0,0,14"/>
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.6" Margin="0,0,0,14"/>
 
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                 <TextBlock Text="弹幕列表最多保留条数" FontSize="13.5"/>
                                 <TextBlock Text="超出后自动移除最早记录" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <TextBox x:Name="MaxLinesBox" Width="116"
+                            <TextBox x:Name="MaxLinesBox" Width="120"
                                      Height="{StaticResource ControlHeight}"
                                      HorizontalAlignment="Right" VerticalAlignment="Center"
                                      VerticalContentAlignment="Center"/>
@@ -139,19 +142,21 @@
             </Border>
 
             <!-- ─── 03 OBS 联动与应急护航 ─── -->
-            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,22">
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,24">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="220"/>
+                        <ColumnDefinition Width="280"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Margin="0,0,24,0">
-                        <TextBlock Text="03" FontSize="11" FontFamily="Consolas"
-                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,4"/>
-                        <TextBlock Text="OBS 联动护航" FontSize="15.5" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-                        <TextBlock Text="录屏同步与违规应急切场景" Style="{StaticResource HintText}"/>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
+                        <TextBlock Text="03" FontSize="28" FontWeight="Bold" FontFamily="Consolas"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,-3,16,0" VerticalAlignment="Top"/>
+                        <StackPanel>
+                            <TextBlock Text="OBS 联动护航" FontSize="16" FontWeight="Bold"
+                                       Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                            <TextBlock Text="录屏同步与违规应急切场景" Style="{StaticResource HintText}"/>
+                        </StackPanel>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1">
@@ -164,14 +169,14 @@
                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
 
-                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.65" Margin="0,0,0,14"/>
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.6" Margin="0,0,0,14"/>
 
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                 <TextBlock Text="违规告警自动切换安全场景" FontSize="13.5"/>
                                 <TextBlock Text="收到违规弹窗或全屏遮罩时切到指定 OBS 场景，留空不切换" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <TextBox x:Name="SafeSceneBox" Width="196"
+                            <TextBox x:Name="SafeSceneBox" Width="210"
                                      Height="{StaticResource ControlHeight}"
                                      HorizontalAlignment="Right" VerticalAlignment="Center"
                                      VerticalContentAlignment="Center"
@@ -182,19 +187,21 @@
             </Border>
 
             <!-- ─── 04 日志诊断 ─── -->
-            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,22">
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,24">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="220"/>
+                        <ColumnDefinition Width="280"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Margin="0,0,24,0">
-                        <TextBlock Text="04" FontSize="11" FontFamily="Consolas"
-                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,4"/>
-                        <TextBlock Text="日志诊断" FontSize="15.5" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-                        <TextBlock Text="运行记录级别与排障工具" Style="{StaticResource HintText}"/>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
+                        <TextBlock Text="04" FontSize="28" FontWeight="Bold" FontFamily="Consolas"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,-3,16,0" VerticalAlignment="Top"/>
+                        <StackPanel>
+                            <TextBlock Text="日志诊断" FontSize="16" FontWeight="Bold"
+                                       Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                            <TextBlock Text="运行记录级别与排障工具" Style="{StaticResource HintText}"/>
+                        </StackPanel>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1">
@@ -203,7 +210,7 @@
                                 <TextBlock Text="日志级别" FontSize="13.5"/>
                                 <TextBlock Text="排查问题时可切到 Debug" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <ComboBox x:Name="LogLevelBox" Width="156"
+                            <ComboBox x:Name="LogLevelBox" Width="168"
                                       Height="{StaticResource ControlHeight}"
                                       VerticalContentAlignment="Center"
                                       HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -215,14 +222,14 @@
                             </ComboBox>
                         </Grid>
 
-                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.65" Margin="0,0,0,14"/>
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.6" Margin="0,0,0,14"/>
 
                         <Grid Margin="0,0,0,16">
                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                 <TextBlock Text="日志保留天数" FontSize="13.5"/>
                                 <TextBlock Text="超期旧日志自动清理" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <TextBox x:Name="LogKeepBox" Width="116"
+                            <TextBox x:Name="LogKeepBox" Width="120"
                                      Height="{StaticResource ControlHeight}"
                                      HorizontalAlignment="Right" VerticalAlignment="Center"
                                      VerticalContentAlignment="Center"/>
@@ -238,20 +245,25 @@
                 </Grid>
             </Border>
 
-            <!-- ─── 05 数据目录与关于 ─── -->
-            <Grid Margin="0,22,0,0">
+            <!-- ─── 05 数据目录与版本色块 ─── -->
+            <Grid Margin="0,24,0,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="220"/>
+                    <ColumnDefinition Width="280"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0" Margin="0,0,24,0">
-                    <TextBlock Text="05" FontSize="11" FontFamily="Consolas"
-                               Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,4"/>
-                    <TextBlock Text="数据与版本" FontSize="15.5" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-                    <TextBlock x:Name="VersionLabel" FontSize="11.5" FontFamily="Consolas"
-                               Foreground="{DynamicResource SubTextBrush}"/>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
+                    <TextBlock Text="05" FontSize="28" FontWeight="Bold" FontFamily="Consolas"
+                               Foreground="{DynamicResource AccentBrush}" Margin="0,-3,16,0" VerticalAlignment="Top"/>
+                    <StackPanel>
+                        <TextBlock Text="数据与版本" FontSize="16" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6"/>
+                        <Border Background="{DynamicResource PrimaryBtnBgBrush}" CornerRadius="5"
+                                Padding="8,3" HorizontalAlignment="Left">
+                            <TextBlock x:Name="VersionLabel" FontSize="11" FontFamily="Consolas" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryBtnFgBrush}"/>
+                        </Border>
+                    </StackPanel>
                 </StackPanel>
 
                 <Grid Grid.Column="1" VerticalAlignment="Center">

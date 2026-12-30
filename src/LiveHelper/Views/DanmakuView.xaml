@@ -4,72 +4,78 @@
              Background="Transparent">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>   <!-- 平面报头 -->
-            <RowDefinition Height="Auto"/>   <!-- 推流健康微条（开播时显） -->
+            <RowDefinition Height="Auto"/>   <!-- 超大号数据色块报头 -->
+            <RowDefinition Height="Auto"/>   <!-- 推流健康微条 -->
             <RowDefinition Height="Auto"/>   <!-- 过滤胶囊 + 视图开关 + 搜索 -->
-            <RowDefinition Height="*"/>      <!-- 超大弹幕阅读主舞台 + 嵌入插件 -->
+            <RowDefinition Height="*"/>      <!-- 满宽弹幕主舞台 + 嵌入插件 -->
             <RowDefinition Height="Auto"/>   <!-- 无框现代发弹幕底栏 -->
         </Grid.RowDefinitions>
 
-        <!-- ═══ 1. 瑞士平面报头 ═══ -->
+        <!-- ═══ 1. 平面报头 + 高对比数据指标带 ═══ -->
         <Border Grid.Row="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
-                Padding="28,10,28,14">
+                Padding="32,16,32,14">
             <Grid>
-                <!-- 左：索引号 + 大标题 + 紧凑元数据标尺 -->
-                <StackPanel VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                        <TextBlock Text="03 / LIVE FEED" FontSize="10.5" FontFamily="Consolas"
-                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.7"
-                                   VerticalAlignment="Center"/>
-                        <TextBlock Text="  ·  " FontSize="10.5" Foreground="{DynamicResource SubTextBrush}" Opacity="0.4"/>
-                        <Ellipse x:Name="StatusDot" Width="6" Height="6" Fill="{DynamicResource SubTextBrush}"
-                                 VerticalAlignment="Center" Margin="0,0,5,0"/>
-                        <TextBlock x:Name="StatusLabel" Text="未连接" FontSize="11" FontWeight="Medium"
-                                   Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
-                        <Border x:Name="LiveBadge" Margin="8,0,0,0"
-                                CornerRadius="4" Padding="6,1"
-                                Background="{DynamicResource PillBgBrush}"
-                                VerticalAlignment="Center" Visibility="Collapsed">
-                            <TextBlock x:Name="LiveBadgeText" Text="未开播"
-                                       FontSize="10.5" FontWeight="Medium"
-                                       Foreground="{DynamicResource SubTextBrush}"/>
-                        </Border>
-                        <TextBlock x:Name="HintLabel" Text="" Margin="12,0,0,0"
-                                   FontSize="11" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource AccentBrush}"
-                                   Visibility="Collapsed"/>
-                    </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- 高对比状态色块 -->
+                    <Border Background="{DynamicResource PrimaryBtnBgBrush}" CornerRadius="8"
+                            Padding="14,7" Margin="0,0,16,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{DynamicResource SubTextBrush}"
+                                     VerticalAlignment="Center" Margin="0,0,7,0"/>
+                            <TextBlock x:Name="StatusLabel" Text="未连接" FontSize="12.5" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryBtnFgBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
 
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="实时弹幕" FontSize="24" FontWeight="Bold"
-                                   Foreground="{DynamicResource TextBrush}" VerticalAlignment="Bottom"/>
-                        <TextBlock x:Name="RoomLabel" Text="" Margin="14,0,0,3" FontSize="12" FontFamily="Consolas"
-                                   Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Bottom"/>
-                        <TextBlock Text=" · " Margin="6,0,6,3" FontSize="12"
-                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.4" VerticalAlignment="Bottom"/>
-                        <TextBlock x:Name="OnlineLabel" Text="在线 —" Margin="0,0,10,3" FontSize="12" FontFamily="Consolas"
-                                   Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Bottom"/>
-                        <TextBlock x:Name="CountLabel" Text="0 条" Margin="0,0,0,3" FontSize="12" FontFamily="Consolas"
-                                   Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Bottom"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="实时弹幕" FontSize="20" FontWeight="Bold"
+                                       Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                            <Border x:Name="LiveBadge" Margin="10,0,0,0"
+                                    CornerRadius="4" Padding="6,2"
+                                    Background="{DynamicResource PillBgBrush}"
+                                    VerticalAlignment="Center" Visibility="Collapsed">
+                                <TextBlock x:Name="LiveBadgeText" Text="未开播"
+                                           FontSize="10.5" FontWeight="Medium"
+                                           Foreground="{DynamicResource SubTextBrush}"/>
+                            </Border>
+                            <TextBlock x:Name="HintLabel" Text="" Margin="12,0,0,0"
+                                       FontSize="11.5" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       Visibility="Collapsed"/>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                            <TextBlock x:Name="RoomLabel" Text="" FontSize="11.5" FontFamily="Consolas"
+                                       Foreground="{DynamicResource SubTextBrush}"/>
+                            <TextBlock Text="  /  " FontSize="11.5" FontFamily="Consolas"
+                                       Foreground="{DynamicResource SubTextBrush}" Opacity="0.4"/>
+                            <TextBlock x:Name="OnlineLabel" Text="在线 —" FontSize="11.5" FontFamily="Consolas"
+                                       Foreground="{DynamicResource SubTextBrush}"/>
+                            <TextBlock Text="  /  " FontSize="11.5" FontFamily="Consolas"
+                                       Foreground="{DynamicResource SubTextBrush}" Opacity="0.4"/>
+                            <TextBlock x:Name="CountLabel" Text="0 条" FontSize="11.5" FontFamily="Consolas"
+                                       Foreground="{DynamicResource SubTextBrush}"/>
+                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
 
                 <!-- 右：监听房间直连 + 右侧嵌入插件开关 -->
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
-                    <TextBox x:Name="RoomBox" Width="104" Height="32" MinHeight="32"
-                             VerticalContentAlignment="Center" FontSize="12"
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBox x:Name="RoomBox" Width="112" Height="34" MinHeight="34"
+                             VerticalContentAlignment="Center" FontSize="12.5"
                              ToolTip="要监听的直播间号（可以是别人的）"/>
                     <Button x:Name="ConnectBtn" Content="连接"
                             Style="{StaticResource GhostButton}"
-                            Height="32" Padding="12,0" FontSize="12"
+                            Height="34" Padding="14,0" FontSize="12"
                             Margin="6,0,0,0" Click="Connect_Click"/>
 
                     <Border Width="1" Height="16" Background="{DynamicResource BorderBrush}"
-                            Margin="12,0" VerticalAlignment="Center"/>
+                            Margin="14,0" VerticalAlignment="Center"/>
 
                     <Button x:Name="EmbedBtn" Content="嵌入插件 ▾"
                             Style="{StaticResource GhostButton}"
-                            Height="32" Padding="12,0" FontSize="12"
+                            Height="34" Padding="14,0" FontSize="12"
                             ToolTip="在右侧并排嵌入在线观众 / 统计 / 互动等插件"
                             Click="Embed_Click"/>
                 </StackPanel>
@@ -80,7 +86,7 @@
         <Border x:Name="StreamStatusCard" Grid.Row="1" Visibility="Collapsed"
                 Background="{DynamicResource CardSurfaceBrush}"
                 BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="1"
-                CornerRadius="8" Margin="28,10,28,0" Padding="14,8">
+                CornerRadius="8" Margin="32,10,32,0" Padding="14,8">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -121,7 +127,7 @@
         </Border>
 
         <!-- ═══ 3. 轻盈过滤条 + 视图开关 + 搜索 ═══ -->
-        <Grid Grid.Row="2" Margin="28,12,28,10">
+        <Grid Grid.Row="2" Margin="32,12,32,10">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <CheckBox x:Name="FilterDanmaku" Content="弹幕" Style="{StaticResource FilterPillCheckBox}" IsChecked="True"/>
                 <CheckBox x:Name="FilterGift" Content="礼物" Style="{StaticResource FilterPillCheckBox}" IsChecked="True"/>
@@ -137,7 +143,7 @@
                 <CheckBox x:Name="AutoScroll" Content="自动滚动" IsChecked="True" FontSize="12"
                           VerticalAlignment="Center" Margin="0,0,14,0"/>
 
-                <Grid Width="210">
+                <Grid Width="230">
                     <TextBox x:Name="SearchBox" Height="28" MinHeight="28"
                              Padding="28,0,26,0"
                              VerticalContentAlignment="Center"
@@ -180,8 +186,8 @@
             </StackPanel>
         </Grid>
 
-        <!-- ═══ 4. 超大弹幕阅读主舞台 + 右侧嵌入式插件 ═══ -->
-        <Grid Grid.Row="3" Margin="28,0,28,0">
+        <!-- ═══ 4. 满宽超大弹幕主舞台 + 右侧嵌入式插件 ═══ -->
+        <Grid Grid.Row="3" Margin="32,0,32,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition x:Name="EmbedCol" Width="0"/>
@@ -324,7 +330,7 @@
                     </ListBox>
 
                     <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="暂无弹幕消息" FontSize="14.5" FontWeight="SemiBold"
+                        <TextBlock Text="暂无弹幕消息" FontSize="15" FontWeight="SemiBold"
                                    TextAlignment="Center" Margin="0,0,0,5"
                                    Foreground="{DynamicResource SubTextBrush}"/>
                         <TextBlock Text="连接直播间后，弹幕、礼物和上舰会实时流式呈现"
@@ -345,7 +351,7 @@
         </Grid>
 
         <!-- ═══ 5. 无框现代发弹幕底栏 ═══ -->
-        <StackPanel Grid.Row="4" Margin="28,12,28,16">
+        <StackPanel Grid.Row="4" Margin="32,12,32,16">
             <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -363,7 +369,7 @@
                                Foreground="{DynamicResource SubTextBrush}"/>
                 </Grid>
                 <Button Grid.Column="1" Content="发送" Style="{StaticResource PrimaryButton}"
-                        Height="38" Padding="22,0" FontSize="13" Margin="8,0,0,0"
+                        Height="38" Padding="24,0" FontSize="13" Margin="8,0,0,0"
                         Click="DirectSendBtn_Click"/>
             </Grid>
 

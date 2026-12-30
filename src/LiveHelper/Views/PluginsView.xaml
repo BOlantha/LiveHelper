@@ -4,87 +4,95 @@
              Background="Transparent">
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
-                  Padding="28,10,16,24">
-        <StackPanel>
+                  Padding="32,24,20,24">
+        <!-- 左 1/4 超大号海报数据色块柱 + 右 3/4 瑞士三列画廊网格 -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="244"/>
+                <ColumnDefinition Width="28"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
-            <!-- ═══ 平面报头 ═══ -->
-            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
-                    Padding="0,0,0,16" Margin="0,0,12,20">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+            <!-- ═══ 左柱：平面海报超大号数据色块 ═══ -->
+            <StackPanel Grid.Column="0">
+                <!-- 高对比超大号数字色块 -->
+                <Border Background="{DynamicResource PrimaryBtnBgBrush}"
+                        CornerRadius="12" Padding="22,22" Margin="0,0,0,18">
+                    <StackPanel>
                         <TextBlock Text="04 / EXTENSIONS" FontSize="10.5" FontFamily="Consolas"
-                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.7"
-                                   Margin="0,0,0,4"/>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="插件中心" FontSize="26" FontWeight="Bold"
-                                       Foreground="{DynamicResource TextBrush}"/>
-                            <TextBlock x:Name="CountLabel" VerticalAlignment="Bottom"
-                                       FontSize="12.5" FontFamily="Consolas"
-                                       Foreground="{DynamicResource SubTextBrush}"
-                                       Margin="14,0,0,4"/>
-                        </StackPanel>
+                                   Foreground="{DynamicResource PrimaryBtnFgBrush}" Opacity="0.6"
+                                   Margin="0,0,0,12"/>
+                        <TextBlock x:Name="CountLabel" Text="0/0"
+                                   FontSize="36" FontWeight="Bold" FontFamily="Consolas"
+                                   Foreground="{DynamicResource PrimaryBtnFgBrush}"/>
+                        <TextBlock Text="实时生效 · 支持游戏内透明置顶" FontSize="11.5"
+                                   Foreground="{DynamicResource PrimaryBtnFgBrush}" Opacity="0.72"
+                                   Margin="0,8,0,0"/>
                     </StackPanel>
+                </Border>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
-                        <Button Content="↻ 重新扫描" Style="{StaticResource GhostButton}"
-                                Height="34" Padding="14,0" Click="Rescan_Click"/>
-                        <Button Content="打开目录" Style="{StaticResource GhostButton}"
-                                Height="34" Padding="14,0"
-                                Margin="8,0,0,0" Click="OpenPluginsDir_Click"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
+                <TextBlock Text="插件中心" FontSize="26" FontWeight="Bold"
+                           Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
+                <TextBlock Text="管理内置与外部扩展插件。开启开关即可即时接收直播间消息通道，独立悬浮窗支持穿透锁定。"
+                           Style="{StaticResource HintText}" FontSize="12" LineHeight="19"
+                           Margin="0,0,0,20"/>
 
-            <!-- ═══ 双列瑞士海报级紧致网格 ═══ -->
-            <ItemsControl x:Name="PluginList">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Columns="2" VerticalAlignment="Top"/>
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border x:Name="pluginCard"
-                                Background="{DynamicResource CardSurfaceBrush}"
-                                BorderBrush="{DynamicResource CardRimBrush}"
-                                BorderThickness="1" CornerRadius="10"
-                                Padding="0" Margin="0,0,12,12"
-                                ClipToBounds="True" SnapsToDevicePixels="True">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
+                <Button Content="↻ 重新扫描插件" Style="{StaticResource GhostButton}"
+                        Height="36" HorizontalAlignment="Stretch" Margin="0,0,0,8"
+                        Click="Rescan_Click"/>
+                <Button Content="打开插件目录" Style="{StaticResource GhostButton}"
+                        Height="36" HorizontalAlignment="Stretch"
+                        Click="OpenPluginsDir_Click"/>
+            </StackPanel>
 
-                                <!-- 上半区：图标 + 大号名 + 版本/状态 + 右上开关（精简去冗余） -->
-                                <Grid Grid.Row="0" Margin="18,16,18,14">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
+            <!-- ═══ 右区：满宽三列瑞士海报画廊网格 ═══ -->
+            <StackPanel Grid.Column="2">
+                <ItemsControl x:Name="PluginList">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="3" VerticalAlignment="Top"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="pluginCard"
+                                    Background="{DynamicResource CardSurfaceBrush}"
+                                    BorderBrush="{DynamicResource CardRimBrush}"
+                                    BorderThickness="1" CornerRadius="11"
+                                    Padding="0" Margin="0,0,12,12"
+                                    ClipToBounds="True" SnapsToDevicePixels="True">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
 
-                                    <Border x:Name="iconBadge" Grid.Column="0" Width="38" Height="38" CornerRadius="8"
-                                            Background="{DynamicResource PillBgBrush}"
-                                            BorderBrush="{DynamicResource BorderBrush}"
-                                            BorderThickness="1"
-                                            Margin="0,0,14,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Glyph}" FontSize="17"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   Foreground="{DynamicResource SubTextBrush}"/>
-                                    </Border>
+                                    <!-- 顶行：图标 + 右上开关 -->
+                                    <Grid Grid.Row="0" Margin="16,16,16,12">
+                                        <Border x:Name="iconBadge" Width="36" Height="36" CornerRadius="8"
+                                                Background="{DynamicResource PillBgBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1" HorizontalAlignment="Left">
+                                            <TextBlock Text="{Binding Glyph}" FontSize="16"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource SubTextBrush}"/>
+                                        </Border>
 
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
-                                        <TextBlock Text="{Binding Display}" FontSize="15.5"
-                                                   FontWeight="SemiBold"
+                                        <CheckBox Style="{StaticResource ToggleSwitch}"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                  Tag="{Binding}"
+                                                  IsChecked="{Binding IsEnabled, Mode=OneWay}"
+                                                  ToolTip="开启后插件才会接收消息"
+                                                  Click="PluginToggle_Click"/>
+                                    </Grid>
+
+                                    <!-- 中部：插件名 + 版本与运行状态 -->
+                                    <StackPanel Grid.Row="1" Margin="16,0,16,16">
+                                        <TextBlock Text="{Binding Display}" FontSize="16" FontWeight="Bold"
                                                    Foreground="{DynamicResource TextBrush}"
                                                    TextTrimming="CharacterEllipsis"/>
-                                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                             <TextBlock Text="{Binding Version}" FontSize="11" FontFamily="Consolas"
                                                        Foreground="{DynamicResource SubTextBrush}"
                                                        VerticalAlignment="Center"/>
@@ -101,97 +109,89 @@
                                         </StackPanel>
                                     </StackPanel>
 
-                                    <CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}"
-                                              Tag="{Binding}"
-                                              IsChecked="{Binding IsEnabled, Mode=OneWay}"
-                                              VerticalAlignment="Center"
-                                              ToolTip="开启后插件才会接收消息"
-                                              Click="PluginToggle_Click"/>
+                                    <!-- 底部：1px 发丝线无框平面双操作条 -->
+                                    <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                                        <Grid Height="36">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="1"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Button Grid.Column="0" Content="打开窗口"
+                                                    Background="Transparent" BorderThickness="0"
+                                                    Foreground="{DynamicResource TextBrush}"
+                                                    FontSize="12" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                                                    Tag="{Binding}" Click="PluginOpen_Click"
+                                                    IsEnabled="{Binding IsEnabled}"
+                                                    ToolTipService.ShowOnDisabled="True"
+                                                    ToolTip="插件已停用，先开启右上开关">
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="bd" Background="Transparent">
+                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsEnabled" Value="False">
+                                                                <Setter Property="Opacity" Value="0.3"/>
+                                                                <Setter Property="Cursor" Value="Arrow"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                            </Button>
+
+                                            <Border Grid.Column="1" Background="{DynamicResource BorderBrush}"/>
+
+                                            <Button Grid.Column="2" Content="参数设置"
+                                                    Background="Transparent" BorderThickness="0"
+                                                    Foreground="{DynamicResource TextBrush}"
+                                                    FontSize="12" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                                                    Tag="{Binding}" Click="PluginSettings_Click"
+                                                    IsEnabled="{Binding IsEnabled}">
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="bd" Background="Transparent">
+                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsEnabled" Value="False">
+                                                                <Setter Property="Opacity" Value="0.3"/>
+                                                                <Setter Property="Cursor" Value="Arrow"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
                                 </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsEnabled}" Value="True">
+                                    <Setter TargetName="statusDot" Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                                    <Setter TargetName="statusTxt" Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                                    <Setter TargetName="iconBadge" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
+                                    <Setter TargetName="iconBadge" Property="BorderBrush" Value="{DynamicResource CardRimBrush}"/>
+                                </DataTrigger>
+                                <Trigger SourceName="pluginCard" Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="pluginCard" Property="BorderBrush" Value="{DynamicResource ControlFocusBrush}"/>
+                                </Trigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
-                                <!-- 底部：1px 发丝线收底的无框平面双操作条 -->
-                                <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
-                                    <Grid Height="36">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="1"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Button Grid.Column="0" Content="打开窗口"
-                                                Background="Transparent" BorderThickness="0"
-                                                Foreground="{DynamicResource TextBrush}"
-                                                FontSize="12" Cursor="Hand" FocusVisualStyle="{x:Null}"
-                                                Tag="{Binding}" Click="PluginOpen_Click"
-                                                IsEnabled="{Binding IsEnabled}"
-                                                ToolTipService.ShowOnDisabled="True"
-                                                ToolTip="插件已停用，先开启右上开关">
-                                            <Button.Template>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Border x:Name="bd" Background="Transparent">
-                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
-                                                        </Trigger>
-                                                        <Trigger Property="IsEnabled" Value="False">
-                                                            <Setter Property="Opacity" Value="0.32"/>
-                                                            <Setter Property="Cursor" Value="Arrow"/>
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Button.Template>
-                                        </Button>
-
-                                        <Border Grid.Column="1" Background="{DynamicResource BorderBrush}"/>
-
-                                        <Button Grid.Column="2" Content="参数设置"
-                                                Background="Transparent" BorderThickness="0"
-                                                Foreground="{DynamicResource TextBrush}"
-                                                FontSize="12" Cursor="Hand" FocusVisualStyle="{x:Null}"
-                                                Tag="{Binding}" Click="PluginSettings_Click"
-                                                IsEnabled="{Binding IsEnabled}">
-                                            <Button.Template>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Border x:Name="bd" Background="Transparent">
-                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
-                                                        </Trigger>
-                                                        <Trigger Property="IsEnabled" Value="False">
-                                                            <Setter Property="Opacity" Value="0.32"/>
-                                                            <Setter Property="Cursor" Value="Arrow"/>
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Button.Template>
-                                        </Button>
-                                    </Grid>
-                                </Border>
-                            </Grid>
-                        </Border>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding IsEnabled}" Value="True">
-                                <Setter TargetName="statusDot" Property="Fill" Value="{DynamicResource SuccessBrush}"/>
-                                <Setter TargetName="statusTxt" Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
-                                <Setter TargetName="iconBadge" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
-                                <Setter TargetName="iconBadge" Property="BorderBrush" Value="{DynamicResource CardRimBrush}"/>
-                            </DataTrigger>
-                            <Trigger SourceName="pluginCard" Property="IsMouseOver" Value="True">
-                                <Setter TargetName="pluginCard" Property="BorderBrush" Value="{DynamicResource ControlFocusBrush}"/>
-                            </Trigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
-            <TextBlock x:Name="EmptyHint" Text="未发现插件"
-                       Foreground="{DynamicResource SubTextBrush}"
-                       TextAlignment="Center"
-                       Margin="0,24,0,8" Visibility="Collapsed"/>
-
-        </StackPanel>
+                <TextBlock x:Name="EmptyHint" Text="未发现插件"
+                           Foreground="{DynamicResource SubTextBrush}"
+                           TextAlignment="Center"
+                           Margin="0,24,0,8" Visibility="Collapsed"/>
+            </StackPanel>
+        </Grid>
     </ScrollViewer>
 </UserControl>

@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:LiveHelper.Views"
-        Title="LiveHelper" Height="680" Width="1120"
-        MinHeight="580" MinWidth="880"
+        Title="LiveHelper" Height="700" Width="1140"
+        MinHeight="580" MinWidth="920"
         Icon="Assets/app.ico"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource WindowBgBrush}"
@@ -13,7 +13,7 @@
         RenderOptions.ClearTypeHint="Enabled">
 
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="36"
+        <WindowChrome CaptionHeight="54"
                       CornerRadius="0"
                       GlassFrameThickness="-1"
                       ResizeBorderThickness="6"
@@ -22,245 +22,153 @@
 
     <Grid x:Name="RootShell" Background="Transparent">
         <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="216"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-
-        <!-- ═══ 左侧瑞士网格侧边栏（直接承托 Win11 Mica Alt 云母） ═══ -->
-        <Border Grid.Column="0" Background="{DynamicResource SidebarBgBrush}"
-                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0"
-                Padding="14,20,14,16">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <!-- 顶部品牌报头 -->
-                <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center"
-                            Margin="6,0,6,22">
-                    <Image Source="Assets/app_logo.png" Width="32" Height="32"
-                           RenderOptions.BitmapScalingMode="HighQuality"
-                           VerticalAlignment="Center" Margin="0,0,11,0"/>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="LiveHelper" FontSize="15.5" FontWeight="Bold"
-                                   Foreground="{DynamicResource TextBrush}"/>
-                        <TextBlock Text="LIVE STUDIO" FontSize="9.5" FontFamily="Consolas"
-                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.72"
-                                   Margin="0,2,0,0"/>
-                    </StackPanel>
-                </StackPanel>
-
-                <!-- 中间：带瑞士等宽索引号的纵向导航 -->
-                <Grid Grid.Row="1" x:Name="TabBarHost" VerticalAlignment="Top">
-                    <StackPanel x:Name="TabStrip" Orientation="Vertical">
-                        <RadioButton x:Name="TabLogin" Style="{StaticResource SidebarNavButton}"
-                                     Checked="Tab_Checked" Tag="login" GroupName="MainTabs">
-                            <Grid Width="158">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="M12,12 A4,4 0 1,0 12,4 A4,4 0 1,0 12,12 M4,20 C4,16.5 7.5,14.5 12,14.5 C16.5,14.5 20,16.5 20,20"
-                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                                          StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                          Width="15" Height="15" Stretch="Uniform" Margin="0,0,11,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="账号中心" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
-                                </StackPanel>
-                                <TextBlock Text="01" FontSize="10" FontFamily="Consolas"
-                                           HorizontalAlignment="Right" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource SubTextBrush}" Opacity="0.45"/>
-                            </Grid>
-                        </RadioButton>
-
-                        <RadioButton x:Name="TabStream" Style="{StaticResource SidebarNavButton}"
-                                     Checked="Tab_Checked" Tag="stream" GroupName="MainTabs">
-                            <Grid Width="158">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="M4,7 A2,2 0 0,1 6,5 L14,5 A2,2 0 0,1 16,7 L16,17 A2,2 0 0,1 14,19 L6,19 A2,2 0 0,1 4,17 Z M16,10 L21,7 L21,17 L16,14"
-                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                                          StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                          Width="15" Height="15" Stretch="Uniform" Margin="0,0,11,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="开播推流" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
-                                </StackPanel>
-                                <TextBlock Text="02" FontSize="10" FontFamily="Consolas"
-                                           HorizontalAlignment="Right" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource SubTextBrush}" Opacity="0.45"/>
-                            </Grid>
-                        </RadioButton>
-
-                        <RadioButton x:Name="TabDanmaku" Style="{StaticResource SidebarNavButton}"
-                                     Checked="Tab_Checked" Tag="danmaku" GroupName="MainTabs">
-                            <Grid Width="158">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="M4,6 A2,2 0 0,1 6,4 L18,4 A2,2 0 0,1 20,6 L20,15 A2,2 0 0,1 18,17 L10,17 L5,20 L5,17 A2,2 0 0,1 4,15 Z"
-                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                                          StrokeThickness="1.5" StrokeLineJoin="Round"
-                                          Width="15" Height="15" Stretch="Uniform" Margin="0,0,11,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="实时弹幕" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
-                                </StackPanel>
-                                <TextBlock Text="03" FontSize="10" FontFamily="Consolas"
-                                           HorizontalAlignment="Right" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource SubTextBrush}" Opacity="0.45"/>
-                            </Grid>
-                        </RadioButton>
-
-                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="10,12,10,12" Opacity="0.7"/>
-
-                        <RadioButton x:Name="TabPlugins" Style="{StaticResource SidebarNavButton}"
-                                     Checked="Tab_Checked" Tag="plugins" GroupName="MainTabs">
-                            <Grid Width="158">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="M4,4 L10,4 L10,10 L4,10 Z M14,4 L20,4 L20,10 L14,10 Z M4,14 L10,14 L10,20 L4,20 Z M14,14 L20,14 L20,20 L14,20 Z"
-                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                                          StrokeThickness="1.5" StrokeLineJoin="Round"
-                                          Width="15" Height="15" Stretch="Uniform" Margin="0,0,11,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="插件中心" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
-                                </StackPanel>
-                                <TextBlock Text="04" FontSize="10" FontFamily="Consolas"
-                                           HorizontalAlignment="Right" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource SubTextBrush}" Opacity="0.45"/>
-                            </Grid>
-                        </RadioButton>
-
-                        <RadioButton x:Name="TabSettings" Style="{StaticResource SidebarNavButton}"
-                                     Checked="Tab_Checked" Tag="settings" GroupName="MainTabs">
-                            <Grid Width="158">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="M12,15 A3,3 0 1,0 12,9 A3,3 0 1,0 12,15 M19.4,15 A1.65,1.65 0 0,0 19.73,16.82 L19.79,16.88 A2,2 0 1,1 16.96,19.71 L16.9,19.65 A1.65,1.65 0 0,0 15.08,19.32 A1.65,1.65 0 0,0 14,20.83 L14,21 A2,2 0 1,1 10,21 L10,20.91 A1.65,1.65 0 0,0 8.92,19.4 A1.65,1.65 0 0,0 7.1,19.73 L7.04,19.79 A2,2 0 1,1 4.21,16.96 L4.27,16.9 A1.65,1.65 0 0,0 4.6,15.08 A1.65,1.65 0 0,0 3.09,14 L3,14 A2,2 0 1,1 3,10 L3.09,10 A1.65,1.65 0 0,0 4.6,8.92 A1.65,1.65 0 0,0 4.27,7.1 L4.21,7.04 A2,2 0 1,1 7.04,4.21 L7.1,4.27 A1.65,1.65 0 0,0 8.92,4.6 A1.65,1.65 0 0,0 10,3.09 L10,3 A2,2 0 1,1 14,3 L14,3.09 A1.65,1.65 0 0,0 15.08,4.6 A1.65,1.65 0 0,0 16.9,4.27 L16.96,4.21 A2,2 0 1,1 19.79,7.04 L19.73,7.1 A1.65,1.65 0 0,0 19.4,8.92 A1.65,1.65 0 0,0 20.91,10 L21,10 A2,2 0 1,1 21,14 L20.91,14 A1.65,1.65 0 0,0 19.4,15 Z"
-                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                                          StrokeThickness="1.45" StrokeLineJoin="Round"
-                                          Width="15" Height="15" Stretch="Uniform" Margin="0,0,11,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="偏好设置" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
-                                </StackPanel>
-                                <TextBlock Text="05" FontSize="10" FontFamily="Consolas"
-                                           HorizontalAlignment="Right" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource SubTextBrush}" Opacity="0.45"/>
-                            </Grid>
-                        </RadioButton>
-                    </StackPanel>
-
-                    <!-- 左侧共享滑动指示条 -->
-                    <Border x:Name="TabIndicator" Width="3" Height="18" CornerRadius="1.5"
-                            Background="{DynamicResource AccentBrush}"
-                            HorizontalAlignment="Left" VerticalAlignment="Top"
-                            Margin="2,0,0,0"
-                            IsHitTestVisible="False" Opacity="0">
-                        <Border.RenderTransform>
-                            <TranslateTransform x:Name="TabIndicatorShift" Y="0"/>
-                        </Border.RenderTransform>
-                    </Border>
-                </Grid>
-
-                <!-- 底部：平面硬件风无框状态仪表（左标右值，告别三层胶囊堆砌） -->
-                <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
-                        Padding="2,14,2,0">
-                    <StackPanel>
-                        <!-- 行 1：直播状态 -->
-                        <Border x:Name="PillLive" Style="{StaticResource StatusPill}"
-                                Padding="10,6" CornerRadius="6" Margin="0,0,0,5"
-                                ToolTip="当前直播间开播状态">
-                            <Grid>
-                                <TextBlock Text="LIVE" FontSize="10" FontFamily="Consolas"
-                                           Foreground="{DynamicResource SubTextBrush}" Opacity="0.7"
-                                           VerticalAlignment="Center"/>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <Ellipse x:Name="PillLiveDot" Width="6" Height="6"
-                                             Fill="{DynamicResource SubTextBrush}"
-                                             VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock x:Name="PillLiveText" Text="未开播" FontSize="11.5" FontWeight="Medium"
-                                               Foreground="{DynamicResource SubTextBrush}"
-                                               VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <!-- 行 2：弹幕房间 -->
-                        <Border x:Name="PillRoom" Style="{StaticResource StatusPill}"
-                                Padding="10,6" CornerRadius="6" Margin="0,0,0,5"
-                                ToolTip="弹幕房间连接状态">
-                            <Grid>
-                                <TextBlock Text="CHAT" FontSize="10" FontFamily="Consolas"
-                                           Foreground="{DynamicResource SubTextBrush}" Opacity="0.7"
-                                           VerticalAlignment="Center"/>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <Ellipse x:Name="PillRoomDot" Width="5.5" Height="5.5"
-                                             Fill="{DynamicResource SubTextBrush}"
-                                             VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock x:Name="PillRoomText" Text="未连接" FontSize="11.5" FontWeight="Medium"
-                                               Foreground="{DynamicResource SubTextBrush}"
-                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <!-- 行 3：OBS 联动 -->
-                        <Border x:Name="PillObs" Style="{StaticResource StatusPill}"
-                                Padding="10,6" CornerRadius="6" Margin="0,0,0,12"
-                                ToolTip="OBS WebSocket 连接状态">
-                            <Grid>
-                                <TextBlock Text="OBS" FontSize="10" FontFamily="Consolas"
-                                           Foreground="{DynamicResource SubTextBrush}" Opacity="0.7"
-                                           VerticalAlignment="Center"/>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <Ellipse x:Name="PillObsDot" Width="5.5" Height="5.5"
-                                             Fill="{DynamicResource SubTextBrush}"
-                                             VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock x:Name="PillObsText" Text="未连接" FontSize="11.5" FontWeight="Medium"
-                                               Foreground="{DynamicResource SubTextBrush}"
-                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <!-- 底部极简双钮 -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="6"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Button x:Name="SnowBtn" Grid.Column="0" Content="❄ 飘雪"
-                                    Style="{StaticResource GhostButton}"
-                                    Height="28" Padding="0" FontSize="11"
-                                    ToolTip="圣诞飘雪彩蛋（点击开关）"
-                                    Click="SnowBtn_Click"/>
-                            <Button x:Name="QuickThemeBtn" Grid.Column="2" Content="◐ 换肤"
-                                    Style="{StaticResource GhostButton}"
-                                    Height="28" Padding="0" FontSize="11"
-                                    ToolTip="一键切换深色 / 浅色主题"
-                                    Click="QuickTheme_Click"/>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-            </Grid>
-        </Border>
-
-        <!-- 右侧主内容画布（微雾承托层，与左侧通透云母自然分层） -->
-        <Grid Grid.Column="1" Background="{DynamicResource ContentSurfaceBrush}">
             <Grid.RowDefinitions>
-                <RowDefinition Height="36"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
+                <RowDefinition Height="54"/>   <!-- 顶部杂志报头横导航（承托 Win11 原生云母） -->
+                <RowDefinition Height="Auto"/> <!-- 违规应急横幅 -->
+                <RowDefinition Height="*"/>    <!-- 100% 满宽开放工作画布 -->
             </Grid.RowDefinitions>
 
-            <!-- 现代融合标题栏（使用 Win11 原生标题栏按钮，支持 Snap Layouts 贴靠布局） -->
-            <Grid Grid.Row="0" Background="Transparent">
-                <TextBlock x:Name="ChromeTitleText" Text="LiveHelper"
-                           FontSize="11" FontFamily="Consolas"
-                           Foreground="{DynamicResource SubTextBrush}" Opacity="0.72"
-                           VerticalAlignment="Center" Margin="24,0,148,0"
-                           IsHitTestVisible="False"/>
-            </Grid>
+            <!-- ═══ 顶部杂志报头横导航（彻底砍掉左侧 216px 侧边栏！） ═══ -->
+            <Border Grid.Row="0" Background="{DynamicResource SidebarBgBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                    Padding="20,0,148,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
 
-            <!-- 违规 / 封禁醒目告警横幅（默认折叠，收到合规弹窗/全屏遮罩/封禁时展开） -->
+                    <!-- 左：品牌标识 -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
+                                Margin="0,0,22,0" IsHitTestVisible="False">
+                        <Image Source="Assets/app_logo.png" Width="26" Height="26"
+                               RenderOptions.BitmapScalingMode="HighQuality"
+                               VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="LiveHelper" FontSize="15" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="ChromeTitleText" Text="" Visibility="Collapsed"/>
+                        <Border Width="1" Height="16" Background="{DynamicResource BorderBrush}"
+                                Margin="18,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- 中：横排平面报头导航 + 底部水平滑轨 -->
+                    <Grid Grid.Column="1" x:Name="TabBarHost" HorizontalAlignment="Left">
+                        <StackPanel x:Name="TabStrip" Orientation="Horizontal" VerticalAlignment="Center">
+                            <RadioButton x:Name="TabLogin" Style="{StaticResource TopNavButton}"
+                                         Checked="Tab_Checked" Tag="login" GroupName="MainTabs">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="01" FontSize="10" FontFamily="Consolas" Opacity="0.5"
+                                               Margin="0,2,6,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="账号" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="TabStream" Style="{StaticResource TopNavButton}"
+                                         Checked="Tab_Checked" Tag="stream" GroupName="MainTabs">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="02" FontSize="10" FontFamily="Consolas" Opacity="0.5"
+                                               Margin="0,2,6,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="开播" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="TabDanmaku" Style="{StaticResource TopNavButton}"
+                                         Checked="Tab_Checked" Tag="danmaku" GroupName="MainTabs">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="03" FontSize="10" FontFamily="Consolas" Opacity="0.5"
+                                               Margin="0,2,6,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="弹幕" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="TabPlugins" Style="{StaticResource TopNavButton}"
+                                         Checked="Tab_Checked" Tag="plugins" GroupName="MainTabs">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="04" FontSize="10" FontFamily="Consolas" Opacity="0.5"
+                                               Margin="0,2,6,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="插件" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="TabSettings" Style="{StaticResource TopNavButton}"
+                                         Checked="Tab_Checked" Tag="settings" GroupName="MainTabs">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="05" FontSize="10" FontFamily="Consolas" Opacity="0.5"
+                                               Margin="0,2,6,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="设置" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+
+                        <!-- 底部共享水平滑动指示条 -->
+                        <Border x:Name="TabIndicator" Width="32" Height="2.5" CornerRadius="1.25"
+                                Background="{DynamicResource AccentBrush}"
+                                HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                IsHitTestVisible="False" Opacity="0">
+                            <Border.RenderTransform>
+                                <TranslateTransform x:Name="TabIndicatorShift" X="0"/>
+                            </Border.RenderTransform>
+                        </Border>
+                    </Grid>
+
+                    <!-- 右：极简紧凑硬件信号灯 + 飘雪 / 换肤图标钮 -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                                WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Border x:Name="PillLive" Style="{StaticResource StatusPill}"
+                                Padding="8,4" CornerRadius="5" Margin="0,0,5,0"
+                                ToolTip="当前直播间开播状态">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="PillLiveDot" Width="5.5" Height="5.5"
+                                         Fill="{DynamicResource SubTextBrush}"
+                                         VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock x:Name="PillLiveText" Text="未开播" FontSize="11" FontWeight="Medium"
+                                           Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="PillRoom" Style="{StaticResource StatusPill}"
+                                Padding="8,4" CornerRadius="5" Margin="0,0,5,0"
+                                ToolTip="弹幕房间连接状态">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="PillRoomDot" Width="5.5" Height="5.5"
+                                         Fill="{DynamicResource SubTextBrush}"
+                                         VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock x:Name="PillRoomText" Text="未连接" FontSize="11" FontWeight="Medium"
+                                           Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="PillObs" Style="{StaticResource StatusPill}"
+                                Padding="8,4" CornerRadius="5" Margin="0,0,10,0"
+                                ToolTip="OBS WebSocket 连接状态">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="PillObsDot" Width="5.5" Height="5.5"
+                                         Fill="{DynamicResource SubTextBrush}"
+                                         VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock x:Name="PillObsText" Text="OBS" FontSize="11" FontWeight="Medium"
+                                           Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Button x:Name="SnowBtn" Content="❄"
+                                Style="{StaticResource GhostButton}"
+                                Width="28" Height="28" Padding="0" FontSize="12" Margin="0,0,5,0"
+                                ToolTip="圣诞飘雪彩蛋（点击开关）"
+                                Click="SnowBtn_Click"/>
+                        <Button x:Name="QuickThemeBtn" Content="◐"
+                                Style="{StaticResource GhostButton}"
+                                Width="28" Height="28" Padding="0" FontSize="12"
+                                ToolTip="一键切换深色 / 浅色主题"
+                                Click="QuickTheme_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 违规 / 封禁醒目告警横幅 -->
             <Border x:Name="ViolationBanner" Grid.Row="1" Visibility="Collapsed"
                     Background="#28EF4444" BorderBrush="{DynamicResource DangerBrush}"
-                    BorderThickness="0,0,0,1" Padding="24,10">
+                    BorderThickness="0,0,0,1" Padding="28,10">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -284,21 +192,21 @@
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="2">
+            <!-- 100% 满宽开放内容画布 -->
+            <Grid Grid.Row="2" Background="{DynamicResource ContentSurfaceBrush}">
                 <views:LoginView x:Name="ViewLogin"/>
                 <views:StreamView x:Name="ViewStream" Visibility="Collapsed"/>
                 <views:DanmakuView x:Name="ViewDanmaku" Visibility="Collapsed"/>
                 <views:PluginsView x:Name="ViewPlugins" Visibility="Collapsed"/>
                 <views:SettingsView x:Name="ViewSettings" Visibility="Collapsed"/>
             </Grid>
-        </Grid>
 
-        <!-- 圣诞飘雪彩蛋覆盖层 -->
-        <Canvas x:Name="SnowCanvas" Grid.Column="0" Grid.ColumnSpan="2"
-                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                IsHitTestVisible="False" ClipToBounds="True"
-                SizeChanged="SnowCanvas_SizeChanged"
-                Visibility="Collapsed"/>
+            <!-- 圣诞飘雪彩蛋覆盖层 -->
+            <Canvas x:Name="SnowCanvas" Grid.Row="0" Grid.RowSpan="3"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    IsHitTestVisible="False" ClipToBounds="True"
+                    SizeChanged="SnowCanvas_SizeChanged"
+                    Visibility="Collapsed"/>
         </Grid>
     </Grid>
 </Window>
