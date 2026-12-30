@@ -4,344 +4,404 @@
              Background="Transparent">
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
-                  Padding="24,6,24,22">
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+                  Padding="24,6,24,24">
+        <StackPanel>
+            <!-- ═══════════════════════════════════════════════════════════
+                 上半区：满宽沉浸式「直播间舞台 Banner」（Hero Stage）
+                 点击封面任意空白处即可更换封面，所有核心行动集中在同一视觉焦平面
+                 ═══════════════════════════════════════════════════════════ -->
+            <Border CornerRadius="12" ClipToBounds="True"
+                    BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="1"
+                    Height="236" Margin="0,0,0,22">
+                <Grid Background="{DynamicResource ControlBgBrush}">
+                    <!-- 底层：可点击满宽封面图 -->
+                    <Button x:Name="PickCoverBtn"
+                            Padding="0" BorderThickness="0" Background="Transparent"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                            Cursor="Hand" FocusVisualStyle="{x:Null}"
+                            ToolTip="点击更换直播间封面（支持 JPEG / PNG，≤ 5MB，建议 1146 × 717）"
+                            Click="PickCover_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Grid Background="Transparent" ClipToBounds="True">
+                                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                                    <Border x:Name="HoverMask" Background="#5C000000" Opacity="0" IsHitTestVisible="False">
+                                        <Border Background="#99101216" CornerRadius="18" Padding="14,7"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                BorderBrush="#33FFFFFF" BorderThickness="1">
+                                            <TextBlock Text="点击更换封面" FontSize="12.5" FontWeight="Medium"
+                                                       Foreground="White"/>
+                                        </Border>
+                                    </Border>
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <MultiTrigger>
+                                        <MultiTrigger.Conditions>
+                                            <Condition Property="IsMouseOver" Value="True"/>
+                                            <Condition Property="IsEnabled" Value="True"/>
+                                        </MultiTrigger.Conditions>
+                                        <Setter TargetName="HoverMask" Property="Opacity" Value="1"/>
+                                    </MultiTrigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="Cursor" Value="Arrow"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <Grid ClipToBounds="True">
+                            <TextBlock x:Name="CoverHint" Text="点击选择直播间封面（建议 1146 × 717）"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       FontSize="12.5" Foreground="{DynamicResource SubTextBrush}"/>
+                            <Image x:Name="CoverPreview" Stretch="UniformToFill"/>
+                        </Grid>
+                    </Button>
 
-            <!-- ═══ 顶部极简页头：标题与状态在左，房间连接在右 ═══ -->
-            <Grid Grid.Row="0" Margin="0,0,0,16">
+                    <!-- 电影感柔和暗角蒙版（底部深过渡 + 轻微顶角压暗，确保文字与悬浮控件永远清晰） -->
+                    <Border IsHitTestVisible="False">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#660C0E12" Offset="0"/>
+                                <GradientStop Color="#140C0E12" Offset="0.34"/>
+                                <GradientStop Color="#590C0E12" Offset="0.64"/>
+                                <GradientStop Color="#EE0C0E12" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+
+                    <!-- 右上角：悬浮玻璃房间直连胶囊 -->
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Margin="16" CornerRadius="8" Padding="10,4,4,4"
+                            Background="#9E12141A" BorderBrush="#26FFFFFF" BorderThickness="1">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="房间" FontSize="11.5" Foreground="#B8FFFFFF"
+                                       VerticalAlignment="Center" Margin="0,0,7,0"/>
+                            <TextBox x:Name="RoomIdBox" Width="112" Height="26" MinHeight="26"
+                                     FontSize="12.5" Foreground="White" CaretBrush="White"
+                                     Background="#1FFFFFFF" BorderBrush="#1AFFFFFF"
+                                     Padding="8,0" VerticalContentAlignment="Center"
+                                     ToolTip="支持短号，例如 5050"/>
+                            <Button Content="连接" Height="26" Padding="11,0" Margin="5,0,0,0"
+                                    FontSize="12" Foreground="White"
+                                    Background="#24FFFFFF" BorderBrush="#22FFFFFF"
+                                    Style="{StaticResource GhostButton}"
+                                    Click="Connect_Click"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 底部前景层：左下角超大号标题 & 状态，右下角「开播」主角按钮 -->
+                    <Grid VerticalAlignment="Bottom" Margin="22,0,22,18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- 左下：实时状态 + 分区微标 + 超大号直播标题 -->
+                        <StackPanel Grid.Column="0" VerticalAlignment="Bottom" Margin="0,0,20,0" IsHitTestVisible="False">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <TextBlock x:Name="AreaSelectedLabel" Visibility="Collapsed"/>
+                                <Border Background="#99101218" BorderBrush="#2EFFFFFF" BorderThickness="1"
+                                        CornerRadius="5" Padding="9,3" Margin="0,0,8,0">
+                                    <TextBlock Text="{Binding Text, ElementName=AreaSearchBox, TargetNullValue='未选择分区'}"
+                                               FontSize="11.5" Foreground="#F0FFFFFF"
+                                               TextTrimming="CharacterEllipsis" MaxWidth="220"/>
+                                </Border>
+                                <Border Background="#7A101218" CornerRadius="5" Padding="8,3" VerticalAlignment="Center">
+                                    <TextBlock x:Name="StatusLabel" Text="就绪"
+                                               FontSize="11.5" Foreground="#D8FFFFFF"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" MaxWidth="260"/>
+                                </Border>
+                            </StackPanel>
+
+                            <TextBlock Text="{Binding Text, ElementName=TitleBox, TargetNullValue='未设置直播标题'}"
+                                       FontSize="24" FontWeight="SemiBold"
+                                       Foreground="White"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+
+                        <!-- 右下：人脸认证 + 雪白高对比「开播」主按钮 -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                            <Button x:Name="FaceAuthBtn" Content="人脸认证"
+                                    Height="40" Padding="14,0" FontSize="12.5" Margin="0,0,10,0"
+                                    Foreground="White" Background="#4D14161C" BorderBrush="#33FFFFFF"
+                                    Style="{StaticResource GhostButton}"
+                                    Click="FaceAuth_Click"/>
+
+                            <Button x:Name="LiveStateBtn"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Height="40" MinWidth="136" Padding="24,0"
+                                    Click="LiveState_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="ObsDot" Width="7" Height="7"
+                                             Fill="{DynamicResource SubTextBrush}"
+                                             VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock x:Name="LiveStateText" Text="未开播"
+                                               FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ═══════════════════════════════════════════════════════════
+                 下半区：无框极简双栏工作台（直接透出 Win11 Mica 云母，告别卡片套娃）
+                 左栏：直播间配置（标题 / 分区 / 预设）
+                 右栏：导播与推流（OBS 场景 + 可折叠推流凭证）
+                 ═══════════════════════════════════════════════════════════ -->
+            <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-
-                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                    <TextBlock Text="开播与推流" Style="{StaticResource PageTitle}"/>
-                    <TextBlock x:Name="StatusLabel" Text="就绪"
-                               FontSize="12" Foreground="{DynamicResource SubTextBrush}"
-                               TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
-                </StackPanel>
-
-                <!-- 房间号直连条（收拢至页头右侧，不再挤占开播主控卡） -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="房间号" FontSize="12"
-                               Foreground="{DynamicResource SubTextBrush}"
-                               VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <TextBox x:Name="RoomIdBox" Width="116" Height="32" MinHeight="32"
-                             VerticalContentAlignment="Center"
-                             ToolTip="支持短号，例如 5050"/>
-                    <Button Content="连接" Style="{StaticResource GhostButton}"
-                            Height="32" Padding="14,0" Margin="6,0,0,0"
-                            Click="Connect_Click"/>
-                </StackPanel>
-            </Grid>
-
-            <!-- ═══ 主工作区：左宽右窄 2 张对齐主卡，彻底消除碎片与死黑空洞 ═══ -->
-            <Grid Grid.Row="1">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.22*"/>
-                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="1.25*"/>
+                    <ColumnDefinition Width="37"/>
                     <ColumnDefinition Width="1*"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- ─── 左卡：大封面 + 统一左对齐表单 + 底部保存栏 ─── -->
-                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <!-- 顶部宽幅 16:9 大封面（底部柔和黑底蒙版 + 左下实时标题叠字 + 点击换图） -->
-                        <Button x:Name="PickCoverBtn" Grid.Row="0" Height="214"
-                                Padding="0" BorderThickness="0" Background="Transparent"
-                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
-                                Cursor="Hand" FocusVisualStyle="{x:Null}"
-                                ToolTip="点击更换直播间封面（支持 JPEG / PNG，≤ 5MB，建议 1146 × 717）"
-                                Click="PickCover_Click">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Grid Background="{DynamicResource ControlBgBrush}" ClipToBounds="True">
-                                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-                                        <Border x:Name="HoverMask" Background="#7A000000" Opacity="0" IsHitTestVisible="False">
-                                            <TextBlock Text="点击更换封面" FontSize="13" FontWeight="Medium"
-                                                       Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                    </Grid>
-                                    <ControlTemplate.Triggers>
-                                        <MultiTrigger>
-                                            <MultiTrigger.Conditions>
-                                                <Condition Property="IsMouseOver" Value="True"/>
-                                                <Condition Property="IsEnabled" Value="True"/>
-                                            </MultiTrigger.Conditions>
-                                            <Setter TargetName="HoverMask" Property="Opacity" Value="1"/>
-                                        </MultiTrigger>
-                                        <Trigger Property="IsEnabled" Value="False">
-                                            <Setter Property="Cursor" Value="Arrow"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
-                            <Grid ClipToBounds="True">
-                                <TextBlock x:Name="CoverHint" Text="点击选择直播间封面（建议 1146 × 717）"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
-                                <Image x:Name="CoverPreview" Stretch="UniformToFill"/>
-
-                                <!-- 底部柔和黑底渐变蒙版 -->
-                                <Border VerticalAlignment="Bottom" Height="78" IsHitTestVisible="False">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Color="#00121418" Offset="0"/>
-                                            <GradientStop Color="#E8121418" Offset="1"/>
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                </Border>
-
-                                <!-- 左下角实时标题叠字（无框无遮挡） -->
-                                <TextBlock Text="{Binding Text, ElementName=TitleBox, TargetNullValue='未设置直播标题'}"
-                                           FontSize="17" FontWeight="SemiBold"
-                                           Foreground="White"
-                                           TextTrimming="CharacterEllipsis"
-                                           VerticalAlignment="Bottom"
-                                           Margin="20,0,20,14"
-                                           IsHitTestVisible="False"/>
-                            </Grid>
-                        </Button>
-
-                        <!-- 中部表单：严格统一「标签在上、控件满宽在下」垂直对齐线 -->
-                        <StackPanel Grid.Row="1" Margin="20,16,20,16">
-                            <TextBlock x:Name="InfoLockHint" Text="开播中标题与封面已锁定，分区仍可实时修改"
+                <!-- ─── 左栏：直播间配置（无框纯净） ─── -->
+                <StackPanel Grid.Column="0">
+                    <Grid Margin="0,0,0,14">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="直播间配置" Style="{StaticResource SectionTitle}" Margin="0"/>
+                            <TextBlock x:Name="InfoLockHint" Text="· 开播中标题与封面已锁定"
                                        FontSize="11.5" Foreground="{DynamicResource WarnBrush}"
-                                       Visibility="Collapsed" Margin="0,0,0,12"/>
+                                       Visibility="Collapsed" VerticalAlignment="Center" Margin="8,1,0,0"/>
+                        </StackPanel>
+                        <Button x:Name="SaveInfoBtn" Content="保存开播信息"
+                                Style="{StaticResource GhostButton}"
+                                Height="30" Padding="14,0" FontSize="12"
+                                HorizontalAlignment="Right"
+                                Click="SaveInfo_Click"/>
+                    </Grid>
 
-                            <!-- 1. 直播标题 -->
-                            <Grid Margin="0,0,0,6">
-                                <TextBlock Text="直播标题" Style="{StaticResource GroupTitle}" Margin="0"/>
-                                <TextBlock x:Name="TitleCount" Text="0/40"
-                                           HorizontalAlignment="Right" VerticalAlignment="Center"
-                                           FontSize="11.5" Foreground="{DynamicResource SubTextBrush}"/>
-                            </Grid>
-                            <TextBox x:Name="TitleBox"
-                                     Height="36" MinHeight="36"
-                                     VerticalContentAlignment="Center"
-                                     MaxLength="40"
-                                     Margin="0,0,0,14"
-                                     TextChanged="TitleBox_TextChanged"/>
+                    <!-- 1. 直播标题 -->
+                    <Grid Margin="0,0,0,6">
+                        <TextBlock Text="直播标题" Style="{StaticResource GroupTitle}" Margin="0"/>
+                        <TextBlock x:Name="TitleCount" Text="0/40"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   FontSize="11.5" Foreground="{DynamicResource SubTextBrush}"/>
+                    </Grid>
+                    <TextBox x:Name="TitleBox"
+                             Height="36" MinHeight="36"
+                             VerticalContentAlignment="Center"
+                             MaxLength="40"
+                             Margin="0,0,0,14"
+                             TextChanged="TitleBox_TextChanged"/>
 
-                            <!-- 2. 直播分区 -->
-                            <Grid Margin="0,0,0,6">
-                                <TextBlock Text="直播分区" Style="{StaticResource GroupTitle}" Margin="0"/>
-                                <TextBlock x:Name="AreaSelectedLabel" Text="未选择"
-                                           HorizontalAlignment="Right" VerticalAlignment="Center"
-                                           FontSize="11.5" Foreground="{DynamicResource SubTextBrush}"
-                                           TextTrimming="CharacterEllipsis" MaxWidth="220"/>
-                            </Grid>
-                            <Grid Margin="0,0,0,14">
+                    <!-- 2. 直播分区 -->
+                    <Grid Margin="0,0,0,6">
+                        <TextBlock Text="直播分区" Style="{StaticResource GroupTitle}" Margin="0"/>
+                        <TextBlock Text="直播中可实时修改" FontSize="11"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SubTextBrush}"/>
+                    </Grid>
+                    <Grid Margin="0,0,0,14">
+                        <Grid>
+                            <TextBox x:Name="AreaSearchBox" Height="36" MinHeight="36"
+                                     Padding="12,0,34,0" VerticalContentAlignment="Center"
+                                     ToolTip="点一下展开分区列表，或直接输入关键词搜索"
+                                     GotFocus="AreaSearch_GotFocus"
+                                     TextChanged="AreaSearch_TextChanged"/>
+                            <TextBlock x:Name="AreaPlaceholder"
+                                       Text="点击选择分区或输入关键词搜索"
+                                       IsHitTestVisible="False"
+                                       Margin="14,0,0,0"
+                                       VerticalAlignment="Center"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource SubTextBrush}"/>
+
+                            <Border x:Name="AreaArrowHit"
+                                    HorizontalAlignment="Right"
+                                    Width="36" Background="#01FFFFFF"
+                                    Cursor="Hand"
+                                    ToolTip="展开分区列表"
+                                    PreviewMouseLeftButtonDown="AreaArrow_Click">
+                                <TextBlock Text="▾" IsHitTestVisible="False"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Margin="0,0,4,0" FontSize="12"
+                                           Foreground="{DynamicResource SubTextBrush}"/>
+                            </Border>
+                        </Grid>
+
+                        <Popup x:Name="AreaPopup" PlacementTarget="{Binding ElementName=AreaSearchBox}"
+                               Placement="Bottom" StaysOpen="True" AllowsTransparency="True"
+                               PopupAnimation="Slide" MaxHeight="340"
+                               Opened="AreaPopup_Opened">
+                            <Border Background="{DynamicResource PanelBgBrush}"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1" CornerRadius="8"
+                                    MinWidth="400" MaxWidth="560" Margin="0,4,0,0">
                                 <Grid>
-                                    <TextBox x:Name="AreaSearchBox" Height="36" MinHeight="36"
-                                             Padding="12,0,34,0" VerticalContentAlignment="Center"
-                                             ToolTip="点一下展开分区列表，或直接输入关键词搜索"
-                                             GotFocus="AreaSearch_GotFocus"
-                                             TextChanged="AreaSearch_TextChanged"/>
-                                    <TextBlock x:Name="AreaPlaceholder"
-                                               Text="点击选择分区或输入关键词搜索"
-                                               IsHitTestVisible="False"
-                                               Margin="14,0,0,0"
-                                               VerticalAlignment="Center"
-                                               FontSize="13"
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock x:Name="AreaHint" Grid.Row="0"
+                                               Text="输入关键词搜索，或从下面选"
+                                               FontSize="11" Margin="12,8,12,6"
                                                Foreground="{DynamicResource SubTextBrush}"/>
-
-                                    <Border x:Name="AreaArrowHit"
-                                            HorizontalAlignment="Right"
-                                            Width="36" Background="#01FFFFFF"
-                                            Cursor="Hand"
-                                            ToolTip="展开分区列表"
-                                            PreviewMouseLeftButtonDown="AreaArrow_Click">
-                                        <TextBlock Text="▾" IsHitTestVisible="False"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   Margin="0,0,4,0" FontSize="12"
-                                                   Foreground="{DynamicResource SubTextBrush}"/>
-                                    </Border>
+                                    <ListBox x:Name="AreaList" Grid.Row="1" MaxHeight="290"
+                                             BorderThickness="0" Background="Transparent"
+                                             MouseLeftButtonUp="AreaList_MouseUp"
+                                             PreviewKeyDown="AreaList_PreviewKeyDown">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Display}" FontSize="13"/>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
                                 </Grid>
+                            </Border>
+                        </Popup>
+                    </Grid>
 
-                                <Popup x:Name="AreaPopup" PlacementTarget="{Binding ElementName=AreaSearchBox}"
-                                       Placement="Bottom" StaysOpen="True" AllowsTransparency="True"
-                                       PopupAnimation="Slide" MaxHeight="340"
-                                       Opened="AreaPopup_Opened">
-                                    <Border Background="{DynamicResource PanelBgBrush}"
-                                            BorderBrush="{DynamicResource BorderBrush}"
-                                            BorderThickness="1" CornerRadius="8"
-                                            MinWidth="400" MaxWidth="560" Margin="0,4,0,0">
-                                        <Grid>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="*"/>
-                                            </Grid.RowDefinitions>
-                                            <TextBlock x:Name="AreaHint" Grid.Row="0"
-                                                       Text="输入关键词搜索，或从下面选"
-                                                       FontSize="11" Margin="12,8,12,6"
-                                                       Foreground="{DynamicResource SubTextBrush}"/>
-                                            <ListBox x:Name="AreaList" Grid.Row="1" MaxHeight="290"
-                                                     BorderThickness="0" Background="Transparent"
-                                                     MouseLeftButtonUp="AreaList_MouseUp"
-                                                     PreviewKeyDown="AreaList_PreviewKeyDown">
-                                                <ListBox.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <TextBlock Text="{Binding Display}" FontSize="13"/>
-                                                    </DataTemplate>
-                                                </ListBox.ItemTemplate>
-                                            </ListBox>
-                                        </Grid>
-                                    </Border>
-                                </Popup>
+                    <!-- 3. 快捷预设方案 -->
+                    <TextBlock Text="快捷预设方案" Style="{StaticResource GroupTitle}" Margin="0,0,0,6"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="PresetBox" Grid.Column="0" Height="34" MinHeight="34"
+                                  FontSize="12.5" VerticalContentAlignment="Center"
+                                  ToolTip="快速切换已保存的游戏预设（分区+标题+封面）"
+                                  SelectionChanged="PresetBox_SelectionChanged"/>
+                        <Button Grid.Column="1" Content="存预设" Style="{StaticResource GhostButton}"
+                                Height="34" Padding="12,0" FontSize="12" Margin="6,0,0,0"
+                                ToolTip="将当前分区、标题和封面保存为预设方案"
+                                Click="SavePreset_Click"/>
+                        <Button Grid.Column="2" Content="删" Style="{StaticResource GhostButton}"
+                                Height="34" Padding="10,0" FontSize="12" Margin="6,0,0,0"
+                                ToolTip="删除当前选中的预设"
+                                Click="DeletePreset_Click"/>
+                    </Grid>
+                </StackPanel>
+
+                <!-- 中间极细 1px 隐形竖向发丝分隔线 -->
+                <Border Grid.Column="1" Width="1" Background="{DynamicResource BorderBrush}"
+                        HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="0,2,0,2"/>
+
+                <!-- ─── 右栏：导播与推流（无框纯净 + 低频推流凭证可折叠收起） ─── -->
+                <StackPanel Grid.Column="2">
+                    <!-- OBS 场景切换 -->
+                    <Grid Margin="0,0,0,12">
+                        <TextBlock Text="OBS 导播场景" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center"/>
+                        <Button Content="↻ 刷新" Style="{StaticResource GhostButton}"
+                                HorizontalAlignment="Right" Height="28" Padding="10,0" FontSize="11.5"
+                                Click="RefreshObsScene_Click"/>
+                    </Grid>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="ObsSceneBox" Grid.Column="0" Height="36" MinHeight="36"
+                                  VerticalContentAlignment="Center"
+                                  ToolTip="选择要切换的 OBS 场景"/>
+                        <Button Grid.Column="1" Content="切换" Style="{StaticResource GhostButton}"
+                                Height="36" Padding="16,0" Margin="6,0,0,0"
+                                Click="SwitchObsScene_Click"/>
+                    </Grid>
+                    <TextBlock Text="一键开播时自动写入推流码并联动 OBS 推流"
+                               FontSize="11.5" Foreground="{DynamicResource SubTextBrush}"
+                               Margin="0,2,0,18"/>
+
+                    <!-- 极细 1px 横向发丝线 -->
+                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,16"/>
+
+                    <!-- 推流凭证：默认收起防误露且砍掉视觉噪音，点「展开详情」可查看/重新获取 -->
+                    <Grid Margin="0,0,0,10">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="手动推流凭证" Style="{StaticResource SectionTitle}" Margin="0"/>
+                            <TextBlock x:Name="CodeLenLabel" Text="已隐藏"
+                                       FontSize="11.5" Foreground="{DynamicResource SubTextBrush}"
+                                       Margin="0,3,0,0"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Content="复制推流码" Style="{StaticResource GhostButton}"
+                                    Height="30" Padding="12,0" FontSize="12" Margin="0,0,6,0"
+                                    ToolTip="直接复制完整推流码（无需展开）"
+                                    Click="CopyCode_Click"/>
+                            <ToggleButton x:Name="KeyExpandToggle" Content="详情 ▾"
+                                          Height="30" Padding="10,0" FontSize="12"
+                                          Cursor="Hand" FocusVisualStyle="{x:Null}"
+                                          Foreground="{DynamicResource TextBrush}"
+                                          Background="{DynamicResource ButtonSurfaceBrush}"
+                                          BorderBrush="{DynamicResource BorderBrush}"
+                                          BorderThickness="1">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                                CornerRadius="7" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 展开后的推流详情（默认收起，保持页面极度干净） -->
+                    <Border BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="1"
+                            Background="{DynamicResource CardSurfaceBrush}"
+                            CornerRadius="10" Padding="14,12" Margin="0,4,0,0">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsChecked, ElementName=KeyExpandToggle}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock Text="服务器地址 (RTMP)" Style="{StaticResource GroupTitle}" Margin="0" VerticalAlignment="Center"/>
+                                <Button x:Name="FetchKeyBtn" Content="重新获取"
+                                        HorizontalAlignment="Right" Height="24" Padding="9,0" FontSize="11"
+                                        Style="{StaticResource GhostButton}" Click="FetchKey_Click"/>
+                            </Grid>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="AddressBox" Grid.Column="0" Height="32" MinHeight="32" IsReadOnly="True"
+                                         Style="{StaticResource MonoTextBox}"
+                                         Background="{DynamicResource ControlBgBrush}"/>
+                                <Button Grid.Column="1" Content="复制" Style="{StaticResource GhostButton}"
+                                        Height="32" Padding="10,0" FontSize="12" Margin="6,0,0,0" Click="CopyAddress_Click"/>
                             </Grid>
 
-                            <!-- 3. 快捷预设方案（与其他表单完全统一对齐） -->
-                            <TextBlock Text="快捷预设方案" Style="{StaticResource GroupTitle}" Margin="0,0,0,6"/>
+                            <TextBlock Text="推流码 (Stream Key)" Style="{StaticResource GroupTitle}" Margin="0,0,0,6"/>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <ComboBox x:Name="PresetBox" Grid.Column="0" Height="34" MinHeight="34"
-                                          FontSize="12.5" VerticalContentAlignment="Center"
-                                          ToolTip="快速切换已保存的游戏预设（分区+标题+封面）"
-                                          SelectionChanged="PresetBox_SelectionChanged"/>
-                                <Button Grid.Column="1" Content="存预设" Style="{StaticResource GhostButton}"
-                                        Height="34" Padding="12,0" FontSize="12" Margin="6,0,0,0"
-                                        ToolTip="将当前分区、标题和封面保存为预设方案"
-                                        Click="SavePreset_Click"/>
-                                <Button Grid.Column="2" Content="删" Style="{StaticResource GhostButton}"
-                                        Height="34" Padding="10,0" FontSize="12" Margin="6,0,0,0"
-                                        ToolTip="删除当前选中的预设"
-                                        Click="DeletePreset_Click"/>
+                                <TextBox x:Name="CodeBox" Grid.Column="0" Height="32" MinHeight="32" IsReadOnly="True"
+                                         Style="{StaticResource MonoTextBox}"
+                                         Background="{DynamicResource ControlBgBrush}"
+                                         HorizontalScrollBarVisibility="Hidden"/>
+                                <Button x:Name="ToggleCodeMaskBtn" Grid.Column="1" Content="显示" Style="{StaticResource GhostButton}"
+                                        Height="32" Padding="10,0" FontSize="12" Margin="6,0,0,0"
+                                        ToolTip="切换推流码显示 / 隐藏（默认隐藏防直播误露）"
+                                        Click="ToggleCodeMask_Click"/>
                             </Grid>
                         </StackPanel>
-
-                        <!-- 底部保存条 -->
-                        <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
-                                Padding="20,12">
-                            <Grid>
-                                <TextBlock Text="修改分区在直播中即时生效" FontSize="11.5"
-                                           Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
-                                <Button x:Name="SaveInfoBtn" Content="保存开播信息"
-                                        Style="{StaticResource GhostButton}"
-                                        Height="32" Padding="16,0"
-                                        HorizontalAlignment="Right"
-                                        Click="SaveInfo_Click"/>
-                            </Grid>
-                        </Border>
-                    </Grid>
-                </Border>
-
-                <!-- ─── 右卡：一体化导播控制台（单卡 3 层极细发丝线分隔，彻底告别碎片感） ─── -->
-                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="20,18">
-                    <StackPanel>
-                        <!-- 第 1 层：开播主控 -->
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="开播控制" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center"/>
-                            <Button x:Name="FaceAuthBtn" Content="人脸认证"
-                                    HorizontalAlignment="Right" Height="26" Padding="10,0" FontSize="11.5"
-                                    Style="{StaticResource GhostButton}" Click="FaceAuth_Click"/>
-                        </Grid>
-
-                        <Button x:Name="LiveStateBtn"
-                                Style="{StaticResource PrimaryButton}"
-                                Height="42" HorizontalAlignment="Stretch" Click="LiveState_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <Ellipse x:Name="ObsDot" Width="7" Height="7"
-                                         Fill="{DynamicResource SubTextBrush}"
-                                         VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock x:Name="LiveStateText" Text="未开播"
-                                           FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
-                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                            </StackPanel>
-                        </Button>
-
-                        <TextBlock Text="一键开播时会自动同步推流码并联动 OBS 开始推流"
-                                   FontSize="11.5" Foreground="{DynamicResource SubTextBrush}"
-                                   TextWrapping="Wrap" Margin="0,10,0,0"/>
-
-                        <!-- 分隔线 -->
-                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,18,0,16"/>
-
-                        <!-- 第 2 层：OBS 场景切换 -->
-                        <Grid Margin="0,0,0,10">
-                            <TextBlock Text="OBS 场景切换" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center"/>
-                            <Button Content="↻ 刷新" Style="{StaticResource GhostButton}"
-                                    HorizontalAlignment="Right" Height="26" Padding="10,0" FontSize="11.5"
-                                    Click="RefreshObsScene_Click"/>
-                        </Grid>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <ComboBox x:Name="ObsSceneBox" Grid.Column="0" Height="34" MinHeight="34"
-                                      VerticalContentAlignment="Center"
-                                      ToolTip="选择要切换的 OBS 场景"/>
-                            <Button Grid.Column="1" Content="切换" Style="{StaticResource GhostButton}"
-                                    Height="34" Padding="14,0" Margin="6,0,0,0"
-                                    Click="SwitchObsScene_Click"/>
-                        </Grid>
-
-                        <!-- 分隔线 -->
-                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,18,0,16"/>
-
-                        <!-- 第 3 层：推流凭证 -->
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="推流凭证" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center"/>
-                            <Button x:Name="FetchKeyBtn" Content="重新获取"
-                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                    Height="26" Padding="10,0" FontSize="11.5"
-                                    Style="{StaticResource GhostButton}" Click="FetchKey_Click"/>
-                        </Grid>
-
-                        <TextBlock Text="服务器地址 (RTMP)" Style="{StaticResource GroupTitle}" Margin="0,0,0,6"/>
-                        <Grid Margin="0,0,0,14">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBox x:Name="AddressBox" Grid.Column="0" Height="34" MinHeight="34" IsReadOnly="True"
-                                     Style="{StaticResource MonoTextBox}"
-                                     Background="{DynamicResource ControlBgBrush}"/>
-                            <Button Grid.Column="1" Content="复制" Style="{StaticResource GhostButton}"
-                                    Height="34" Padding="12,0" Margin="6,0,0,0" Click="CopyAddress_Click"/>
-                        </Grid>
-
-                        <Grid Margin="0,0,0,6">
-                            <TextBlock Text="推流码 (Stream Key)" Style="{StaticResource GroupTitle}" Margin="0"/>
-                            <TextBlock x:Name="CodeLenLabel" FontSize="11"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource SubTextBrush}"/>
-                        </Grid>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBox x:Name="CodeBox" Grid.Column="0" Height="34" MinHeight="34" IsReadOnly="True"
-                                     Style="{StaticResource MonoTextBox}"
-                                     Background="{DynamicResource ControlBgBrush}"
-                                     HorizontalScrollBarVisibility="Hidden"/>
-                            <Button x:Name="ToggleCodeMaskBtn" Grid.Column="1" Content="显示" Style="{StaticResource GhostButton}"
-                                    Height="34" Padding="10,0" Margin="6,0,0,0"
-                                    ToolTip="切换推流码显示 / 隐藏（默认隐藏防直播误露）"
-                                    Click="ToggleCodeMask_Click"/>
-                            <Button Grid.Column="2" Content="复制" Style="{StaticResource GhostButton}"
-                                    Height="34" Padding="12,0" Margin="6,0,0,0" Click="CopyCode_Click"/>
-                        </Grid>
-                    </StackPanel>
-                </Border>
+                    </Border>
+                </StackPanel>
             </Grid>
-        </Grid>
+        </StackPanel>
     </ScrollViewer>
 </UserControl>
