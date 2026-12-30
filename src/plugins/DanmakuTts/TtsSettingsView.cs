@@ -25,7 +25,7 @@ namespace DanmakuTts
 
         private TextBox _tplDanmaku, _tplGift, _tplGuard, _tplSC, _tplEnter, _tplConnect;
 
-        private TextBox _minLen, _maxLen, _chance, _enterCd, _enterMinGap, _maxQueue;
+        private TextBox _minLen, _maxLen, _chance, _enterCd, _enterMinGap, _maxQueue, _giftComboMs;
         private TextBox _blockUsers, _blockKeywords;
 
         private TextBox _testText;
@@ -106,7 +106,7 @@ namespace DanmakuTts
 
             _chkFallback = new CheckBox
             {
-                Content = "百度失败时用 Windows 系统语音兜底（音质较差，关闭则跳过该条）",
+                Content = "在线语音失败时用 Windows 系统语音兜底（音质较差，关闭则跳过该条）",
                 IsChecked = _cfg.FallbackToLocal,
                 Margin = new Thickness(0, 0, 0, 12)
             };
@@ -179,12 +179,13 @@ namespace DanmakuTts
             _maxQueue = AddGridText(grid, 4, "队列上限（仅弹幕）", "10");
             root.Children.Add(grid);
 
-            // 进房播报的全局节流（0 = 不限制，来一个念一个）
+            // 进房播报全局节流 + 同人礼物连击合并窗口
             var grid2 = new Grid { Margin = new Thickness(0, 0, 0, 4) };
             for (int i = 0; i < 2; i++)
                 grid2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             _enterMinGap = AddGridText(grid2, 0, "进房最小间隔秒", "0");
+            _giftComboMs = AddGridText(grid2, 1, "礼物连击合并窗口（毫秒，0=不合并）", "2500");
             root.Children.Add(grid2);
 
             root.Children.Add(new TextBlock
@@ -217,6 +218,7 @@ namespace DanmakuTts
             var testRow = new Grid { Margin = new Thickness(0, 0, 0, 8) };
             testRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             testRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            testRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             _testText = new TextBox
             {
@@ -230,11 +232,10 @@ namespace DanmakuTts
             var btnTest = new Button
             {
                 Content = "试听",
-                Padding = new Thickness(16, 7, 16, 7),
-                Background = (Brush)Application.Current.TryFindResource("AccentBrush") ?? Brushes.DodgerBlue,
-                Foreground = Brushes.White,
-                BorderThickness = new Thickness(0),
-                Cursor = System.Windows.Input.Cursors.Hand
+                Height = 34,
+                Padding = new Thickness(16, 0, 16, 0),
+                Margin = new Thickness(0, 0, 8, 0),
+                Style = StyleOf("PrimaryButton")
             };
             btnTest.Click += async (s, e) =>
             {
@@ -245,6 +246,22 @@ namespace DanmakuTts
             };
             Grid.SetColumn(btnTest, 1);
             testRow.Children.Add(btnTest);
+
+            var btnSkip = new Button
+            {
+                Content = "跳过并清空队列",
+                Height = 34,
+                Padding = new Thickness(12, 0, 12, 0),
+                Style = StyleOf("GhostButton"),
+                ToolTip = "立刻打断当前正在朗读的语音，并清空排队中的弹幕"
+            };
+            btnSkip.Click += (s, e) =>
+            {
+                int n = _plugin.SkipAndClearQueue();
+                _status.Text = n > 0 ? $"已打断当前语音并清空 {n} 条队列" : "已停止当前语音";
+            };
+            Grid.SetColumn(btnSkip, 2);
+            testRow.Children.Add(btnSkip);
             root.Children.Add(testRow);
 
             _status = new TextBlock
@@ -264,11 +281,9 @@ namespace DanmakuTts
             var btnSave = new Button
             {
                 Content = "保存设置",
-                Padding = new Thickness(20, 8, 20, 8),
-                Background = (Brush)Application.Current.TryFindResource("AccentBrush") ?? Brushes.DodgerBlue,
-                Foreground = Brushes.White,
-                BorderThickness = new Thickness(0),
-                Cursor = System.Windows.Input.Cursors.Hand
+                Height = 36,
+                Padding = new Thickness(22, 0, 22, 0),
+                Style = StyleOf("PrimaryButton")
             };
             btnSave.Click += (s, e) =>
             {
@@ -310,6 +325,7 @@ namespace DanmakuTts
             _chance.Text = _cfg.ReadChance.ToString();
             _enterCd.Text = _cfg.EnterCooldown.ToString();
             _enterMinGap.Text = _cfg.EnterMinInterval.ToString();
+            _giftComboMs.Text = _cfg.GiftComboWindowMs.ToString();
             _maxQueue.Text = _cfg.MaxQueue.ToString();
 
             _blockUsers.Text = _cfg.BlockUsers;
@@ -346,6 +362,7 @@ namespace DanmakuTts
             _cfg.ReadChance = ParseInt(_chance.Text, 100, 0, 100);
             _cfg.EnterCooldown = ParseInt(_enterCd.Text, 0, 0, 600);
             _cfg.EnterMinInterval = ParseInt(_enterMinGap.Text, 0, 0, 600);
+            _cfg.GiftComboWindowMs = ParseInt(_giftComboMs.Text, 2500, 0, 15000);
             _cfg.MaxQueue = ParseInt(_maxQueue.Text, 10, 1, 50);
 
             _cfg.BlockUsers = _blockUsers.Text;
@@ -373,11 +390,15 @@ namespace DanmakuTts
             var match = voices.FirstOrDefault(v => v.Id == _cfg.VoiceId);
             _voiceBox.SelectedItem = match ?? voices.FirstOrDefault();
 
-            _engineHint.Text = sel.Value == "sapi"
-                ? "使用系统已安装的语音包，完全离线。\n" +
-                  "需要系统装了中文语音包，否则不可用。"
-                : "百度翻译的免费接口，中文发音自然，无需密钥（默认）。\n" +
-                  "断网或接口暂时不可用时会自动切到本地语音。";
+            _engineHint.Text = sel.Value switch
+            {
+                "edge-tts" => "微软 Edge 免费神经语音（晓晓/云希/晓伊等），真人级自然度，无需 API Key。\n" +
+                              "若偶发断连，将自动回退到百度免费在线语音。",
+                "sapi" => "使用系统已安装的语音包，完全离线。\n" +
+                          "需要系统装了中文语音包，否则不可用。",
+                _ => "百度翻译免费接口，中文发音稳定，无需密钥。\n" +
+                     "断网或接口暂时不可用时可选择是否用本地语音兜底。"
+            };
         }
 
         // ── 小工具 ──────────────────────────

@@ -12,7 +12,7 @@ namespace DanmakuTts
     public sealed class TtsPlugin : IPlugin
     {
         public string Name => "弹幕朗读";
-        public string Version => "0.3.0";
+        public string Version => "0.4.0";
 
         private IPluginContext _ctx;
         private TtsConfig _config;
@@ -39,7 +39,8 @@ namespace DanmakuTts
             _ = Task.Run(() => CleanupOldCache(_cacheDir));
             Directory.CreateDirectory(_cacheDir);
 
-            // 注册引擎：百度在前（默认），本地语音在后（备用）
+            // 注册引擎：微软 Edge 神经语音（首选）→ 百度免费（在线备选）→ Windows 本地语音（离线兜底）
+            _engines.Add(new Tts.EdgeTtsEngine());
             _engines.Add(new Tts.BaiduFreeEngine());
             _engines.Add(new Tts.SapiEngine());
 
@@ -132,6 +133,27 @@ namespace DanmakuTts
             return Task.CompletedTask;
         }
 
+        /// <summary>当前待朗读队列条数</summary>
+        public int PendingQueueCount
+        {
+            get { lock (_lock) return _queue.Count; }
+        }
+
+        /// <summary>立刻打断当前正在播的语音，并清空所有待朗读队列</summary>
+        public int SkipAndClearQueue()
+        {
+            int cleared;
+            lock (_lock)
+            {
+                cleared = _queue.Count;
+                _queue.Clear();
+            }
+            try { _ctx?.Player?.StopAll(); }
+            catch (Exception ex) { _ctx?.LogIgnore("停止当前语音播放", ex); }
+            _ctx?.Log($"已跳过当前语音并清空队列（移除 {cleared} 条）");
+            return cleared;
+        }
+
         // ── 消息处理 ────────────────────────
 
         private void OnDanmaku(object s, DanmakuMessage m)
@@ -205,7 +227,21 @@ namespace DanmakuTts
             if (!_config.Enabled || !_config.ReadGift) return;
             if (!PassFilter(m.UserName, null)) return;
 
-            // 2.5 秒连击合并窗口：同一人连续送同种礼物合并成一句播报，不刷屏
+            int windowMs = Math.Clamp(_config.GiftComboWindowMs, 0, 15000);
+            if (windowMs <= 0)
+            {
+                string immediateText = Build(m.GiftName, new()
+                {
+                    ["USER"] = m.UserName,
+                    ["GIFT"] = m.GiftName,
+                    ["NUM"] = Math.Max(1, m.Count).ToString(),
+                    ["PRICE"] = (m.Price / 1000.0).ToString("0.##")
+                }, "gift");
+                Enqueue(immediateText, "gift");
+                return;
+            }
+
+            // 连击合并窗口：同一人连续送同种礼物合并成一句播报，不刷屏
             string key = $"{m.UserName}\0{m.GiftName}";
             lock (_giftComboLock)
             {
@@ -213,7 +249,7 @@ namespace DanmakuTts
                 {
                     pg.Count += Math.Max(1, m.Count);
                     pg.TotalPrice += m.Price;
-                    pg.Timer?.Change(2500, Timeout.Infinite);
+                    pg.Timer?.Change(windowMs, Timeout.Infinite);
                 }
                 else
                 {
@@ -224,7 +260,7 @@ namespace DanmakuTts
                         Count = Math.Max(1, m.Count),
                         TotalPrice = m.Price
                     };
-                    created.Timer = new System.Threading.Timer(_ => FlushGiftCombo(key), null, 2500, Timeout.Infinite);
+                    created.Timer = new System.Threading.Timer(_ => FlushGiftCombo(key), null, windowMs, Timeout.Infinite);
                     _pendingGifts[key] = created;
                 }
             }
@@ -627,26 +663,47 @@ namespace DanmakuTts
                 }
                 catch (Exception exSyn)
                 {
-                    // 百度接口挂掉/断网时不静默失败，退到本地语音。
-                    // 用户的默认选择是百度，但本地是兜底 —— 总比没声音好。
                     _ctx.Log($"[警告] 引擎 {engine.Name} 合成失败：{exSyn.Message}");
 
-                    // 默认不退到 Windows 本地语音（用户嫌难听，突然换声音很出戏）
-                    if (!_config.FallbackToLocal)
+                    // 若首选是 Edge 神经语音失败，先无缝回退到百度免费在线语音（依然自然流畅）
+                    if (engine.Id == "edge-tts")
                     {
-                        _ctx.Log("[警告] 未开启「失败时用系统语音兜底」，这条跳过");
-                        return;
+                        var baidu = _engines.FirstOrDefault(x => x.Id == "baidu-free" && x.IsAvailable);
+                        if (baidu != null)
+                        {
+                            try
+                            {
+                                _ctx.Log($"[警告] 自动回退到备用在线引擎：{baidu.Name}");
+                                file = await baidu.SynthesizeAsync(task.Text, opts, _cacheDir, CancellationToken.None);
+                            }
+                            catch (Exception exBaidu)
+                            {
+                                _ctx.Log($"[警告] 备用引擎 {baidu.Name} 也失败：{exBaidu.Message}");
+                                file = null;
+                            }
+                        }
                     }
 
-                    var backup = _engines.FirstOrDefault(x => x.Id != engine.Id && x.IsAvailable);
-                    if (backup == null)
+                    if (string.IsNullOrEmpty(file))
                     {
-                        _ctx.LogError("没有可用的备用引擎，这条弹幕跳过");
-                        return;
-                    }
+                        // 默认不退到 Windows 本地语音（用户嫌难听，突然换声音很出戏）
+                        if (!_config.FallbackToLocal)
+                        {
+                            _ctx.Log("[警告] 未开启「失败时用系统语音兜底」，这条跳过");
+                            return;
+                        }
 
-                    _ctx.Log($"[警告] 改用备用引擎：{backup.Name}");
-                    file = await backup.SynthesizeAsync(task.Text, opts, _cacheDir, CancellationToken.None);
+                        var local = _engines.FirstOrDefault(x => x.Id == "sapi" && x.IsAvailable)
+                                    ?? _engines.FirstOrDefault(x => x.Id != engine.Id && x.IsAvailable);
+                        if (local == null)
+                        {
+                            _ctx.LogError("没有可用的备用引擎，这条弹幕跳过");
+                            return;
+                        }
+
+                        _ctx.Log($"[警告] 改用本地兜底引擎：{local.Name}");
+                        file = await local.SynthesizeAsync(task.Text, opts, _cacheDir, CancellationToken.None);
+                    }
                 }
 
                 if (!File.Exists(file))

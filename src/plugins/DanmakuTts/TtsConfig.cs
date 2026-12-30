@@ -10,12 +10,9 @@ namespace DanmakuTts
 
         // ── 语音 ─────────────────────────
         /// <summary>
-        /// 默认用百度免费接口，Windows 本地语音作为备用。
-        ///
-        /// 用户偏好：百度的中文发音更自然。
-        /// 百度不可用（断网/接口挂了）时会自动退到本地语音。
+        /// 默认使用微软 Edge 免费神经语音，百度免费作为在线备选，Windows 本地语音作为离线兜底。
         /// </summary>
-        public string EngineId { get; set; } = "baidu-free";
+        public string EngineId { get; set; } = "edge-tts";
 
         /// <summary>
         /// 首选引擎（百度）重试后仍失败时，是否改用 Windows 本地语音念这一条。
@@ -71,13 +68,13 @@ namespace DanmakuTts
         /// <summary>弹幕冷却（秒），0 表示不限</summary>
         public int DanmakuCooldown { get; set; }
 
-        /// <summary>
-        /// 弹幕队列上限（付费事件不计入，永远不丢）。
-        ///
-        /// 默认 10：多数直播间人不多，10 条能让弹幕有充分的朗读机会；
-        /// 刷屏严重时超出部分才丢弃最旧的。
-        /// </summary>
+        /// <summary>弹幕队列上限（付费事件不计入，永远不丢）。</summary>
         public int MaxQueue { get; set; } = 10;
+
+        /// <summary>
+        /// 同一人短时间连续送同种礼物的合并窗口（毫秒）。默认 2500ms，填 0 关闭合并。
+        /// </summary>
+        public int GiftComboWindowMs { get; set; } = 2500;
 
         // ── 屏蔽 ─────────────────────────
         /// <summary>关键词黑名单（换行分隔）</summary>
