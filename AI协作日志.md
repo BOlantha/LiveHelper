@@ -55,6 +55,14 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-31 02:55 | Gemini | commit `04d4b2a` | 全仓审查收口修复：高亮虚拟化串行、托盘隐藏停倒计时与折线图线程安全快照
+- 改了什么：
+  1. `LivePanelWindow.cs`：`BuildLineTemplate()` 新增 `ApplyHighlight` 并绑定 `Loaded` + `DataContextChanged`，非高亮行显式复位透明底与零边框，根治虚拟化复用串行。
+  2. `MainWindow.xaml.cs`：`UpdateBackgroundTimersForVisibility()` 隐藏/最小化时暂停 `_banCountdownTimer`，恢复显示时立即刷新并续跑。
+  3. `StatsPanelView.cs`：`UpdateSparkline()` 改为先对 `s.Minutes` 做 `ToArray()` 快照再遍历。
+- 涉及文件：`LivePanelWindow.cs`、`MainWindow.xaml.cs`、`StatsPanelView.cs`。
+- 验证：`build.bat` Release 构建 + 部署 **0 错误 / 0 警告**；全仓静态巡检确认零 `AttachThreadInput`/`WH_MOUSE_LL` 回归、零 `TODO`/`FIXME` 遗留、4 处 `HttpClient` 均为单例复用；独立拉起 `LiveHelper.exe --show`（PID 8132）正常运行。
+
 ### 2026-12-31 02:48 | Gemini | commit `5ed0fbb` | 弹幕悬浮窗 (`LivePanel`) 新增重点关键词高亮（玫瑰红左竖条 + 柔和底色）
 - 改了什么：
   1. **配置与设置页**（`LivePanelPlugin.cs`、`PanelSettingsView.cs`）：`PanelConfig` 新增 `HighlightKeywords`，设置页新增「重点关键词高亮」输入框（支持逗号、顿号、`|`、换行分隔多个词，留空关闭）。
