@@ -55,6 +55,11 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-30 10:11 | Gemini | commit `710be97` | 推流码默认打码防误露（新增「显示 / 隐藏」切换，复制直取真实完整推流码）
+- 改了什么：`StreamView.xaml` 在推流码输入框右侧新增「显示 / 隐藏」切换按钮；`StreamView.xaml.cs` 用私有字段 `_rawStreamCode` 保存真实推流码，默认显示圆点掩码并标注「已隐藏 · N 字符」，点击「复制」直接复制完整真实推流码；同步更新无明文泄露的 `docs/preview.png`。
+- 涉及文件：`src/LiveHelper/Views/StreamView.xaml`、`src/LiveHelper/Views/StreamView.xaml.cs`、`docs/preview.png`。
+- 验证：`build.bat` Release 构建 + 部署 **0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show` 实机抓图（`1680×1020`）验收通过。
+
 ### 2026-12-30 10:02 | Gemini | commit `e154801` | 全插件外观与设置页全面统一至 Win11 Mica 云母 + Linear 极简无框体系
 - 改了什么：
   1. **公共配色与控件底座**（`PluginPalette.cs`、`PanelAppearance.cs`）：`PluginPalette` 淘汰旧版 `#212327` 与过时亮蓝 `#00BBF5`，全面同步为 Graphite / Linear 炭黑与 Paper Clean 浅色 + 玫瑰红 `#E0527B` 点缀 + 透明极细发丝边；`PanelAppearance` 新增 `CreateSettingsCard` / `CreateSectionHeader` / `CreatePrimaryButton` / `CreateGhostButton` 统一工厂。
