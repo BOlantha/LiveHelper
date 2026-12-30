@@ -44,6 +44,50 @@ namespace LiveHelper.Core
             public string Kind { get; set; } = "";
 
             public string Cmd { get; set; } = "";
+
+            /// <summary>解封时间（本地时间；若推送包未带时长则为 null，需查 room_init 补全）</summary>
+            public DateTime? UnlockTime { get; set; }
+
+            /// <summary>格式化后的封禁时长说明（例如「封禁至 03:15（剩余 48 分钟）」或「永久封禁」）</summary>
+            public string LockSummary => UnlockTime.HasValue ? FormatLockTime(UnlockTime.Value) : "";
+        }
+
+        /// <summary>将解封时间格式化为人类可读的截止时间 + 剩余时长</summary>
+        public static string FormatLockTime(DateTime unlockAt)
+        {
+            var now = DateTime.Now;
+            if (unlockAt.Year >= 2099 || (unlockAt - now).TotalDays > 3650)
+                return "永久封禁";
+
+            string timeStr = unlockAt.Year != now.Year
+                ? unlockAt.ToString("yyyy-MM-dd HH:mm")
+                : (unlockAt.Date == now.Date ? unlockAt.ToString("HH:mm") : unlockAt.ToString("MM-dd HH:mm"));
+
+            var rem = unlockAt - now;
+            if (rem <= TimeSpan.Zero)
+                return $"封禁至 {timeStr}（已到期，可尝试开播）";
+
+            string remText;
+            if (rem.TotalDays >= 1)
+            {
+                int days = (int)rem.TotalDays;
+                remText = rem.Hours > 0 ? $"{days} 天 {rem.Hours} 小时" : $"{days} 天";
+            }
+            else if (rem.TotalHours >= 1)
+            {
+                int hrs = (int)rem.TotalHours;
+                remText = rem.Minutes > 0 ? $"{hrs} 小时 {rem.Minutes} 分钟" : $"{hrs} 小时";
+            }
+            else if (rem.TotalMinutes >= 1)
+            {
+                remText = $"{(int)Math.Ceiling(rem.TotalMinutes)} 分钟";
+            }
+            else
+            {
+                remText = $"{Math.Max(1, (int)rem.TotalSeconds)} 秒";
+            }
+
+            return $"封禁至 {timeStr}（剩余 {remText}）";
         }
 
         /// <summary>
@@ -132,11 +176,24 @@ namespace LiveHelper.Core
                         ? "cut" : "block";
 
                     b.Reason = FirstString(root, "msg", "reason", "content", "message");
+                    b.UnlockTime = TryParseUnlockTime(root);
 
                     if (root.TryGetProperty("data", out var d) && d.ValueKind == JsonValueKind.Object)
                     {
                         if (string.IsNullOrEmpty(b.Reason))
                             b.Reason = FirstString(d, "reason", "msg", "content", "title");
+
+                        if (!b.UnlockTime.HasValue)
+                            b.UnlockTime = TryParseUnlockTime(d);
+
+                        if (!b.UnlockTime.HasValue &&
+                            d.TryGetProperty("cut_off_data", out var cod) &&
+                            cod.ValueKind == JsonValueKind.Object)
+                        {
+                            b.UnlockTime = TryParseUnlockTime(cod);
+                            if (string.IsNullOrEmpty(b.Reason))
+                                b.Reason = FirstString(cod, "cut_off_reason", "reason", "msg", "title");
+                        }
 
                         // 有的版本用 1/0 标记
                         if (d.TryGetProperty("cut_off", out var cut) && cut.ValueKind == JsonValueKind.True)
@@ -156,6 +213,35 @@ namespace LiveHelper.Core
                 Log.Ignore("Alert", "解析警告/封禁消息", ex);
                 return (null, null);
             }
+        }
+
+        /// <summary>尝试从 ROOM_LOCK / CUT_OFF 等对象中解析解封时间（兼容时间戳和日期字符串）</summary>
+        private static DateTime? TryParseUnlockTime(JsonElement el)
+        {
+            if (el.ValueKind != JsonValueKind.Object) return null;
+            string[] keys = { "expire", "lock_till", "lock_time", "unlock_time", "end_time", "ban_end_time" };
+            foreach (var k in keys)
+            {
+                if (!el.TryGetProperty(k, out var v)) continue;
+                if (v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out long ts) && ts > 1_500_000_000)
+                {
+                    if (ts > 10_000_000_000) ts /= 1000; // 毫秒转秒
+                    try { return DateTimeOffset.FromUnixTimeSeconds(ts).LocalDateTime; } catch { }
+                }
+                else if (v.ValueKind == JsonValueKind.String)
+                {
+                    string s = (v.GetString() ?? "").Trim();
+                    if (string.IsNullOrEmpty(s)) continue;
+                    if (long.TryParse(s, out long ts2) && ts2 > 1_500_000_000)
+                    {
+                        if (ts2 > 10_000_000_000) ts2 /= 1000;
+                        try { return DateTimeOffset.FromUnixTimeSeconds(ts2).LocalDateTime; } catch { }
+                    }
+                    if (DateTime.TryParse(s, out var dt) && dt.Year > 2000)
+                        return dt;
+                }
+            }
+            return null;
         }
 
         /// <summary>提取新版生态弹窗/遮罩中的可读文本（兼容 dialog_message_list 等嵌套数组）</summary>

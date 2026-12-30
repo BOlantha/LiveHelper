@@ -221,12 +221,22 @@ namespace LiveHelper.Core
 
                 if (code != 0)
                 {
+                    string rawMsg = GetStr(root, "message");
                     result.Message = code switch
                     {
                         60034 => "系统维护中，仅支持直播姬开播",
                         60043 => "该分区暂不支持开播",
-                        _ => $"开播失败 code={code}: {GetStr(root, "message")}"
+                        _ => $"开播失败 code={code}: {rawMsg}"
                     };
+
+                    // 若返回涉及封禁/切断，顺手查一次 room_init 补全解封时间与剩余时长
+                    if (code == 60013 || code == 60027 ||
+                        rawMsg.Contains("封") || rawMsg.Contains("禁") || rawMsg.Contains("切断"))
+                    {
+                        var lockInfo = await _api.GetRoomLockStatusAsync(roomId);
+                        if (lockInfo.IsLocked && !string.IsNullOrEmpty(lockInfo.Summary))
+                            result.Message += "\n" + lockInfo.Summary;
+                    }
                     return result;
                 }
 

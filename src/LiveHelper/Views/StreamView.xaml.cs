@@ -357,6 +357,7 @@ namespace LiveHelper.Views
                 _roomId = realRoom;
 
                 var infoTask = mw.Session.Api.GetRoomInfoAsync(realRoom);
+                var lockTask = mw.Session.Api.GetRoomLockStatusAsync(realRoom);
                 // 3) 弹幕连接与推流码获取互不依赖，和房间信息一起并行跑
                 Task<bool> connectTask = !mw.Session.IsConnected
                     ? mw.Session.ConnectAsync(room)
@@ -364,7 +365,15 @@ namespace LiveHelper.Views
                 Task<bool> keyTask = FetchStreamKeyAsync(false, gen);
 
                 var info = await infoTask;
+                var lockInfo = await lockTask;
                 if (gen != _autoInitGeneration) return;
+
+                if (lockInfo != null && lockInfo.IsLocked)
+                {
+                    string summary = lockInfo.Summary;
+                    mw.ShowBanBanner("直播间封禁中", $"房间 {realRoom} 当前处于封禁状态，封禁期间无法开播", lockInfo.UnlockTime);
+                    SetStatus("直播间封禁中 · " + summary, true);
+                }
 
                 // 等分区列表就绪后再整体 ApplyRoomInfo（若已先下完则 0ms 等待）
                 // 先把标题填上，让用户第一时间看到标题

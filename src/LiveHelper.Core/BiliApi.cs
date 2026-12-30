@@ -427,6 +427,63 @@ namespace LiveHelper.Core
             => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number
                 ? v.GetInt64() : 0;
 
+        /// <summary>直播间封禁/隐藏状态（来自 room/v1/Room/room_init）</summary>
+        public sealed class RoomLockInfo
+        {
+            public bool IsLocked { get; set; }
+            public long LockTillUnix { get; set; }
+            public DateTime? UnlockTime { get; set; }
+            public bool IsHidden { get; set; }
+            public DateTime? HiddenUntil { get; set; }
+
+            public string Summary => UnlockTime.HasValue
+                ? LiveAlertParser.FormatLockTime(UnlockTime.Value)
+                : (IsLocked ? "封禁中（平台未返回具体时长）" : "");
+        }
+
+        /// <summary>查询直播间封禁状态与解封时间（room/v1/Room/room_init 返回 is_locked / lock_till）</summary>
+        public async Task<RoomLockInfo> GetRoomLockStatusAsync(long roomId)
+        {
+            var res = new RoomLockInfo();
+            if (roomId <= 0) return res;
+            try
+            {
+                var json = await GetStringAsync(
+                    $"https://api.live.bilibili.com/room/v1/Room/room_init?id={roomId}");
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                if (root.GetProperty("code").GetInt32() != 0) return res;
+
+                var d = root.GetProperty("data");
+                bool isLocked = d.TryGetProperty("is_locked", out var lk) && lk.ValueKind == JsonValueKind.True;
+                long lockTill = GetLong(d, "lock_till");
+                bool isHidden = d.TryGetProperty("is_hidden", out var hd) && hd.ValueKind == JsonValueKind.True;
+                long hiddenTill = GetLong(d, "hidden_till");
+
+                long nowUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                res.LockTillUnix = lockTill;
+                if (lockTill > 0)
+                {
+                    try { res.UnlockTime = DateTimeOffset.FromUnixTimeSeconds(lockTill).LocalDateTime; } catch { }
+                }
+                res.IsLocked = isLocked || lockTill > nowUnix;
+
+                res.IsHidden = isHidden || hiddenTill > nowUnix;
+                if (hiddenTill > 0)
+                {
+                    try { res.HiddenUntil = DateTimeOffset.FromUnixTimeSeconds(hiddenTill).LocalDateTime; } catch { }
+                }
+
+                if (res.IsLocked)
+                    Log.Warn("Api", $"检测到房间 {roomId} 处于封禁状态: {res.Summary} (lock_till={lockTill})");
+            }
+            catch (Exception ex)
+            {
+                Log.Ignore("Api", "查询房间封禁状态", ex);
+            }
+            return res;
+        }
+
         /// <summary>真实房间号</summary>
         public async Task<(long RoomId, long AnchorUid)> GetRealRoomAsync(string inputRoom)
         {

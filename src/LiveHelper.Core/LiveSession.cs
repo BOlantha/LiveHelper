@@ -647,7 +647,10 @@ namespace LiveHelper.Core
                 {
                     _blockNotified = true;
 
-                    Log.Error("Alert", $"直播间{(block.Kind == "cut" ? "被切断" : "被封禁")}: {block.Reason}");
+                    string rawPreview = json.Length > 400 ? json.Substring(0, 400) + "…" : json;
+                    Log.Error("Alert", $"直播间{(block.Kind == "cut" ? "被切断" : "被封禁")} [{block.Cmd}]: {block.Reason}" +
+                        (string.IsNullOrEmpty(block.LockSummary) ? "" : " | " + block.LockSummary) +
+                        $" | raw={rawPreview}");
 
                     LiveBlocked?.Invoke(block);
                 }

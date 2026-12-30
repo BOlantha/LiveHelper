@@ -167,19 +167,46 @@ namespace LiveHelper
 
                     Log.Warn("UI", $"直播间被封禁，应急停推流: {stopped} / {msg}");
 
-                    // 通知里带上「推流已停」或「需要手动停」
+                    // 尝试补全封禁时长（CUT_OFF 推送常不带时长，需查 room_init 的 lock_till）
+                    long roomId = Session.ConnectedRoomId;
+                    if (roomId <= 0 && long.TryParse(Session.Config?.RoomId, out long cfgRoom))
+                        roomId = cfgRoom;
+
+                    if (!block.UnlockTime.HasValue && roomId > 0)
+                    {
+                        var lockInfo = await Session.Api.GetRoomLockStatusAsync(roomId);
+                        if (lockInfo.UnlockTime.HasValue)
+                            block.UnlockTime = lockInfo.UnlockTime;
+                    }
+
+                    string lockPart = string.IsNullOrEmpty(block.LockSummary) ? "" : $" · {block.LockSummary}";
+                    string title = block.Kind == "cut" ? "直播已被切断" : "直播间已被封禁";
+
+                    // 通知里带上封禁时长 +「推流已停」或「需要手动停」
                     Services.Notifier.ShowBlocked(
-                        block.Reason + "\n" + msg, block.Kind);
-                    ShowViolationBanner(
-                        block.Kind == "cut" ? "直播已被切断" : "直播间已被封禁",
-                        $"{block.Reason} · {msg}");
+                        block.Reason + (string.IsNullOrEmpty(block.LockSummary) ? "" : "\n" + block.LockSummary) + "\n" + msg,
+                        block.Kind);
+                    ShowBanBanner(title, $"{block.Reason} · {msg}", block.UnlockTime);
 
                     // 界面状态也跟着变：置为未开播，按钮恢复
                     try
                     {
-                        ViewStream?.ResetLiveState(block.Reason);
+                        ViewStream?.ResetLiveState(block.Reason + lockPart);
                     }
                     catch (Exception ex2) { Log.Ignore("UI", "封禁后重置界面状态", ex2); }
+
+                    // B 站后端偶发在 CUT_OFF 推送 1~2 秒后才写入 lock_till，延迟复查一次补齐倒计时
+                    if (!block.UnlockTime.HasValue && roomId > 0)
+                    {
+                        await System.Threading.Tasks.Task.Delay(1800);
+                        var retry = await Session.Api.GetRoomLockStatusAsync(roomId);
+                        if (retry.UnlockTime.HasValue)
+                        {
+                            block.UnlockTime = retry.UnlockTime;
+                            ShowBanBanner(title, $"{block.Reason} · {msg}", block.UnlockTime);
+                            try { ViewStream?.ResetLiveState($"{block.Reason} · {block.LockSummary}"); } catch { }
+                        }
+                    }
                 }
                 catch (Exception ex) { Log.Ignore("UI", "显示封禁通知", ex); }
             }));
@@ -960,17 +987,82 @@ namespace LiveHelper
             }
         }
 
+        private DateTime? _activeBanUnlockTime;
+        private string _activeBanTitle = "";
+        private string _activeBanDetail = "";
+        private System.Windows.Threading.DispatcherTimer _banCountdownTimer;
+
         private void ShowViolationBanner(string title, string detail)
         {
             if (ViolationBanner == null) return;
+            StopBanCountdown();
             ViolationBannerTitle.Text = $"{title}  ({DateTime.Now:HH:mm:ss})";
             ViolationBannerDetail.Text = detail ?? "";
             ViolationBanner.Visibility = Visibility.Visible;
             Services.UiMotion.FadeInUp(ViolationBanner, offset: -6, ms: 200);
         }
 
+        /// <summary>展示带实时剩余时长倒计时的封禁/切断横幅</summary>
+        public void ShowBanBanner(string title, string detail, DateTime? unlockTime)
+        {
+            if (ViolationBanner == null) return;
+            _activeBanTitle = title ?? "直播间封禁中";
+            _activeBanDetail = detail ?? "";
+            _activeBanUnlockTime = unlockTime;
+
+            RefreshBanBannerText();
+            if (ViolationBanner.Visibility != Visibility.Visible)
+            {
+                ViolationBanner.Visibility = Visibility.Visible;
+                Services.UiMotion.FadeInUp(ViolationBanner, offset: -6, ms: 200);
+            }
+
+            if (unlockTime.HasValue && unlockTime.Value > DateTime.Now && unlockTime.Value.Year < 2099)
+            {
+                if (_banCountdownTimer == null)
+                {
+                    _banCountdownTimer = new System.Windows.Threading.DispatcherTimer
+                    {
+                        Interval = TimeSpan.FromSeconds(15)
+                    };
+                    _banCountdownTimer.Tick += (_, _) => RefreshBanBannerText();
+                }
+                if (!_banCountdownTimer.IsEnabled) _banCountdownTimer.Start();
+            }
+            else
+            {
+                StopBanCountdown();
+            }
+        }
+
+        private void RefreshBanBannerText()
+        {
+            if (ViolationBanner == null || ViolationBanner.Visibility != Visibility.Visible)
+            {
+                StopBanCountdown();
+                return;
+            }
+            string lockStr = _activeBanUnlockTime.HasValue
+                ? LiveAlertParser.FormatLockTime(_activeBanUnlockTime.Value)
+                : "";
+            ViolationBannerTitle.Text = string.IsNullOrEmpty(lockStr)
+                ? $"{_activeBanTitle}  ({DateTime.Now:HH:mm:ss})"
+                : $"{_activeBanTitle} · {lockStr}";
+            ViolationBannerDetail.Text = _activeBanDetail;
+
+            if (_activeBanUnlockTime.HasValue && _activeBanUnlockTime.Value <= DateTime.Now)
+                StopBanCountdown();
+        }
+
+        private void StopBanCountdown()
+        {
+            try { _banCountdownTimer?.Stop(); } catch { }
+            _activeBanUnlockTime = null;
+        }
+
         private void CloseViolationBanner_Click(object sender, RoutedEventArgs e)
         {
+            StopBanCountdown();
             if (ViolationBanner != null)
                 ViolationBanner.Visibility = Visibility.Collapsed;
         }
