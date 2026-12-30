@@ -2,227 +2,269 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="Transparent">
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  Padding="28,10,28,28">
+        <StackPanel>
 
-        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled"
-                      Padding="22,8,22,20">
-            <StackPanel>
-
-                <!-- 页头 -->
-                <StackPanel Margin="0,0,0,20">
-                    <TextBlock Text="偏好设置" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="调整外观主题、启动行为、OBS 联动护航与日志诊断选项" Style="{StaticResource PageSubtitle}"/>
-                </StackPanel>
-
-                <!-- 宽屏双栏仪表布局 -->
+            <!-- ═══ 平面报头（右上角直放「保存设置」主按钮，彻底告别底部悬浮保存盒） ═══ -->
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                    Padding="0,0,0,16" Margin="0,0,0,4">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1*"/>
-                        <ColumnDefinition Width="18"/>
-                        <ColumnDefinition Width="1*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <!-- 左栏：外观 + 常规行为 -->
-                    <StackPanel Grid.Column="0">
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <TextBlock Text="外观主题" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
-                                    <TextBlock Text="切换后立即生效并自动保存" Style="{StaticResource HintText}" FontSize="12"/>
-                                </StackPanel>
-                                <ComboBox Grid.Column="1" x:Name="ThemeBox" Width="148"
-                                          Height="{StaticResource ControlHeight}"
-                                          VerticalContentAlignment="Center"
-                                          VerticalAlignment="Center"
-                                          SelectionChanged="Theme_Changed">
-                                    <ComboBoxItem Content="跟随系统" Tag="system"/>
-                                    <ComboBoxItem Content="浅色" Tag="light"/>
-                                    <ComboBoxItem Content="深色" Tag="dark"/>
-                                </ComboBox>
-                            </Grid>
-                        </Border>
-
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <TextBlock Text="常规行为" Style="{StaticResource SectionTitle}"/>
-
-                                <Grid Margin="0,4,0,14">
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="开机自动启动" FontSize="13.5"/>
-                                        <TextBlock Text="随 Windows 登录在后台静默待命" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                    <CheckBox x:Name="AutoStartBox" Style="{StaticResource ToggleSwitch}"
-                                              HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                </Grid>
-
-                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,14"/>
-
-                                <Grid Margin="0,0,0,14">
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="关闭主窗口时最小化到托盘" FontSize="13.5"/>
-                                        <TextBlock Text="点关闭按钮不退出程序，继续保持连接" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                    <CheckBox x:Name="MinimizeToTrayBox" Style="{StaticResource ToggleSwitch}"
-                                              HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                </Grid>
-
-                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,14"/>
-
-                                <Grid Margin="0,0,0,14">
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="启动时直接最小化到托盘" FontSize="13.5"/>
-                                        <TextBlock Text="启动后只驻留托盘，不弹出主窗口" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                    <CheckBox x:Name="StartInTrayBox" Style="{StaticResource ToggleSwitch}"
-                                              HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                </Grid>
-
-                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,14"/>
-
-                                <Grid Margin="0,0,0,14">
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="全屏时暂停在线观众刷新" FontSize="13.5"/>
-                                        <TextBlock Text="打游戏时减少后台请求与开销" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                    <CheckBox x:Name="PauseOnFullscreenBox" Style="{StaticResource ToggleSwitch}"
-                                              HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                </Grid>
-
-                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,14"/>
-
-                                <Grid>
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="弹幕列表最多保留条数" FontSize="13.5"/>
-                                        <TextBlock Text="超出后自动移除最早记录" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                    <TextBox x:Name="MaxLinesBox" Width="108"
-                                             Height="{StaticResource ControlHeight}"
-                                             HorizontalAlignment="Right" VerticalAlignment="Center"
-                                             VerticalContentAlignment="Center"/>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="05 / PREFERENCES" FontSize="10.5" FontFamily="Consolas"
+                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.7"
+                                   Margin="0,0,0,4"/>
+                        <TextBlock Text="偏好设置" FontSize="26" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextBrush}"/>
                     </StackPanel>
-
-                    <!-- 右栏：OBS 联动 + 日志 + 数据目录 -->
-                    <StackPanel Grid.Column="2">
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
-                            <StackPanel>
-                                <TextBlock Text="OBS 联动与应急护航" Style="{StaticResource SectionTitle}"/>
-
-                                <Grid Margin="0,4,0,14">
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="开播自动同步开始 / 停止 OBS 录制" FontSize="13.5"/>
-                                        <TextBlock Text="推流开播时自动录屏，下播时自动停止" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                    <CheckBox x:Name="AutoRecordBox" Style="{StaticResource ToggleSwitch}"
-                                              HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                </Grid>
-
-                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,14"/>
-
-                                <StackPanel>
-                                    <TextBlock Text="违规告警自动切换安全场景" FontSize="13.5"/>
-                                    <TextBlock Text="收到违规弹窗或全屏遮罩时自动切到指定 OBS 场景（如「暂离」），留空不切换"
-                                               Style="{StaticResource HintText}" Margin="0,2,0,8"/>
-                                    <TextBox x:Name="SafeSceneBox"
-                                             Height="{StaticResource ControlHeight}"
-                                             VerticalContentAlignment="Center"
-                                             ToolTip="填入 OBS 场景准确名称，留空表示不自动切换"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
-                            <StackPanel>
-                                <TextBlock Text="日志诊断" Style="{StaticResource SectionTitle}"/>
-
-                                <Grid Margin="0,4,0,14">
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="日志级别" FontSize="13.5"/>
-                                        <TextBlock Text="排查问题时可切到 Debug" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                    <ComboBox x:Name="LogLevelBox" Width="154"
-                                              Height="{StaticResource ControlHeight}"
-                                              VerticalContentAlignment="Center"
-                                              HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <ComboBoxItem Content="Info（推荐）" Tag="info"/>
-                                        <ComboBoxItem Content="Debug（排查问题）" Tag="debug"/>
-                                        <ComboBoxItem Content="Trace（非常详细）" Tag="trace"/>
-                                        <ComboBoxItem Content="Warn" Tag="warn"/>
-                                        <ComboBoxItem Content="Error" Tag="error"/>
-                                    </ComboBox>
-                                </Grid>
-
-                                <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,14"/>
-
-                                <Grid Margin="0,0,0,16">
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="日志保留天数" FontSize="13.5"/>
-                                        <TextBlock Text="超期旧日志自动清理" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                    <TextBox x:Name="LogKeepBox" Width="108"
-                                             Height="{StaticResource ControlHeight}"
-                                             HorizontalAlignment="Right" VerticalAlignment="Center"
-                                             VerticalContentAlignment="Center"/>
-                                </Grid>
-
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Content="打开日志目录" Style="{StaticResource GhostButton}"
-                                            Height="34" Click="OpenLogs_Click"/>
-                                    <Button Content="复制最近日志" Style="{StaticResource GhostButton}"
-                                            Height="34"
-                                            Margin="10,0,0,0" Click="CopyLogs_Click"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource Card}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <TextBlock Text="数据目录" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
-                                    <TextBlock x:Name="DataDirLabel" Style="{StaticResource HintText}" FontSize="11.5"/>
-                                </StackPanel>
-                                <Button Grid.Column="1" Content="打开目录" Style="{StaticResource GhostButton}"
-                                        Height="34"
-                                        VerticalAlignment="Center" Click="OpenData_Click"/>
-                            </Grid>
-                        </Border>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                        <TextBlock x:Name="SaveToast" Text="" FontSize="12"
+                                   Foreground="{DynamicResource SuccessBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,14,0"
+                                   Visibility="Collapsed"/>
+                        <Button Content="保存设置" Style="{StaticResource PrimaryButton}"
+                                Height="36" Padding="22,0" Click="Save_Click"/>
                     </StackPanel>
                 </Grid>
+            </Border>
 
-            </StackPanel>
-        </ScrollViewer>
+            <!-- ─── 01 外观主题 ─── -->
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,22">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="220"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
-        <!-- 底部常驻保存条（统一 Card 物理材质） -->
-        <Border Grid.Row="1" Style="{StaticResource Card}"
-                Margin="22,0,22,14" Padding="18,10">
-            <Grid>
-                <TextBlock x:Name="VersionLabel" VerticalAlignment="Center"
-                           FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <TextBlock x:Name="SaveToast" Text="" FontSize="12.5"
-                               Foreground="{DynamicResource SuccessBrush}"
-                               VerticalAlignment="Center" Margin="0,0,14,0"
-                               Visibility="Collapsed"/>
-                    <Button Content="保存设置" Style="{StaticResource PrimaryButton}"
-                            Height="34"
-                            Padding="22,0" Click="Save_Click"/>
+                    <StackPanel Grid.Column="0" Margin="0,0,24,0">
+                        <TextBlock Text="01" FontSize="11" FontFamily="Consolas"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="外观主题" FontSize="15.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="切换后立即生效并自动保存" Style="{StaticResource HintText}"/>
+                    </StackPanel>
+
+                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="界面色彩模式" FontSize="13.5"/>
+                            <TextBlock Text="支持跟随 Windows 11 系统云母深浅自动切换" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <ComboBox x:Name="ThemeBox" Width="156"
+                                  Height="{StaticResource ControlHeight}"
+                                  VerticalContentAlignment="Center"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center"
+                                  SelectionChanged="Theme_Changed">
+                            <ComboBoxItem Content="跟随系统" Tag="system"/>
+                            <ComboBoxItem Content="浅色" Tag="light"/>
+                            <ComboBoxItem Content="深色" Tag="dark"/>
+                        </ComboBox>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ─── 02 常规行为 ─── -->
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,22">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="220"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,24,0">
+                        <TextBlock Text="02" FontSize="11" FontFamily="Consolas"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="常规行为" FontSize="15.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="启动、托盘驻留与全屏游戏节能" Style="{StaticResource HintText}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1">
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="开机自动启动" FontSize="13.5"/>
+                                <TextBlock Text="随 Windows 登录在后台静默待命" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <CheckBox x:Name="AutoStartBox" Style="{StaticResource ToggleSwitch}"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.65" Margin="0,0,0,14"/>
+
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="关闭主窗口时最小化到托盘" FontSize="13.5"/>
+                                <TextBlock Text="点关闭按钮不退出程序，继续保持连接" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <CheckBox x:Name="MinimizeToTrayBox" Style="{StaticResource ToggleSwitch}"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.65" Margin="0,0,0,14"/>
+
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="启动时直接最小化到托盘" FontSize="13.5"/>
+                                <TextBlock Text="启动后只驻留托盘，不弹出主窗口" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <CheckBox x:Name="StartInTrayBox" Style="{StaticResource ToggleSwitch}"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.65" Margin="0,0,0,14"/>
+
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="全屏时暂停在线观众刷新" FontSize="13.5"/>
+                                <TextBlock Text="打游戏时减少后台请求与开销" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <CheckBox x:Name="PauseOnFullscreenBox" Style="{StaticResource ToggleSwitch}"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.65" Margin="0,0,0,14"/>
+
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="弹幕列表最多保留条数" FontSize="13.5"/>
+                                <TextBlock Text="超出后自动移除最早记录" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <TextBox x:Name="MaxLinesBox" Width="116"
+                                     Height="{StaticResource ControlHeight}"
+                                     HorizontalAlignment="Right" VerticalAlignment="Center"
+                                     VerticalContentAlignment="Center"/>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ─── 03 OBS 联动与应急护航 ─── -->
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,22">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="220"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,24,0">
+                        <TextBlock Text="03" FontSize="11" FontFamily="Consolas"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="OBS 联动护航" FontSize="15.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="录屏同步与违规应急切场景" Style="{StaticResource HintText}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1">
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="开播自动同步开始 / 停止 OBS 录制" FontSize="13.5"/>
+                                <TextBlock Text="推流开播时自动录屏，下播时自动停止" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <CheckBox x:Name="AutoRecordBox" Style="{StaticResource ToggleSwitch}"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.65" Margin="0,0,0,14"/>
+
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="违规告警自动切换安全场景" FontSize="13.5"/>
+                                <TextBlock Text="收到违规弹窗或全屏遮罩时切到指定 OBS 场景，留空不切换" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <TextBox x:Name="SafeSceneBox" Width="196"
+                                     Height="{StaticResource ControlHeight}"
+                                     HorizontalAlignment="Right" VerticalAlignment="Center"
+                                     VerticalContentAlignment="Center"
+                                     ToolTip="填入 OBS 场景准确名称（如「暂离」），留空表示不自动切换"/>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ─── 04 日志诊断 ─── -->
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,22">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="220"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,24,0">
+                        <TextBlock Text="04" FontSize="11" FontFamily="Consolas"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="日志诊断" FontSize="15.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="运行记录级别与排障工具" Style="{StaticResource HintText}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1">
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="日志级别" FontSize="13.5"/>
+                                <TextBlock Text="排查问题时可切到 Debug" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <ComboBox x:Name="LogLevelBox" Width="156"
+                                      Height="{StaticResource ControlHeight}"
+                                      VerticalContentAlignment="Center"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <ComboBoxItem Content="Info（推荐）" Tag="info"/>
+                                <ComboBoxItem Content="Debug（排查问题）" Tag="debug"/>
+                                <ComboBoxItem Content="Trace（非常详细）" Tag="trace"/>
+                                <ComboBoxItem Content="Warn" Tag="warn"/>
+                                <ComboBoxItem Content="Error" Tag="error"/>
+                            </ComboBox>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.65" Margin="0,0,0,14"/>
+
+                        <Grid Margin="0,0,0,16">
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="日志保留天数" FontSize="13.5"/>
+                                <TextBlock Text="超期旧日志自动清理" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <TextBox x:Name="LogKeepBox" Width="116"
+                                     Height="{StaticResource ControlHeight}"
+                                     HorizontalAlignment="Right" VerticalAlignment="Center"
+                                     VerticalContentAlignment="Center"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="打开日志目录" Style="{StaticResource GhostButton}"
+                                    Height="32" Click="OpenLogs_Click"/>
+                            <Button Content="复制最近日志" Style="{StaticResource GhostButton}"
+                                    Height="32" Margin="8,0,0,0" Click="CopyLogs_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ─── 05 数据目录与关于 ─── -->
+            <Grid Margin="0,22,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="220"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Margin="0,0,24,0">
+                    <TextBlock Text="05" FontSize="11" FontFamily="Consolas"
+                               Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,4"/>
+                    <TextBlock Text="数据与版本" FontSize="15.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="VersionLabel" FontSize="11.5" FontFamily="Consolas"
+                               Foreground="{DynamicResource SubTextBrush}"/>
                 </StackPanel>
+
+                <Grid Grid.Column="1" VerticalAlignment="Center">
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="本地数据目录" FontSize="13.5"/>
+                        <TextBlock x:Name="DataDirLabel" Style="{StaticResource HintText}" FontFamily="Consolas" FontSize="11" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <Button Content="打开目录" Style="{StaticResource GhostButton}"
+                            Height="32" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Click="OpenData_Click"/>
+                </Grid>
             </Grid>
-        </Border>
-    </Grid>
+
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>
