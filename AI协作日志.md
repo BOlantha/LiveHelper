@@ -55,6 +55,15 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-30 19:08 | Gemini | commit `53ef316` | 全站「灵动微动效」升级：呼吸信号灯、封面悬停缓放、画廊卡轻浮、阶梯入场与弹性控件反馈
+- 改了什么：
+  1. **动效原语扩展**（`Services/UiMotion.cs`）：新增 `StartPulseRing` / `StopPulseRing`（同心雷达呼吸光环，支持最小化/断开彻底释放时钟）、`StaggerIn`（多栏/多区块阶梯依次入场）与 `RevealExpand`（折叠区滑入）。
+  2. **全局控件弹性反馈**（`Styles.xaml`）：顶部 `TopNavButton` 悬停背景改为 110ms/150ms 柔入柔出 + 按压微缩回弹；`FilterPillCheckBox` 新增按压回弹；`ToggleSwitch` 拨动时滑块附带果冻拉伸回弹（`BackEase` + `ScaleX` 1.18→1）。
+  3. **顶部导航与呼吸信号灯**（`MainWindow.xaml(.cs)`、`DanmakuView.xaml(.cs)`）：顶部「直播中 / 已连接」与弹幕页高对比状态色块接入同心呼吸光环，最小化或切走时自动停帧零开销；顶部导航下划指示条升级 `BackEase` 弹性滑动。
+  4. **五大页面微交互**（`StreamView` / `PluginsView` / `LoginView` / `SettingsView`）：开播封面舞台悬停缓放（`1.0→1.038` `380ms`）+ 提示胶囊上浮柔入、推流凭证展开滑入；插件三列画廊悬停轻浮 `-3px` + 图标微弹 + 开关切换时超大号 `CountLabel` 回弹；全站主要页面切入改为阶梯依次入场。
+- 涉及文件：`UiMotion.cs`、`Styles.xaml`、`MainWindow.xaml(.cs)`、`StreamView.xaml(.cs)`、`PluginsView.xaml(.cs)`、`LoginView.xaml(.cs)`、`DanmakuView.xaml(.cs)`、`SettingsView.xaml(.cs)`（共 14 个文件）。
+- 验证：`build.bat` Release 构建 + 部署 **0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show`（PID 19872），日志确认弹幕自动连接成功且无任何 XAML 或动效异常。
+
 ### 2026-12-30 11:30 | Gemini | commit `fdc11bf` | 推翻骨架级平面设计大爆改：砍掉左侧栏改顶部杂志报头横导航 + 全站超大号数据色块与强反差版式
 - 改了什么：
   1. **彻底推翻本体骨架**（`MainWindow.xaml`、`MainWindow.xaml.cs`、`Styles.xaml`）：砍掉左侧 216px 侧边栏，改为 `54px` 顶部杂志报头横导航（`01 账号`~`05 设置` + 玫瑰红水平滑动指示条 + 右侧紧凑信号灯与 `❄`/`◐` 图标钮），内容画布全面释放为 100% 满宽。
