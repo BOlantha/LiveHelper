@@ -55,6 +55,11 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-30 10:18 | Gemini | commit `07cca1e` | 开播推流页排版重构：清爽通栏页头 + 左右齐平 2 张主卡（彻底消灭死黑空白与碎片感）
+- 改了什么：重构 `StreamView.xaml`——将房间号直连条与实时状态收拢至顶部通栏页头；左卡扩大封面至 `214px` 并将「直播标题 / 直播分区 / 快捷预设」严格统一为「标签在上、满宽控件在下」同一左对齐基准线，彻底消除左下角 200px 死黑空白；右卡将原先分散的三张碎片小卡合并为一张带 1px 极细发丝线分层的一体化导播控制台（开播控制 / OBS 场景 / 推流凭证），左右两卡底部像素级齐平；同步更新 `docs/preview.png`。
+- 涉及文件：`src/LiveHelper/Views/StreamView.xaml`、`docs/preview.png`。
+- 验证：`build.bat` Release 构建 + 部署 **0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show` 实机抓图（`1680×1020`）验收通过。
+
 ### 2026-12-30 10:11 | Gemini | commit `710be97` | 推流码默认打码防误露（新增「显示 / 隐藏」切换，复制直取真实完整推流码）
 - 改了什么：`StreamView.xaml` 在推流码输入框右侧新增「显示 / 隐藏」切换按钮；`StreamView.xaml.cs` 用私有字段 `_rawStreamCode` 保存真实推流码，默认显示圆点掩码并标注「已隐藏 · N 字符」，点击「复制」直接复制完整真实推流码；同步更新无明文泄露的 `docs/preview.png`。
 - 涉及文件：`src/LiveHelper/Views/StreamView.xaml`、`src/LiveHelper/Views/StreamView.xaml.cs`、`docs/preview.png`。
