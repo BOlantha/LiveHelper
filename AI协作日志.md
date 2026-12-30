@@ -55,6 +55,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-31 02:32 | Gemini | commit `86a5594` | 实时弹幕页新增「观众禁言列表与时长」管理弹窗（Win11 云母 + 一键解禁）
+- 改了什么：
+  1. **禁言列表接口与时长格式化**（`BiliApi.cs`）：新增 `SilentUserItem` 与 `GetSilentUserListAsync(roomId, page)`，接入 B 站 `xlive/web-ucenter/v1/banned/GetSilentUserList`，解析被禁观众昵称、UID、操作人、解禁时间并自动计算可读剩余时长（「剩余 X 分钟/小时/天」「永久禁言」）。
+  2. **弹幕页入口与 Win11 云母弹窗**（`DanmakuView.xaml`、`DanmakuView.xaml.cs`）：在实时弹幕页右上角「嵌入插件 ▾」旁新增「禁言列表」按钮，点击打开 Win11 Mica 弹窗，支持多页拉取、一键刷新、查看每位被禁观众的剩余时长/解禁时间/操作人，并支持一键「解除禁言」实时移除条目。
+- 涉及文件：`BiliApi.cs`、`DanmakuView.xaml`、`DanmakuView.xaml.cs`。
+- 验证：`build.bat` Release 构建 + 部署 **0 错误 / 0 警告**；拉起最新版 `LiveHelper.exe --show`（PID 11332）正常运行。
+
 ### 2026-12-31 02:28 | Gemini | commit `6e2b60b` | 封禁/切断时长自动识别与实时倒计时展示（解析推送包 + 主动反查 `room_init` `lock_till`）
 - 改了什么：
   1. **推送包时长解析 & 统一格式化**（`LiveAlertParser.cs`）：`BlockInfo` 新增 `UnlockTime` 与 `LockSummary`，兼容解析 `ROOM_LOCK` / `CUT_OFF` / `cut_off_data` 中的 `expire`、`lock_till`、`lock_time`、`unlock_time`、`end_time`（Unix 秒/毫秒与日期字符串）；新增 `FormatLockTime` 统一输出「封禁至 HH:mm / MM-dd HH:mm（剩余 X 天/小时/分钟）」或「永久封禁」。
