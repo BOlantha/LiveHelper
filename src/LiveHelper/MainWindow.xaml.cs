@@ -1010,12 +1010,11 @@ namespace LiveHelper
             _activeBanDetail = detail ?? "";
             _activeBanUnlockTime = unlockTime;
 
+            bool wasHidden = ViolationBanner.Visibility != Visibility.Visible;
+            ViolationBanner.Visibility = Visibility.Visible;
             RefreshBanBannerText();
-            if (ViolationBanner.Visibility != Visibility.Visible)
-            {
-                ViolationBanner.Visibility = Visibility.Visible;
+            if (wasHidden)
                 Services.UiMotion.FadeInUp(ViolationBanner, offset: -6, ms: 200);
-            }
 
             if (unlockTime.HasValue && unlockTime.Value > DateTime.Now && unlockTime.Value.Year < 2099)
             {
