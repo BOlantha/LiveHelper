@@ -27,6 +27,9 @@ namespace LiveHelper.Views
             if (session.IsLoggedIn)
             {
                 ShowLoggedIn(session.UserName, session.Uid);
+                Services.UiMotion.StaggerIn(
+                    new UIElement[] { BroadcasterPassCard, GridCol1, GridCol2, GridCol3 },
+                    offsetY: 12, ms: 230, stepDelayMs: 45);
                 return;
             }
 

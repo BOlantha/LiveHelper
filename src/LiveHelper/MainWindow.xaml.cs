@@ -733,12 +733,12 @@ namespace LiveHelper
                         return;
                     }
 
-                    var ease = new System.Windows.Media.Animation.ExponentialEase
+                    var ease = new System.Windows.Media.Animation.BackEase
                     {
                         EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut,
-                        Exponent = 4.5
+                        Amplitude = 0.22
                     };
-                    var dur = new Duration(TimeSpan.FromMilliseconds(220));
+                    var dur = new Duration(TimeSpan.FromMilliseconds(240));
                     TabIndicatorShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty,
                         new System.Windows.Media.Animation.DoubleAnimation { To = targetX, Duration = dur, EasingFunction = ease });
                     TabIndicator.BeginAnimation(FrameworkElement.WidthProperty,
@@ -771,6 +771,7 @@ namespace LiveHelper
                 if (_lastRoomState.HasValue && _lastRoomState.Value != connected)
                     Services.UiMotion.Pop(PillRoom, 0.88, 220);
                 _lastRoomState = connected;
+                RefreshStatusPulseRings();
                 UpdateWindowTitle();
             }
             catch (Exception ex) { Log.Ignore("UI", "更新房间状态胶囊", ex); }
@@ -806,6 +807,7 @@ namespace LiveHelper
                 if (_lastLiveState.HasValue && _lastLiveState.Value != live)
                     Services.UiMotion.Pop(PillLive, 0.88, 220);
                 _lastLiveState = live;
+                RefreshStatusPulseRings();
                 UpdateWindowTitle();
             }
             catch (Exception ex) { Log.Ignore("UI", "更新直播状态胶囊", ex); }
@@ -903,6 +905,24 @@ namespace LiveHelper
             SwitchTab("login");
         }
 
+        private void RefreshStatusPulseRings()
+        {
+            try
+            {
+                bool active = IsVisible && WindowState != WindowState.Minimized;
+                if (active && _lastLiveState == true)
+                    Services.UiMotion.StartPulseRing(PillLiveRing, periodMs: 1700, maxScale: 2.6);
+                else
+                    Services.UiMotion.StopPulseRing(PillLiveRing);
+
+                if (active && _lastRoomState == true)
+                    Services.UiMotion.StartPulseRing(PillRoomRing, periodMs: 2400, maxScale: 2.3);
+                else
+                    Services.UiMotion.StopPulseRing(PillRoomRing);
+            }
+            catch (Exception ex) { Log.Ignore("UI", "刷新状态呼吸光环", ex); }
+        }
+
         private void DisconnectAll()
         {
             try
@@ -920,6 +940,7 @@ namespace LiveHelper
                 RootShell.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
 
             bool active = IsVisible && WindowState != WindowState.Minimized;
+            RefreshStatusPulseRings();
             if (!active)
             {
                 // 窗口隐藏到托盘或最小化时暂停当前页的后台轮询定时器，省 CPU 与无意义 API 请求

@@ -60,7 +60,7 @@
             <StackPanel MaxWidth="1040">
 
                 <!-- 1. 横向主播通行证大模块（左深云母 66% + 右高对比强反差色块 34%） -->
-                <Border CornerRadius="14" ClipToBounds="True"
+                <Border x:Name="BroadcasterPassCard" CornerRadius="14" ClipToBounds="True"
                         BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="1"
                         Margin="0,0,0,34">
                     <Grid>
@@ -176,7 +176,11 @@
                                         Click="OpenRoomWeb_Click">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
-                                            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="8">
+                                            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="8"
+                                                    RenderTransformOrigin="0.5,0.5">
+                                                <Border.RenderTransform>
+                                                    <ScaleTransform x:Name="btnScale" ScaleX="1" ScaleY="1"/>
+                                                </Border.RenderTransform>
                                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
                                                     <ContentPresenter.Resources>
                                                         <Style TargetType="TextBlock">
@@ -187,7 +191,29 @@
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="bd" Property="Opacity" Value="0.9"/>
+                                                    <Setter TargetName="bd" Property="Opacity" Value="0.92"/>
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Trigger.EnterActions>
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetName="btnScale" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.06"/>
+                                                                <DoubleAnimation Storyboard.TargetName="btnScale" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.06"/>
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </Trigger.EnterActions>
+                                                    <Trigger.ExitActions>
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetName="btnScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15">
+                                                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                                                </DoubleAnimation>
+                                                                <DoubleAnimation Storyboard.TargetName="btnScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15">
+                                                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                                                </DoubleAnimation>
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </Trigger.ExitActions>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -237,7 +263,7 @@
                         <ColumnDefinition Width="1*"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0">
+                    <StackPanel x:Name="GridCol1" Grid.Column="0">
                         <TextBlock Text="01" FontSize="28" FontWeight="Bold" FontFamily="Consolas"
                                    Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
                         <TextBlock Text="开播控制台" FontSize="16" FontWeight="Bold" Margin="0,0,0,6"/>
@@ -249,7 +275,7 @@
 
                     <Border Grid.Column="1" Width="1" Background="{DynamicResource BorderBrush}" HorizontalAlignment="Center"/>
 
-                    <StackPanel Grid.Column="2">
+                    <StackPanel x:Name="GridCol2" Grid.Column="2">
                         <TextBlock Text="02" FontSize="28" FontWeight="Bold" FontFamily="Consolas"
                                    Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
                         <TextBlock Text="实时弹幕监控" FontSize="16" FontWeight="Bold" Margin="0,0,0,6"/>
@@ -261,7 +287,7 @@
 
                     <Border Grid.Column="3" Width="1" Background="{DynamicResource BorderBrush}" HorizontalAlignment="Center"/>
 
-                    <StackPanel Grid.Column="4">
+                    <StackPanel x:Name="GridCol3" Grid.Column="4">
                         <TextBlock Text="03" FontSize="28" FontWeight="Bold" FontFamily="Consolas"
                                    Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8"/>
                         <TextBlock Text="本地隐私安全" FontSize="16" FontWeight="Bold" Margin="0,0,0,6"/>

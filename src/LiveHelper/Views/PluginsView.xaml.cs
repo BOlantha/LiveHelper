@@ -49,6 +49,8 @@ namespace LiveHelper.Views
         public void OnEnter()
         {
             RefreshPluginList();
+            Services.UiMotion.StaggerIn(new UIElement[] { PosterColumn, GalleryColumn },
+                offsetY: 12, ms: 230, stepDelayMs: 55);
         }
 
         // ── 列表 ─────────────────────────────
@@ -317,6 +319,7 @@ namespace LiveHelper.Views
                     int on = 0;
                     foreach (var it in list) if (it.IsEnabled) on++;
                     CountLabel.Text = $"{on}/{list.Count} 已启用";
+                    Services.UiMotion.Pop(CountLabel, 0.84, 240);
                 }
 
                 // 停用时把窗口一起关掉 ——

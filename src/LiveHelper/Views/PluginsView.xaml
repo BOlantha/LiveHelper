@@ -14,7 +14,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- ═══ 左柱：平面海报超大号数据色块 ═══ -->
-            <StackPanel Grid.Column="0">
+            <StackPanel x:Name="PosterColumn" Grid.Column="0">
                 <!-- 高对比超大号数字色块 -->
                 <Border Background="{DynamicResource PrimaryBtnBgBrush}"
                         CornerRadius="12" Padding="22,22" Margin="0,0,0,18">
@@ -46,7 +46,7 @@
             </StackPanel>
 
             <!-- ═══ 右区：满宽三列瑞士海报画廊网格 ═══ -->
-            <StackPanel Grid.Column="2">
+            <StackPanel x:Name="GalleryColumn" Grid.Column="2">
                 <ItemsControl x:Name="PluginList">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -61,6 +61,9 @@
                                     BorderThickness="1" CornerRadius="11"
                                     Padding="0" Margin="0,0,12,12"
                                     ClipToBounds="True" SnapsToDevicePixels="True">
+                                <Border.RenderTransform>
+                                    <TranslateTransform x:Name="cardShift" Y="0"/>
+                                </Border.RenderTransform>
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
@@ -73,7 +76,11 @@
                                         <Border x:Name="iconBadge" Width="36" Height="36" CornerRadius="8"
                                                 Background="{DynamicResource PillBgBrush}"
                                                 BorderBrush="{DynamicResource BorderBrush}"
-                                                BorderThickness="1" HorizontalAlignment="Left">
+                                                BorderThickness="1" HorizontalAlignment="Left"
+                                                RenderTransformOrigin="0.5,0.5">
+                                            <Border.RenderTransform>
+                                                <ScaleTransform x:Name="iconScale" ScaleX="1" ScaleY="1"/>
+                                            </Border.RenderTransform>
                                             <TextBlock Text="{Binding Glyph}" FontSize="16"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        Foreground="{DynamicResource SubTextBrush}"/>
@@ -181,6 +188,38 @@
                                 </DataTrigger>
                                 <Trigger SourceName="pluginCard" Property="IsMouseOver" Value="True">
                                     <Setter TargetName="pluginCard" Property="BorderBrush" Value="{DynamicResource ControlFocusBrush}"/>
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="cardShift" Storyboard.TargetProperty="Y"
+                                                                 To="-3" Duration="0:0:0.16">
+                                                    <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                                <DoubleAnimation Storyboard.TargetName="iconScale" Storyboard.TargetProperty="ScaleX"
+                                                                 To="1.08" Duration="0:0:0.18">
+                                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                                <DoubleAnimation Storyboard.TargetName="iconScale" Storyboard.TargetProperty="ScaleY"
+                                                                 To="1.08" Duration="0:0:0.18">
+                                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
+                                    <Trigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="cardShift" Storyboard.TargetProperty="Y"
+                                                                 To="0" Duration="0:0:0.20">
+                                                    <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                                <DoubleAnimation Storyboard.TargetName="iconScale" Storyboard.TargetProperty="ScaleX"
+                                                                 To="1" Duration="0:0:0.16"/>
+                                                <DoubleAnimation Storyboard.TargetName="iconScale" Storyboard.TargetProperty="ScaleY"
+                                                                 To="1" Duration="0:0:0.16"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.ExitActions>
                                 </Trigger>
                             </DataTemplate.Triggers>
                         </DataTemplate>

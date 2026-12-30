@@ -42,6 +42,8 @@ namespace LiveHelper.Views
         public void OnEnter()
         {
             LoadFromConfig();
+            Services.UiMotion.StaggerIn(new UIElement[] { Sec01, Sec02, Sec03, Sec04 },
+                offsetY: 12, ms: 220, stepDelayMs: 42);
         }
 
         /// <summary>正在从配置加载 —— 期间不响应 Change 事件，避免自己改自己</summary>

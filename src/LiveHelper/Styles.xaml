@@ -447,9 +447,12 @@
                                 SnapsToDevicePixels="True">
                             <Ellipse x:Name="thumb" Width="16" Height="16"
                                      Fill="White" HorizontalAlignment="Left"
-                                     Margin="0,0,0,0">
+                                     Margin="0,0,0,0" RenderTransformOrigin="0.5,0.5">
                                 <Ellipse.RenderTransform>
-                                    <TranslateTransform x:Name="thumbShift" X="0"/>
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="thumbScale" ScaleX="1" ScaleY="1"/>
+                                        <TranslateTransform x:Name="thumbShift" X="0"/>
+                                    </TransformGroup>
                                 </Ellipse.RenderTransform>
                             </Ellipse>
                         </Border>
@@ -468,11 +471,15 @@
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="thumbShift"
                                                          Storyboard.TargetProperty="X"
-                                                         To="16" Duration="0:0:0.18">
+                                                         To="16" Duration="0:0:0.20">
                                             <DoubleAnimation.EasingFunction>
-                                                <ExponentialEase EasingMode="EaseOut" Exponent="4"/>
+                                                <BackEase EasingMode="EaseOut" Amplitude="0.24"/>
                                             </DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="thumbScale" Storyboard.TargetProperty="ScaleX">
+                                            <EasingDoubleKeyFrame Value="1.18" KeyTime="0:0:0.07"/>
+                                            <EasingDoubleKeyFrame Value="1" KeyTime="0:0:0.18"/>
+                                        </DoubleAnimationUsingKeyFrames>
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.EnterActions>
@@ -481,11 +488,15 @@
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="thumbShift"
                                                          Storyboard.TargetProperty="X"
-                                                         To="0" Duration="0:0:0.18">
+                                                         To="0" Duration="0:0:0.20">
                                             <DoubleAnimation.EasingFunction>
-                                                <ExponentialEase EasingMode="EaseOut" Exponent="4"/>
+                                                <BackEase EasingMode="EaseOut" Amplitude="0.24"/>
                                             </DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="thumbScale" Storyboard.TargetProperty="ScaleX">
+                                            <EasingDoubleKeyFrame Value="1.18" KeyTime="0:0:0.07"/>
+                                            <EasingDoubleKeyFrame Value="1" KeyTime="0:0:0.18"/>
+                                        </DoubleAnimationUsingKeyFrames>
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.ExitActions>
@@ -659,7 +670,11 @@
                     <Border x:Name="pill" CornerRadius="7" Padding="11,4.5"
                             Background="Transparent"
                             BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1" SnapsToDevicePixels="True">
+                            BorderThickness="1" SnapsToDevicePixels="True"
+                            RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform x:Name="pillScale" ScaleX="1" ScaleY="1"/>
+                        </Border.RenderTransform>
                         <ContentPresenter VerticalAlignment="Center">
                             <ContentPresenter.Resources>
                                 <Style TargetType="TextBlock">
@@ -677,6 +692,28 @@
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="pill" Property="Background" Value="{DynamicResource HoverBgBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="pillScale" Storyboard.TargetProperty="ScaleX" To="0.94" Duration="0:0:0.06"/>
+                                        <DoubleAnimation Storyboard.TargetName="pillScale" Storyboard.TargetProperty="ScaleY" To="0.94" Duration="0:0:0.06"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="pillScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="pillScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -743,7 +780,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Grid Background="Transparent">
+                    <Grid x:Name="navRoot" Background="Transparent" RenderTransformOrigin="0.5,0.5">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="navScale" ScaleX="1" ScaleY="1"/>
+                        </Grid.RenderTransform>
                         <Border x:Name="hoverBg" Background="{DynamicResource HoverBgBrush}"
                                 CornerRadius="7" Margin="2,11" Opacity="0"/>
                         <ContentPresenter Margin="{TemplateBinding Padding}"
@@ -758,8 +798,49 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="hoverBg" Property="Opacity" Value="1"/>
                             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="hoverBg" Storyboard.TargetProperty="Opacity"
+                                                         To="1" Duration="0:0:0.11">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="hoverBg" Storyboard.TargetProperty="Opacity"
+                                                         To="0" Duration="0:0:0.15">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="navScale" Storyboard.TargetProperty="ScaleX" To="0.95" Duration="0:0:0.06"/>
+                                        <DoubleAnimation Storyboard.TargetName="navScale" Storyboard.TargetProperty="ScaleY" To="0.95" Duration="0:0:0.06"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="navScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="navScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>

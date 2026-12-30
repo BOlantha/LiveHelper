@@ -198,6 +198,7 @@ namespace LiveHelper.Views
             try
             {
                 if (_statsTimer?.IsEnabled == true) _statsTimer.Stop();
+                Services.UiMotion.StopPulseRing(StatusDotRing);
             }
             catch (Exception ex) { Log.Ignore("UI", "离开弹幕页时停止统计", ex); }
         }
@@ -655,6 +656,8 @@ namespace LiveHelper.Views
         {
             StatusLabel.Text = connected ? "已连接" : msg;
             StatusDot.Fill = (Brush)FindResource(connected ? "SuccessBrush" : "SubTextBrush");
+            if (connected) Services.UiMotion.StartPulseRing(StatusDotRing, periodMs: 2200, maxScale: 2.3);
+            else Services.UiMotion.StopPulseRing(StatusDotRing);
 
             var mw = MainWindow.Instance;
             if (mw != null && !string.IsNullOrEmpty(mw.Session.Config.RoomId))

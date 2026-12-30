@@ -10,11 +10,11 @@
                  上半区：满宽沉浸式「直播间舞台 Banner」（Hero Stage）
                  点击封面任意空白处即可更换封面，所有核心行动集中在同一视觉焦平面
                  ═══════════════════════════════════════════════════════════ -->
-            <Border CornerRadius="12" ClipToBounds="True"
+            <Border x:Name="HeroStageCard" CornerRadius="12" ClipToBounds="True"
                     BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="1"
                     Height="236" Margin="0,0,0,22">
                 <Grid Background="{DynamicResource ControlBgBrush}">
-                    <!-- 底层：可点击满宽封面图 -->
+                    <!-- 底层：可点击满宽封面图（悬停缓放 + 蒙版柔入） -->
                     <Button x:Name="PickCoverBtn"
                             Padding="0" BorderThickness="0" Background="Transparent"
                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
@@ -24,11 +24,19 @@
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Grid Background="Transparent" ClipToBounds="True">
-                                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                                    <ContentPresenter x:Name="coverContent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                                      RenderTransformOrigin="0.5,0.5">
+                                        <ContentPresenter.RenderTransform>
+                                            <ScaleTransform x:Name="coverScale" ScaleX="1" ScaleY="1"/>
+                                        </ContentPresenter.RenderTransform>
+                                    </ContentPresenter>
                                     <Border x:Name="HoverMask" Background="#5C000000" Opacity="0" IsHitTestVisible="False">
                                         <Border Background="#99101216" CornerRadius="18" Padding="14,7"
                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
                                                 BorderBrush="#33FFFFFF" BorderThickness="1">
+                                            <Border.RenderTransform>
+                                                <TranslateTransform x:Name="maskPillShift" Y="8"/>
+                                            </Border.RenderTransform>
                                             <TextBlock Text="点击更换封面" FontSize="12.5" FontWeight="Medium"
                                                        Foreground="White"/>
                                         </Border>
@@ -40,7 +48,48 @@
                                             <Condition Property="IsMouseOver" Value="True"/>
                                             <Condition Property="IsEnabled" Value="True"/>
                                         </MultiTrigger.Conditions>
-                                        <Setter TargetName="HoverMask" Property="Opacity" Value="1"/>
+                                        <MultiTrigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="HoverMask" Storyboard.TargetProperty="Opacity"
+                                                                     To="1" Duration="0:0:0.18">
+                                                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName="maskPillShift" Storyboard.TargetProperty="Y"
+                                                                     To="0" Duration="0:0:0.22">
+                                                        <DoubleAnimation.EasingFunction><ExponentialEase EasingMode="EaseOut" Exponent="4"/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName="coverScale" Storyboard.TargetProperty="ScaleX"
+                                                                     To="1.038" Duration="0:0:0.38">
+                                                        <DoubleAnimation.EasingFunction><ExponentialEase EasingMode="EaseOut" Exponent="4"/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName="coverScale" Storyboard.TargetProperty="ScaleY"
+                                                                     To="1.038" Duration="0:0:0.38">
+                                                        <DoubleAnimation.EasingFunction><ExponentialEase EasingMode="EaseOut" Exponent="4"/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </MultiTrigger.EnterActions>
+                                        <MultiTrigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="HoverMask" Storyboard.TargetProperty="Opacity"
+                                                                     To="0" Duration="0:0:0.20">
+                                                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName="maskPillShift" Storyboard.TargetProperty="Y"
+                                                                     To="8" Duration="0:0:0.18"/>
+                                                    <DoubleAnimation Storyboard.TargetName="coverScale" Storyboard.TargetProperty="ScaleX"
+                                                                     To="1" Duration="0:0:0.32">
+                                                        <DoubleAnimation.EasingFunction><ExponentialEase EasingMode="EaseOut" Exponent="4"/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName="coverScale" Storyboard.TargetProperty="ScaleY"
+                                                                     To="1" Duration="0:0:0.32">
+                                                        <DoubleAnimation.EasingFunction><ExponentialEase EasingMode="EaseOut" Exponent="4"/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </MultiTrigger.ExitActions>
                                     </MultiTrigger>
                                     <Trigger Property="IsEnabled" Value="False">
                                         <Setter Property="Cursor" Value="Arrow"/>
@@ -158,7 +207,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- ─── 左栏：直播间配置（无框纯净） ─── -->
-                <StackPanel Grid.Column="0">
+                <StackPanel x:Name="LeftConfigCol" Grid.Column="0">
                     <Grid Margin="0,0,0,14">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="直播间配置" Style="{StaticResource SectionTitle}" Margin="0"/>
@@ -282,7 +331,7 @@
                         HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="0,2,0,2"/>
 
                 <!-- ─── 右栏：导播与推流（无框纯净 + 低频推流凭证可折叠收起） ─── -->
-                <StackPanel Grid.Column="2">
+                <StackPanel x:Name="RightControlCol" Grid.Column="2">
                     <!-- OBS 场景切换 -->
                     <Grid Margin="0,0,0,12">
                         <TextBlock Text="OBS 导播场景" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center"/>
@@ -328,7 +377,8 @@
                                           Foreground="{DynamicResource TextBrush}"
                                           Background="{DynamicResource ButtonSurfaceBrush}"
                                           BorderBrush="{DynamicResource BorderBrush}"
-                                          BorderThickness="1">
+                                          BorderThickness="1"
+                                          Checked="KeyExpandToggle_Checked">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
                                         <Border x:Name="bd" Background="{TemplateBinding Background}"
@@ -351,7 +401,7 @@
                     </Grid>
 
                     <!-- 展开后的推流详情（默认收起，保持页面极度干净） -->
-                    <Border BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="1"
+                    <Border x:Name="CredDetailCard" BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="1"
                             Background="{DynamicResource CardSurfaceBrush}"
                             CornerRadius="10" Padding="14,12" Margin="0,4,0,0">
                         <Border.Style>

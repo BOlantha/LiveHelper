@@ -119,9 +119,13 @@
                                 Padding="8,4" CornerRadius="5" Margin="0,0,5,0"
                                 ToolTip="当前直播间开播状态">
                             <StackPanel Orientation="Horizontal">
-                                <Ellipse x:Name="PillLiveDot" Width="5.5" Height="5.5"
-                                         Fill="{DynamicResource SubTextBrush}"
-                                         VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <Grid Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,5,0">
+                                    <Ellipse x:Name="PillLiveRing" Width="6" Height="6"
+                                             Fill="{DynamicResource DangerBrush}" Opacity="0"
+                                             Visibility="Collapsed" IsHitTestVisible="False"/>
+                                    <Ellipse x:Name="PillLiveDot" Width="5.5" Height="5.5"
+                                             Fill="{DynamicResource SubTextBrush}"/>
+                                </Grid>
                                 <TextBlock x:Name="PillLiveText" Text="未开播" FontSize="11" FontWeight="Medium"
                                            Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
                             </StackPanel>
@@ -131,9 +135,13 @@
                                 Padding="8,4" CornerRadius="5" Margin="0,0,5,0"
                                 ToolTip="弹幕房间连接状态">
                             <StackPanel Orientation="Horizontal">
-                                <Ellipse x:Name="PillRoomDot" Width="5.5" Height="5.5"
-                                         Fill="{DynamicResource SubTextBrush}"
-                                         VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <Grid Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,5,0">
+                                    <Ellipse x:Name="PillRoomRing" Width="6" Height="6"
+                                             Fill="{DynamicResource SuccessBrush}" Opacity="0"
+                                             Visibility="Collapsed" IsHitTestVisible="False"/>
+                                    <Ellipse x:Name="PillRoomDot" Width="5.5" Height="5.5"
+                                             Fill="{DynamicResource SubTextBrush}"/>
+                                </Grid>
                                 <TextBlock x:Name="PillRoomText" Text="未连接" FontSize="11" FontWeight="Medium"
                                            Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
                             </StackPanel>

@@ -283,6 +283,82 @@ namespace LiveHelper.Services
             catch (Exception ex) { Log.Ignore("UI", "忽略的异常", ex); }
         }
 
+        /// <summary>阶梯式依次入场（适合海报网格、双栏模块与设置分组）</summary>
+        public static void StaggerIn(System.Collections.Generic.IEnumerable<UIElement> elements,
+            double offsetY = 12, int ms = 220, int stepDelayMs = 42)
+        {
+            if (elements == null) return;
+            int idx = 0;
+            foreach (var el in elements)
+            {
+                if (el == null || el.Visibility != Visibility.Visible) continue;
+                FadeInUp(el, offset: offsetY, ms: ms, delayMs: idx * stepDelayMs);
+                idx++;
+            }
+        }
+
+        /// <summary>折叠面板展开滑入（上方轻推 + 淡入）</summary>
+        public static void RevealExpand(UIElement el, double offsetY = -8, int ms = 200)
+        {
+            FadeInUp(el, offset: offsetY, ms: ms, delayMs: 0);
+        }
+
+        /// <summary>状态指示灯同心呼吸光环（开播/已连接时启用；最小化或断开务必 StopPulseRing）</summary>
+        public static void StartPulseRing(FrameworkElement ring, int periodMs = 2000, double maxScale = 2.5)
+        {
+            if (ring == null) return;
+            try
+            {
+                ring.Visibility = Visibility.Visible;
+                ring.RenderTransformOrigin = new Point(0.5, 0.5);
+                var st = ring.RenderTransform as ScaleTransform;
+                if (st == null)
+                {
+                    st = new ScaleTransform(1, 1);
+                    ring.RenderTransform = st;
+                }
+
+                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                var total = TimeSpan.FromMilliseconds(periodMs);
+                var active = TimeSpan.FromMilliseconds(periodMs * 0.72);
+
+                var scaleAnim = new DoubleAnimationUsingKeyFrames { Duration = new Duration(total), RepeatBehavior = RepeatBehavior.Forever };
+                scaleAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                scaleAnim.KeyFrames.Add(new EasingDoubleKeyFrame(maxScale, KeyTime.FromTimeSpan(active), ease));
+                scaleAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(maxScale, KeyTime.FromTimeSpan(total)));
+
+                var opacityAnim = new DoubleAnimationUsingKeyFrames { Duration = new Duration(total), RepeatBehavior = RepeatBehavior.Forever };
+                opacityAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.65, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                opacityAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(active), ease));
+                opacityAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(total)));
+
+                st.BeginAnimation(ScaleTransform.ScaleXProperty, scaleAnim);
+                st.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
+                ring.BeginAnimation(UIElement.OpacityProperty, opacityAnim);
+            }
+            catch (Exception ex) { Log.Ignore("UI", "启动呼吸脉冲", ex); }
+        }
+
+        /// <summary>停止呼吸光环动画并彻底释放时钟</summary>
+        public static void StopPulseRing(FrameworkElement ring)
+        {
+            if (ring == null) return;
+            try
+            {
+                ring.BeginAnimation(UIElement.OpacityProperty, null);
+                ring.Opacity = 0;
+                ring.Visibility = Visibility.Collapsed;
+                if (ring.RenderTransform is ScaleTransform st)
+                {
+                    st.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+                    st.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                    st.ScaleX = 1;
+                    st.ScaleY = 1;
+                }
+            }
+            catch (Exception ex) { Log.Ignore("UI", "停止呼吸脉冲", ex); }
+        }
+
         private static TranslateTransform EnsureTranslateTransform(UIElement el)
         {
             if (el.RenderTransform is TranslateTransform tt) return tt;

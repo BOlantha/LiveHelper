@@ -108,8 +108,15 @@ namespace LiveHelper.Views
             try { MainWindow.Instance?.Session?.MarkLiveStopped(); } catch { }
         }
 
+        private void KeyExpandToggle_Checked(object sender, RoutedEventArgs e)
+        {
+            Services.UiMotion.RevealExpand(CredDetailCard, offsetY: -8, ms: 200);
+        }
+
         public void OnEnter()
         {
+            Services.UiMotion.StaggerIn(new UIElement[] { HeroStageCard, LeftConfigCol, RightControlCol },
+                offsetY: 10, ms: 220, stepDelayMs: 48);
             RefreshPresetBox();
             var mw = MainWindow.Instance;
             if (mw == null) return;

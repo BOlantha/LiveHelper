@@ -29,7 +29,7 @@
             </Border>
 
             <!-- ─── 01 外观主题 ─── -->
-            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,24">
+            <Border x:Name="Sec01" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,24">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="280"/>
@@ -65,7 +65,7 @@
             </Border>
 
             <!-- ─── 02 常规行为 ─── -->
-            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,24">
+            <Border x:Name="Sec02" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,24">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="280"/>
@@ -142,7 +142,7 @@
             </Border>
 
             <!-- ─── 03 OBS 联动与应急护航 ─── -->
-            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,24">
+            <Border x:Name="Sec03" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,24">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="280"/>
@@ -187,7 +187,7 @@
             </Border>
 
             <!-- ─── 04 日志诊断 ─── -->
-            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,24">
+            <Border x:Name="Sec04" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,24">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="280"/>
