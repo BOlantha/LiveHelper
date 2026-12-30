@@ -55,6 +55,13 @@
 
 ## 变更记录（最新在最上面）
 
+### 2026-12-30 09:29 | Gemini | commit `5e1f730` | 弹幕朗读插件升级至 v0.4.0：接入微软 Edge 神经语音（Sec-MS-GEC v2）、可配置礼物连击合并与跳过清空队列
+- 改了什么：
+  1. **微软 Edge 免费神经语音引擎**（`Tts/EdgeTtsEngine.cs`）：零外部依赖移植最新 `Sec-MS-GEC v2` 鉴权协议与 WebSocket MP3 流直出，内置晓晓、云希、晓伊、云健、云扬、东北晓北、陕西晓妮、粤语晓佳、台湾晓臻、日语 Nanami 共 10 款神经音色；支持直连优先、失败自动切系统代理；Edge 偶发失败时自动无缝回退百度免费在线语音。
+  2. **礼物连击合并可配置 + 跳过并清空队列**（`TtsConfig.cs`、`TtsPlugin.cs`、`TtsSettingsView.cs`）：新增 `GiftComboWindowMs`（默认 2500ms，填 0 关闭）配置项与设置页输入框；新增 `SkipAndClearQueue()` 与设置页「跳过并清空队列」一键静音按钮；试听/保存按钮同步对齐主程序 `PrimaryButton` / `GhostButton` 样式；版本同步升级至 `0.4.0`。
+- 涉及文件：`src/plugins/DanmakuTts/Tts/EdgeTtsEngine.cs`、`TtsConfig.cs`、`TtsPlugin.cs`、`TtsSettingsView.cs`、`DanmakuTts.csproj`、`plugin.json`。
+- 验证：`build.bat` Release 构建 + 部署 **0 错误 / 0 警告**；.NET 8 实测调用 `EdgeTtsEngine.SynthesizeAsync` 合成出有效 MP3（31,680 字节 `FF-F3-64-C4` / 短句 1.4s）；重新拉起 `LiveHelper.exe`，日志确认 `弹幕朗读 v0.4.0` 加载 3 个语音引擎且 `微软 Edge 神经语音（推荐）: 可用`。
+
 ### 2026-12-30 00:35 | Gemini | commit `5b19478` | Win11 原生 Mica Alt 云母材质 + Linear 极简无框控件质感升级
 - 改了什么：
   1. **Win11 原生 Mica Alt 云母与系统标题栏**（`ThemeService.cs`、`MainWindow.xaml`、`MainWindow.xaml.cs`）：在 Win11 22H2+ 启用 `DWMWA_SYSTEMBACKDROP_TYPE`（Mica Alt，失败回退 Mica）与 `DWMWA_WINDOW_CORNER_PREFERENCE` 原生圆角阴影，窗口启用 `GlassFrameThickness="-1"` 与 `UseAeroCaptionButtons="True"`（原生支持 Win11 Snap Layouts 贴靠布局，零重影）；旧系统优雅回退实色。
