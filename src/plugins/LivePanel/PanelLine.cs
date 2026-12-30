@@ -14,6 +14,7 @@ namespace LivePanel
         public string User { get; set; } = "";
         public string Text { get; set; } = "";
         public string Medal { get; set; } = "";
+        public bool IsHighlighted { get; set; }
 
         /// <summary>
         /// 表情列表（B 站自带表情）。

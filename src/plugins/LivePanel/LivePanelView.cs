@@ -870,6 +870,21 @@ namespace LivePanel
         private EventHandler<SuperChatMessage> _onSuperChat;
         private EventHandler<EnterMessage> _onEnter;
 
+        private bool MatchesHighlight(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            string raw = _plugin?.Config?.HighlightKeywords;
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            var parts = raw.Split(new[] { ',', '，', '、', '|', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var p in parts)
+            {
+                string kw = p.Trim();
+                if (kw.Length > 0 && text.IndexOf(kw, StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            }
+            return false;
+        }
+
         private void Subscribe()
         {
             if (_subscribed) return;
@@ -883,7 +898,8 @@ namespace LivePanel
                     Kind = LineKind.Danmaku,
                     User = m.UserName,
                     Text = m.Text,
-                    Emoticons = m.Emoticons
+                    Emoticons = m.Emoticons,
+                    IsHighlighted = MatchesHighlight(m.Text)
                 });
             });
             _ctx.DanmakuReceived += _onDanmaku;

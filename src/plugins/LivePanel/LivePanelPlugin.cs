@@ -105,6 +105,9 @@ namespace LivePanel
         /// <summary>弹幕最多保留多少条</summary>
         public int MaxLines { get; set; } = 500;
 
+        /// <summary>重点关键词高亮（多个词用逗号、顿号、| 或换行分隔）</summary>
+        public string HighlightKeywords { get; set; } = "";
+
         /// <summary>
         /// 背景不透明度（0 = 纯透明，1 = 完全不透明）。
         ///

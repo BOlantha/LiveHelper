@@ -366,7 +366,23 @@ namespace LivePanel
                     catch (Exception ex) { _ctx?.LogIgnore("忽略的异常", ex); }
                 }));
 
-            return new DataTemplate(typeof(PanelLine)) { VisualTree = tb };
+            var rowBorder = new FrameworkElementFactory(typeof(Border));
+            rowBorder.AppendChild(tb);
+            rowBorder.AddHandler(FrameworkElement.LoadedEvent,
+                new RoutedEventHandler((s, e) =>
+                {
+                    if (s is Border bd && bd.DataContext is PanelLine ln && ln.IsHighlighted)
+                    {
+                        bd.Background = new SolidColorBrush(Color.FromArgb(0x2E, 0xE0, 0x52, 0x7B));
+                        bd.BorderBrush = _pal.AccentBrush;
+                        bd.BorderThickness = new Thickness(2.5, 0, 0, 0);
+                        bd.CornerRadius = new CornerRadius(4);
+                        bd.Padding = new Thickness(6, 2, 6, 2);
+                        bd.Margin = new Thickness(-2, 1, 0, 1);
+                    }
+                }));
+
+            return new DataTemplate(typeof(PanelLine)) { VisualTree = rowBorder };
         }
 
         /// <summary>内容片段：要么文字，要么表情图片</summary>

@@ -15,6 +15,7 @@ namespace LivePanel
         private TextBox _txtQuickPhrases;
         private CheckBox _chkGift, _chkGuard, _chkSC, _chkEnter, _chkAutoScroll;
         private TextBox _txtMaxLines;
+        private TextBox _txtHighlightKeywords;
 
         private Slider _slBgOpacity;
         private TextBlock _lblBgOpacity;
@@ -176,6 +177,30 @@ namespace LivePanel
 
             root.Children.Add(new TextBlock
             {
+                Text = "重点关键词高亮（命中时显示玫瑰红高亮底条）",
+                FontSize = 12.5,
+                Margin = new Thickness(0, 10, 0, 4),
+                Foreground = Brush("TextBrush")
+            });
+            _txtHighlightKeywords = new TextBox
+            {
+                MinHeight = 32,
+                FontSize = 12.5,
+                Padding = new Thickness(8, 0, 8, 0),
+                VerticalContentAlignment = VerticalAlignment.Center,
+                ToolTip = "多个关键词用逗号或 | 隔开，例如：主播,开黑,切歌"
+            };
+            root.Children.Add(_txtHighlightKeywords);
+            root.Children.Add(new TextBlock
+            {
+                Text = "多个词用逗号、顿号或 | 隔开，留空表示不启用高亮",
+                FontSize = 11,
+                Margin = new Thickness(0, 4, 0, 2),
+                Foreground = Brush("SubTextBrush")
+            });
+
+            root.Children.Add(new TextBlock
+            {
                 Text = "超出的旧消息会自动丢弃，避免长时间直播吃内存。建议 300-1000。",
                 FontSize = 11,
                 Foreground = Brush("SubTextBrush"),
@@ -310,6 +335,8 @@ namespace LivePanel
             _chkEnter.IsChecked = c.ShowEnter;
             _chkAutoScroll.IsChecked = c.AutoScroll;
             _txtMaxLines.Text = c.MaxLines.ToString();
+            if (_txtHighlightKeywords != null)
+                _txtHighlightKeywords.Text = c.HighlightKeywords ?? "";
 
             // 背景不透明度
             _slBgOpacity.Value = Math.Clamp(c.BackgroundOpacity * 100, 0, 100);
@@ -368,6 +395,8 @@ namespace LivePanel
             c.ShowEnter = _chkEnter.IsChecked == true;
             c.AutoScroll = _chkAutoScroll.IsChecked == true;
             c.MaxLines = ParseInt(_txtMaxLines.Text, 500, 50, 5000);
+            if (_txtHighlightKeywords != null)
+                c.HighlightKeywords = (_txtHighlightKeywords.Text ?? "").Trim();
 
             // 背景不透明度：滑块 0-100 换算成 0.0-1.0
             c.BackgroundOpacity = Math.Clamp(_slBgOpacity.Value / 100.0, 0.0, 1.0);
