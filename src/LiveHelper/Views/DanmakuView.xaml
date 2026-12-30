@@ -4,66 +4,78 @@
              Background="Transparent">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>   <!-- 悬浮导播顶栏 -->
-            <RowDefinition Height="Auto"/>   <!-- 推流状态条 -->
-            <RowDefinition Height="Auto"/>   <!-- 胶囊筛选 + 搜索 -->
-            <RowDefinition Height="*"/>      <!-- 弹幕列表 -->
-            <RowDefinition Height="Auto"/>   <!-- 浮岛底栏 -->
+            <RowDefinition Height="Auto"/>   <!-- 无框极简顶栏 -->
+            <RowDefinition Height="Auto"/>   <!-- 推流健康微条（开播时显） -->
+            <RowDefinition Height="Auto"/>   <!-- 过滤胶囊 + 视图开关 + 搜索 -->
+            <RowDefinition Height="*"/>      <!-- 超大弹幕主阅读区 + 嵌入插件 -->
+            <RowDefinition Height="Auto"/>   <!-- 现代一体化发弹幕底栏 -->
         </Grid.RowDefinitions>
 
-        <!-- 顶栏（统一 Card 物理材质） -->
-        <Border Grid.Row="0" Style="{StaticResource Card}"
-                Margin="20,6,20,0" Padding="16,10">
+        <!-- ═══ 1. 无框极简顶栏（透出云母，1px 底部发丝线） ═══ -->
+        <Border Grid.Row="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                Padding="24,6,24,12">
             <Grid>
-                <StackPanel Orientation="Horizontal">
-                    <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{DynamicResource SubTextBrush}"
-                             VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <TextBlock x:Name="StatusLabel" Text="未连接" VerticalAlignment="Center"/>
+                <!-- 左：连接状态 + 直播微标 + 房间与在线统计 -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{DynamicResource SubTextBrush}"
+                             VerticalAlignment="Center" Margin="0,0,7,0"/>
+                    <TextBlock x:Name="StatusLabel" Text="未连接" FontSize="13.5" FontWeight="SemiBold"
+                               VerticalAlignment="Center"/>
 
-                    <!-- 直播状态：开播中 / 未开播（来自推流码页那份状态） -->
                     <Border x:Name="LiveBadge" Margin="10,0,0,0"
-                            CornerRadius="3" Padding="6,1"
-                            Background="{DynamicResource PanelBgBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1"
+                            CornerRadius="5" Padding="7,2"
+                            Background="{DynamicResource PillBgBrush}"
                             VerticalAlignment="Center"
                             Visibility="Collapsed">
                         <TextBlock x:Name="LiveBadgeText" Text="未开播"
-                                   FontSize="11"
+                                   FontSize="11" FontWeight="Medium"
                                    Foreground="{DynamicResource SubTextBrush}"/>
                     </Border>
 
-                    <TextBlock x:Name="RoomLabel" Text="" Margin="16,0,0,0"
+                    <TextBlock x:Name="RoomLabel" Text="" Margin="12,0,0,0" FontSize="12"
                                Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
 
-                    <!-- 监听直播间：不依赖开播流程，随便连别人的房间 -->
-                    <TextBox x:Name="RoomBox" Width="110" Height="26" Margin="16,0,0,0"
+                    <Border Width="1" Height="12" Background="{DynamicResource BorderBrush}"
+                            Margin="14,0" VerticalAlignment="Center"/>
+
+                    <TextBlock x:Name="OnlineLabel" Text="在线 —" Margin="0,0,12,0" FontSize="12"
+                               Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="CountLabel" Text="0 条" FontSize="12"
+                               Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+
+                    <TextBlock x:Name="HintLabel" Text="" Margin="14,0,0,0"
+                               FontSize="12" VerticalAlignment="Center"
+                               Foreground="{DynamicResource AccentBrush}"
+                               Visibility="Collapsed"/>
+                </StackPanel>
+
+                <!-- 右：监听房间直连 + 右侧嵌入插件开关 -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBox x:Name="RoomBox" Width="104" Height="30" MinHeight="30"
                              VerticalContentAlignment="Center" FontSize="12"
                              ToolTip="要监听的直播间号（可以是别人的）"/>
                     <Button x:Name="ConnectBtn" Content="连接"
                             Style="{StaticResource GhostButton}"
-                            Height="26" Padding="12,0" FontSize="12"
-                            Margin="8,0,0,0" Click="Connect_Click"/>
-                </StackPanel>
+                            Height="30" Padding="12,0" FontSize="12"
+                            Margin="6,0,0,0" Click="Connect_Click"/>
 
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <!-- 轻提示：导出之类的操作反馈，3 秒后自动消失（不弹框） -->
-                    <TextBlock x:Name="HintLabel" Text="" Margin="0,0,16,0"
-                               FontSize="12" VerticalAlignment="Center"
-                               Foreground="{DynamicResource AccentBrush}"
-                               Visibility="Collapsed"/>
-                    <TextBlock x:Name="OnlineLabel" Text="在线 —" Margin="0,0,16,0"
-                               Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="CountLabel" Text="0 条"
-                               Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                    <Border Width="1" Height="16" Background="{DynamicResource BorderBrush}"
+                            Margin="12,0" VerticalAlignment="Center"/>
+
+                    <Button x:Name="EmbedBtn" Content="嵌入插件 ▾"
+                            Style="{StaticResource GhostButton}"
+                            Height="30" Padding="12,0" FontSize="12"
+                            ToolTip="在右侧并排嵌入在线观众 / 统计 / 互动等插件"
+                            Click="Embed_Click"/>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- 推流状态：从推流码页移过来，放这里能一直看到 -->
+        <!-- ═══ 2. 推流健康微条（仅开播推流时展开） ═══ -->
         <Border x:Name="StreamStatusCard" Grid.Row="1" Visibility="Collapsed"
-                Style="{StaticResource Card}"
-                Margin="20,10,20,0" Padding="14,9">
+                Background="{DynamicResource CardSurfaceBrush}"
+                BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="1"
+                CornerRadius="8" Margin="24,10,24,0" Padding="14,8">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -76,12 +88,12 @@
                 </Grid.RowDefinitions>
 
                 <Ellipse x:Name="StreamDot" Grid.Row="0" Grid.Column="0"
-                         Width="8" Height="8" VerticalAlignment="Center"
+                         Width="7" Height="7" VerticalAlignment="Center"
                          Fill="{DynamicResource SuccessBrush}"/>
 
                 <TextBlock x:Name="StreamStateText" Grid.Row="0" Grid.Column="1"
                            Text="推流中" FontSize="12" FontWeight="SemiBold"
-                           Margin="8,0,0,0" VerticalAlignment="Center"
+                           Margin="7,0,0,0" VerticalAlignment="Center"
                            Foreground="{DynamicResource TextBrush}"/>
 
                 <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"
@@ -90,12 +102,12 @@
                                FontSize="12" FontFamily="Consolas"
                                Foreground="{DynamicResource TextBrush}"/>
                     <TextBlock x:Name="StreamDetailText" Text=""
-                               FontSize="11" Margin="14,0,0,0"
+                               FontSize="11.5" Margin="14,0,0,0"
                                Foreground="{DynamicResource SubTextBrush}"/>
                 </StackPanel>
 
                 <ProgressBar x:Name="StreamQualityBar" Grid.Row="1" Grid.ColumnSpan="3"
-                             Height="2" Margin="0,7,0,0"
+                             Height="2" Margin="0,6,0,0"
                              Minimum="0" Maximum="100" Value="100"
                              Foreground="{DynamicResource SuccessBrush}"
                              Background="{DynamicResource BorderBrush}"
@@ -103,21 +115,27 @@
             </Grid>
         </Border>
 
-        <!-- 现代胶囊过滤与搜索条 -->
-        <Border Grid.Row="2" Padding="20,10,20,10">
-            <Grid>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <CheckBox x:Name="FilterDanmaku" Content="弹幕" Style="{StaticResource FilterPillCheckBox}" IsChecked="True"/>
-                    <CheckBox x:Name="FilterGift" Content="礼物" Style="{StaticResource FilterPillCheckBox}" IsChecked="True"/>
-                    <CheckBox x:Name="FilterGuard" Content="上舰" Style="{StaticResource FilterPillCheckBox}" IsChecked="True"/>
-                    <CheckBox x:Name="FilterSuperChat" Content="醒目留言" Style="{StaticResource FilterPillCheckBox}" IsChecked="True"/>
-                    <CheckBox x:Name="FilterEnter" Content="进房" Style="{StaticResource FilterPillCheckBox}" IsChecked="False"/>
-                </StackPanel>
+        <!-- ═══ 3. 轻盈过滤条 + 视图开关 + 搜索 ═══ -->
+        <Grid Grid.Row="2" Margin="24,12,24,10">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox x:Name="FilterDanmaku" Content="弹幕" Style="{StaticResource FilterPillCheckBox}" IsChecked="True"/>
+                <CheckBox x:Name="FilterGift" Content="礼物" Style="{StaticResource FilterPillCheckBox}" IsChecked="True"/>
+                <CheckBox x:Name="FilterGuard" Content="上舰" Style="{StaticResource FilterPillCheckBox}" IsChecked="True"/>
+                <CheckBox x:Name="FilterSuperChat" Content="醒目留言" Style="{StaticResource FilterPillCheckBox}" IsChecked="True"/>
+                <CheckBox x:Name="FilterEnter" Content="进房" Style="{StaticResource FilterPillCheckBox}" IsChecked="False"/>
+            </StackPanel>
 
-                <!-- 搜索：占位字与清除按钮叠放在输入框内部 -->
-                <Grid HorizontalAlignment="Right" Width="236">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <CheckBox x:Name="HideRead" Content="隐藏已读" IsChecked="False" FontSize="12"
+                          VerticalAlignment="Center" Margin="0,0,14,0"
+                          Checked="HideRead_Changed" Unchecked="HideRead_Changed"/>
+                <CheckBox x:Name="AutoScroll" Content="自动滚动" IsChecked="True" FontSize="12"
+                          VerticalAlignment="Center" Margin="0,0,14,0"/>
+
+                <!-- 搜索框 -->
+                <Grid Width="210">
                     <TextBox x:Name="SearchBox" Height="28" MinHeight="28"
-                             Padding="28,0,28,0"
+                             Padding="28,0,26,0"
                              VerticalContentAlignment="Center"
                              FontSize="12"
                              TextChanged="SearchBox_TextChanged"/>
@@ -155,18 +173,20 @@
                         </Button.Template>
                     </Button>
                 </Grid>
-            </Grid>
-        </Border>
+            </StackPanel>
+        </Grid>
 
-        <!-- 弹幕列表 + 右侧嵌入式插件 -->
-        <Grid Grid.Row="3" Margin="20,0,20,0">
+        <!-- ═══ 4. 超大弹幕阅读主舞台 + 右侧嵌入式插件 ═══ -->
+        <Grid Grid.Row="3" Margin="24,0,24,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
-                <!-- 嵌入插件区：默认隐藏，选了插件才显示 -->
                 <ColumnDefinition x:Name="EmbedCol" Width="0"/>
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+            <Border Grid.Column="0"
+                    Background="{DynamicResource CardSurfaceBrush}"
+                    BorderBrush="{DynamicResource CardRimBrush}"
+                    BorderThickness="1" CornerRadius="10" Padding="4,6">
                 <Grid>
                     <ListBox x:Name="DanmakuList"
                              Background="Transparent" BorderThickness="0"
@@ -193,11 +213,6 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Grid Margin="0,0,6,0">
-                                                    <!--
-                                                        普通文字 / 表情图片 / 徽章，三者互斥。
-                                                        用「宽高为 0」控制显隐，不用 Visibility ——
-                                                        Collapsed 的元素 WPF 不求解绑定，Image.Source 永远不加载。
-                                                    -->
                                                     <TextBlock Text="{Binding Text}"
                                                                TextWrapping="Wrap"
                                                                VerticalAlignment="Center"
@@ -208,7 +223,6 @@
                                                             <Style TargetType="TextBlock">
                                                                 <Setter Property="Visibility" Value="Visible"/>
                                                                 <Style.Triggers>
-                                                                    <!-- 表情片段和徽章片段不出文字，否则会和图片/Border 叠在一起 -->
                                                                     <DataTrigger Binding="{Binding IsEmoticon}" Value="True">
                                                                         <Setter Property="Visibility" Value="Collapsed"/>
                                                                     </DataTrigger>
@@ -220,10 +234,6 @@
                                                         </TextBlock.Style>
                                                     </TextBlock>
 
-                                                    <!-- 表情图片 -->
-                                                    <!-- 不用 MaxWidth/MaxHeight 硬压：图片会被二次缩小，
-                                                         本来 160x160 的图缩到 24px 就糊成一片，
-                                                         认不出是什么表情。尺寸完全交给 ImageWidth/Height。 -->
                                                     <Image Source="{Binding EmoticonCached}"
                                                            Width="{Binding EmoticonWidth}"
                                                            Height="{Binding EmoticonHeight}"
@@ -234,11 +244,10 @@
                                                            HorizontalAlignment="Left"
                                                            RenderOptions.BitmapScalingMode="HighQuality"/>
 
-                                                    <!-- 徽章（粉丝牌 / 舰长） -->
                                                     <Border Background="{Binding Background}"
                                                             BorderBrush="{Binding BorderBrush}"
                                                             BorderThickness="1"
-                                                            CornerRadius="3"
+                                                            CornerRadius="4"
                                                             Padding="5,1"
                                                             VerticalAlignment="Center"
                                                             Visibility="{Binding IsBadge, Converter={StaticResource BoolToVis}}">
@@ -263,7 +272,7 @@
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="Padding" Value="12,5"/>
-                                <Setter Property="Margin" Value="6,1"/>
+                                <Setter Property="Margin" Value="4,1"/>
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                                 <Setter Property="Background" Value="Transparent"/>
                                 <Setter Property="BorderBrush" Value="Transparent"/>
@@ -294,17 +303,14 @@
                                     </Setter.Value>
                                 </Setter>
                                 <Style.Triggers>
-                                    <!-- 礼物：琥珀色淡底 + 左色条 -->
                                     <DataTrigger Binding="{Binding Kind}" Value="1">
                                         <Setter Property="Background" Value="{DynamicResource GiftTintBrush}"/>
                                         <Setter Property="BorderBrush" Value="{DynamicResource WarnBrush}"/>
                                     </DataTrigger>
-                                    <!-- 上舰：青蓝色淡底 + 左色条 -->
                                     <DataTrigger Binding="{Binding Kind}" Value="2">
                                         <Setter Property="Background" Value="{DynamicResource GuardTintBrush}"/>
                                         <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                                     </DataTrigger>
-                                    <!-- 醒目留言 SC：珊瑚红淡底 + 加粗左色条 -->
                                     <DataTrigger Binding="{Binding Kind}" Value="3">
                                         <Setter Property="Background" Value="{DynamicResource SuperChatTintBrush}"/>
                                         <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
@@ -316,88 +322,71 @@
                     </ListBox>
 
                     <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="⋯" FontSize="28" TextAlignment="Center"
-                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.5"/>
-                        <TextBlock Text="暂无消息" FontSize="14" FontWeight="SemiBold"
-                                   TextAlignment="Center" Margin="0,6,0,4"
+                        <TextBlock Text="暂无弹幕消息" FontSize="14.5" FontWeight="SemiBold"
+                                   TextAlignment="Center" Margin="0,0,0,5"
                                    Foreground="{DynamicResource SubTextBrush}"/>
-                        <TextBlock Text="连接直播间后，弹幕、礼物和上舰会实时显示在这里"
+                        <TextBlock Text="连接直播间后，弹幕、礼物和上舰会实时流式呈现"
                                    FontSize="12" TextAlignment="Center"
-                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.75"/>
+                                   Foreground="{DynamicResource SubTextBrush}" Opacity="0.7"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- 右侧：嵌进来的插件内容（统一套上卡片外框，与左侧弹幕区对称） -->
+            <!-- 右侧：嵌进来的插件内容 -->
             <Border x:Name="EmbedHost" Grid.Column="1" Margin="14,0,0,0"
-                    Style="{StaticResource Card}" Padding="10"
+                    Background="{DynamicResource CardSurfaceBrush}"
+                    BorderBrush="{DynamicResource CardRimBrush}"
+                    BorderThickness="1" CornerRadius="10" Padding="10"
                     Visibility="Collapsed">
                 <Grid x:Name="EmbedContent"/>
             </Border>
         </Grid>
 
-        <!-- 底栏（上方直发弹幕 + 下方常用操作，统一 Card 物理材质） -->
-        <Border Grid.Row="4" Style="{StaticResource Card}"
-                Margin="20,10,20,14" Padding="16,10">
-            <StackPanel>
-                <Grid Margin="0,0,0,10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid Grid.Column="0">
-                        <TextBox x:Name="DirectSendBox" Height="34" MinHeight="34"
-                                 VerticalContentAlignment="Center" Padding="12,0"
-                                 MaxLength="40" KeyDown="DirectSendBox_KeyDown"
-                                 TextChanged="DirectSendBox_TextChanged"
-                                 ToolTip="直接发送公屏弹幕，按 Enter 发送"/>
-                        <TextBlock x:Name="DirectSendHint" Text="输入弹幕，按 Enter 直接发公屏…"
-                                   IsHitTestVisible="False" Margin="14,0,0,0"
-                                   VerticalAlignment="Center" FontSize="12.5"
-                                   Foreground="{DynamicResource SubTextBrush}"/>
-                    </Grid>
-                    <Button Grid.Column="1" Content="发送弹幕" Style="{StaticResource PrimaryButton}"
-                            Height="34" Padding="16,0" FontSize="12.5" Margin="8,0,0,0"
-                            Click="DirectSendBtn_Click"/>
+        <!-- ═══ 5. 无框现代发弹幕底栏（主输入框 + 下方极轻工具微行） ═══ -->
+        <StackPanel Grid.Row="4" Margin="24,12,24,16">
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0">
+                    <TextBox x:Name="DirectSendBox" Height="38" MinHeight="38"
+                             VerticalContentAlignment="Center" Padding="14,0"
+                             MaxLength="40" KeyDown="DirectSendBox_KeyDown"
+                             TextChanged="DirectSendBox_TextChanged"
+                             ToolTip="直接发送公屏弹幕，按 Enter 发送"/>
+                    <TextBlock x:Name="DirectSendHint" Text="输入弹幕，按 Enter 直接发公屏…"
+                               IsHitTestVisible="False" Margin="16,0,0,0"
+                               VerticalAlignment="Center" FontSize="12.5"
+                               Foreground="{DynamicResource SubTextBrush}"/>
                 </Grid>
-                <Grid>
+                <Button Grid.Column="1" Content="发送" Style="{StaticResource PrimaryButton}"
+                        Height="38" Padding="22,0" FontSize="13" Margin="8,0,0,0"
+                        Click="DirectSendBtn_Click"/>
+            </Grid>
+
+            <!-- 极轻低存在感工具微行 -->
+            <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="清空" Style="{StaticResource GhostButton}"
-                            Height="30" Padding="12,0" FontSize="12" Click="Clear_Click"/>
+                            Height="26" Padding="10,0" FontSize="11.5" Click="Clear_Click"/>
                     <Button Content="导出" Style="{StaticResource GhostButton}"
-                            Height="30" Padding="12,0" FontSize="12"
-                            Margin="8,0,0,0" Click="Export_Click"/>
+                            Height="26" Padding="10,0" FontSize="11.5"
+                            Margin="6,0,0,0" Click="Export_Click"/>
                     <Button Content="复制选中" Style="{StaticResource GhostButton}"
-                            Height="30" Padding="12,0" FontSize="12"
-                            Margin="8,0,0,0" Click="CopySelected_Click"/>
-
-                    <Border Width="1" Height="18" Background="{DynamicResource BorderBrush}"
-                            Margin="14,0" VerticalAlignment="Center"/>
-
-                    <!-- 把插件嵌到右边看（不影响单独打开窗口） -->
-                    <Button x:Name="EmbedBtn" Content="嵌入插件 ▾"
-                            Style="{StaticResource GhostButton}"
-                            Height="30" Padding="12,0" FontSize="12" Click="Embed_Click"/>
-
-                    <!-- 控制台模式：标记这台主要用于「看」而不是「播」
-                         功能不受限，只在开播前多问一句，避免误操作把另一台的流断掉 -->
-                    <CheckBox x:Name="ConsoleMode" Content="控制台模式"
-                              IsChecked="False" VerticalAlignment="Center"
-                              Margin="18,0,0,0" FontSize="12"
-                              ToolTip="标记这台主要用来监视。功能不受限，只是开播前会多确认一次。"
-                              Checked="ConsoleMode_Changed" Unchecked="ConsoleMode_Changed"/>
+                            Height="26" Padding="10,0" FontSize="11.5"
+                            Margin="6,0,0,0" Click="CopySelected_Click"/>
+                    <Button Content="全选" Style="{StaticResource GhostButton}"
+                            Height="26" Padding="10,0" FontSize="11.5"
+                            Margin="6,0,0,0" Click="SelectAll_Click"/>
                 </StackPanel>
 
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <CheckBox x:Name="HideRead" Content="隐藏已读" IsChecked="False"
-                              VerticalAlignment="Center" Margin="0,0,16,0"
-                              Checked="HideRead_Changed" Unchecked="HideRead_Changed"/>
-                    <CheckBox x:Name="AutoScroll" Content="自动滚动" IsChecked="True"
-                              VerticalAlignment="Center" Margin="0,0,16,0"/>
-                    <Button Content="全选" Style="{StaticResource GhostButton}" Click="SelectAll_Click"/>
-                </StackPanel>
+                <CheckBox x:Name="ConsoleMode" Content="控制台模式（防误触开播）"
+                          HorizontalAlignment="Right" VerticalAlignment="Center"
+                          IsChecked="False" FontSize="11.5"
+                          ToolTip="标记这台主要用来监视。功能不受限，只是开播前会多确认一次。"
+                          Checked="ConsoleMode_Changed" Unchecked="ConsoleMode_Changed"/>
             </Grid>
-            </StackPanel>
-        </Border>
+        </StackPanel>
     </Grid>
 </UserControl>
