@@ -171,7 +171,7 @@
 
                         <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.6" Margin="0,0,0,14"/>
 
-                        <Grid>
+                        <Grid Margin="0,0,0,14">
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                 <TextBlock Text="违规告警自动切换安全场景" FontSize="13.5"/>
                                 <TextBlock Text="收到违规弹窗或全屏遮罩时切到指定 OBS 场景，留空不切换" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
@@ -181,6 +181,36 @@
                                      HorizontalAlignment="Right" VerticalAlignment="Center"
                                      VerticalContentAlignment="Center"
                                      ToolTip="填入 OBS 场景准确名称（如「暂离」），留空表示不自动切换"/>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.6" Margin="0,0,0,14"/>
+
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="开播 / 下播自动切换 OBS 场景" FontSize="13.5"/>
+                                <TextBlock Text="左框填开播场景，右框填下播场景（留空则不自动切换）" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBox x:Name="LiveStartSceneBox" Width="102"
+                                         Height="{StaticResource ControlHeight}"
+                                         VerticalContentAlignment="Center" Margin="0,0,6,0"
+                                         ToolTip="开播时自动切换的 OBS 场景名"/>
+                                <TextBox x:Name="LiveEndSceneBox" Width="102"
+                                         Height="{StaticResource ControlHeight}"
+                                         VerticalContentAlignment="Center"
+                                         ToolTip="下播时自动切换的 OBS 场景名"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.6" Margin="0,0,0,14"/>
+
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="启用全局快捷键（游戏内免切屏）" FontSize="13.5"/>
+                                <TextBlock Text="Ctrl+Alt+S 切安全场景 · Ctrl+Alt+M 清空朗读 · Ctrl+Alt+H 高能打点" Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <CheckBox x:Name="GlobalHotkeysBox" Style="{StaticResource ToggleSwitch}"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
                     </StackPanel>
                 </Grid>
@@ -266,15 +296,37 @@
                     </StackPanel>
                 </StackPanel>
 
-                <Grid Grid.Column="1" VerticalAlignment="Center">
-                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                        <TextBlock Text="本地数据目录" FontSize="13.5"/>
-                        <TextBlock x:Name="DataDirLabel" Style="{StaticResource HintText}" FontFamily="Consolas" FontSize="11" Margin="0,2,0,0"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Grid Margin="0,0,0,14">
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="版本检查" FontSize="13.5"/>
+                            <TextBlock x:Name="UpdateStatusLabel" Text="直连 GitHub Release 检查是否有新版本"
+                                       Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Button x:Name="CheckUpdateBtn" Content="检查更新" Style="{StaticResource GhostButton}"
+                                Height="32" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Click="CheckUpdate_Click"/>
+                    </Grid>
+
+                    <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.6" Margin="0,0,0,14"/>
+
+                    <Grid Margin="0,0,0,12">
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="本地数据目录与配置备份" FontSize="13.5"/>
+                            <TextBlock x:Name="DataDirLabel" Style="{StaticResource HintText}" FontFamily="Consolas" FontSize="11" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Button Content="打开目录" Style="{StaticResource GhostButton}"
+                                Height="32" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Click="OpenData_Click"/>
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="导出配置备份 (.zip)" Style="{StaticResource GhostButton}"
+                                Height="32" Click="ExportBackup_Click"/>
+                        <Button Content="导入配置恢复" Style="{StaticResource GhostButton}"
+                                Height="32" Margin="8,0,0,0" Click="ImportBackup_Click"/>
                     </StackPanel>
-                    <Button Content="打开目录" Style="{StaticResource GhostButton}"
-                            Height="32" HorizontalAlignment="Right" VerticalAlignment="Center"
-                            Click="OpenData_Click"/>
-                </Grid>
+                </StackPanel>
             </Grid>
 
         </StackPanel>

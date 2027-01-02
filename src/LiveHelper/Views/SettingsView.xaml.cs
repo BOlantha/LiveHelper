@@ -71,6 +71,9 @@ namespace LiveHelper.Views
             PauseOnFullscreenBox.IsChecked = c.PauseViewersOnFullscreen;
             AutoRecordBox.IsChecked = c.AutoRecordWithStream;
             SafeSceneBox.Text = c.ViolationSafeScene ?? "";
+            if (LiveStartSceneBox != null) LiveStartSceneBox.Text = c.LiveStartScene ?? "";
+            if (LiveEndSceneBox != null) LiveEndSceneBox.Text = c.LiveEndScene ?? "";
+            if (GlobalHotkeysBox != null) GlobalHotkeysBox.IsChecked = c.EnableGlobalHotkeys;
             MaxLinesBox.Text = c.MaxDanmakuLines.ToString();
             LogKeepBox.Text = c.LogKeepDays.ToString();
 
@@ -144,6 +147,9 @@ namespace LiveHelper.Views
             c.PauseViewersOnFullscreen = PauseOnFullscreenBox.IsChecked == true;
             c.AutoRecordWithStream = AutoRecordBox.IsChecked == true;
             c.ViolationSafeScene = SafeSceneBox.Text?.Trim() ?? "";
+            if (LiveStartSceneBox != null) c.LiveStartScene = LiveStartSceneBox.Text?.Trim() ?? "";
+            if (LiveEndSceneBox != null) c.LiveEndScene = LiveEndSceneBox.Text?.Trim() ?? "";
+            if (GlobalHotkeysBox != null) c.EnableGlobalHotkeys = GlobalHotkeysBox.IsChecked == true;
 
             if (int.TryParse(MaxLinesBox.Text, out int max) && max > 100)
                 c.MaxDanmakuLines = max;
@@ -154,6 +160,7 @@ namespace LiveHelper.Views
                 c.LogLevel = lv;
 
             mw.ConfigService.Save();
+            mw.RefreshGlobalHotkeys();
             Log.MinLevel = ParseLevel(c.LogLevel);
 
             ApplyAutoStart(c.AutoStart);
@@ -217,6 +224,94 @@ namespace LiveHelper.Views
         private void OpenLogs_Click(object sender, RoutedEventArgs e) => OpenFolder(AppPaths.LogsDir);
         private void OpenPlugins_Click(object sender, RoutedEventArgs e) => OpenFolder(AppPaths.PluginsDir);
         private void OpenData_Click(object sender, RoutedEventArgs e) => OpenFolder(AppPaths.Root);
+
+        private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
+        {
+            if (CheckUpdateBtn != null) CheckUpdateBtn.IsEnabled = false;
+            if (UpdateStatusLabel != null) UpdateStatusLabel.Text = "正在连接 GitHub 检查最新版本…";
+            try
+            {
+                var res = await Services.UpdateChecker.CheckAsync();
+                if (!res.Ok)
+                {
+                    if (UpdateStatusLabel != null) UpdateStatusLabel.Text = res.Error;
+                    return;
+                }
+
+                if (res.HasUpdate)
+                {
+                    if (UpdateStatusLabel != null)
+                        UpdateStatusLabel.Text = $"发现新版本 {res.LatestTag}（当前 v{res.CurrentVersion}）";
+                    var ans = MessageBox.Show(
+                        $"发现新版本 {res.LatestTag}（当前 v{res.CurrentVersion}）\n\n{res.Summary}\n\n是否立即打开下载页面？",
+                        "LiveHelper 更新提醒",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Information);
+                    if (ans == MessageBoxResult.Yes && !string.IsNullOrEmpty(res.ReleaseUrl))
+                    {
+                        Process.Start(new ProcessStartInfo(res.ReleaseUrl) { UseShellExecute = true });
+                    }
+                }
+                else
+                {
+                    if (UpdateStatusLabel != null)
+                        UpdateStatusLabel.Text = $"当前已是最新版本（{res.LatestTag}）";
+                    ShowToast("当前已是最新版本 ✓");
+                }
+            }
+            catch (Exception ex)
+            {
+                if (UpdateStatusLabel != null) UpdateStatusLabel.Text = "检查失败：" + ex.Message;
+            }
+            finally
+            {
+                if (CheckUpdateBtn != null) CheckUpdateBtn.IsEnabled = true;
+            }
+        }
+
+        private void ExportBackup_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var dlg = new Microsoft.Win32.SaveFileDialog
+                {
+                    Title = "导出 LiveHelper 配置备份",
+                    Filter = "备份压缩包 (*.zip)|*.zip",
+                    FileName = $"LiveHelper-backup-{DateTime.Now:yyyyMMdd-HHmm}.zip"
+                };
+                if (dlg.ShowDialog() != true) return;
+                int n = Services.ConfigBackupService.ExportToZip(dlg.FileName);
+                ShowToast($"已导出 {n} 个配置文件 ✓");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("导出备份失败：" + ex.Message, "LiveHelper", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void ImportBackup_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var dlg = new Microsoft.Win32.OpenFileDialog
+                {
+                    Title = "选择 LiveHelper 配置备份",
+                    Filter = "备份压缩包 (*.zip)|*.zip"
+                };
+                if (dlg.ShowDialog() != true) return;
+                if (MessageBox.Show(
+                        "导入备份会覆盖当前主程序与插件配置，建议导入后重启 LiveHelper 使全部插件配置生效。\n\n确定继续吗？",
+                        "导入配置恢复", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                    return;
+
+                int n = Services.ConfigBackupService.ImportFromZip(dlg.FileName);
+                ShowToast($"已恢复 {n} 个文件（重启后完全生效）✓");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("导入恢复失败：" + ex.Message, "LiveHelper", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
 
         private static void OpenFolder(string path)
         {

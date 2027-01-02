@@ -242,6 +242,7 @@ namespace LiveHelper.Views
             //   哪怕从来没打开过弹幕页。
             if (!_statsTimer.IsEnabled) _statsTimer.Start();
             UpdateStats();
+            RebuildQuickPhrases();
 
             // 同步控制台模式开关（配置里存的值）
             try
@@ -435,7 +436,10 @@ namespace LiveHelper.Views
                 Add($"[{Now()}] {m.UserName} 上舰 {m.GuardName} × {m.Count}月", LineKindGuard, m.UserName));
 
             s.SuperChatReceived += m => OnUi(() =>
-                Add($"[{Now()}] {m.UserName} 醒目留言 ¥{m.Price}: {m.Text}", LineKindSuperChat, m.UserName));
+            {
+                Add($"[{Now()}] {m.UserName} 醒目留言 ¥{m.Price}: {m.Text}", LineKindSuperChat, m.UserName);
+                ShowPinnedSuperChat(m.UserName, m.Price, m.Text);
+            });
 
             s.EnterReceived += m => OnUi(() =>
                 Add($"[{Now()}] {m.UserName} 进入直播间", LineKindEnter, m.UserName));
@@ -682,6 +686,21 @@ namespace LiveHelper.Views
                 CountLabel.Text = $"{_visible.Count} / {_lines.Count} 条";   // 显示 / 总计
 
             _unread = 0;
+
+            // SC 置顶条逐秒倒计时刷新与到期自动收起
+            if (_pinnedScUntil.HasValue && PinnedScBar != null && PinnedScBar.Visibility == Visibility.Visible)
+            {
+                int rem = (int)Math.Ceiling((_pinnedScUntil.Value - DateTime.Now).TotalSeconds);
+                if (rem <= 0)
+                {
+                    _pinnedScUntil = null;
+                    PinnedScBar.Visibility = Visibility.Collapsed;
+                }
+                else if (PinnedScCountdown != null)
+                {
+                    PinnedScCountdown.Text = $"置顶剩余 {rem}s";
+                }
+            }
 
             // 每秒兜底一次：万一某个事件没收到，状态也不会一直错着
             var mw = MainWindow.Instance;
@@ -1786,6 +1805,163 @@ namespace LiveHelper.Views
         {
             CloseEmbed_Click(null, null);
             _autoEmbedded = false;
+        }
+
+        private DateTime? _pinnedScUntil;
+
+        private void ShowPinnedSuperChat(string user, double price, string text)
+        {
+            if (PinnedScBar == null) return;
+            int seconds = price >= 100 ? 120 : 60;
+            _pinnedScUntil = DateTime.Now.AddSeconds(seconds);
+            PinnedScPrice.Text = $"SC ¥{price:0.#}";
+            PinnedScUser.Text = user ?? "";
+            PinnedScText.Text = text ?? "";
+            PinnedScCountdown.Text = $"置顶 {seconds}s";
+            PinnedScBar.Visibility = Visibility.Visible;
+            Services.UiMotion.FadeInUp(PinnedScBar, offset: -6, ms: 200);
+        }
+
+        private void DismissPinnedSc_Click(object sender, RoutedEventArgs e)
+        {
+            _pinnedScUntil = null;
+            if (PinnedScBar != null) PinnedScBar.Visibility = Visibility.Collapsed;
+        }
+
+        private void RebuildQuickPhrases()
+        {
+            if (QuickPhrasePanel == null) return;
+            QuickPhrasePanel.Children.Clear();
+            var mw = MainWindow.Instance;
+            var phrases = mw?.Session?.Config?.QuickPhrases;
+            if (phrases == null || phrases.Count == 0)
+            {
+                phrases = new List<string> { "欢迎新来的小伙伴～", "喜欢可以点个关注", "马上开下一把" };
+            }
+
+            foreach (var raw in phrases)
+            {
+                string p = (raw ?? "").Trim();
+                if (string.IsNullOrEmpty(p)) continue;
+                var btn = new Button
+                {
+                    Content = p,
+                    Height = 25,
+                    Padding = new Thickness(10, 0, 10, 0),
+                    FontSize = 11.5,
+                    Margin = new Thickness(0, 0, 6, 4),
+                    ToolTip = "点击直接发送这条弹幕"
+                };
+                if (TryFindResource("GhostButton") is Style gs) btn.Style = gs;
+                btn.Click += async (_, _) => await SendDirectTextAsync(p);
+                QuickPhrasePanel.Children.Add(btn);
+            }
+
+            var editBtn = new Button
+            {
+                Content = "✎ 编辑短语",
+                Height = 25,
+                Padding = new Thickness(9, 0, 9, 0),
+                FontSize = 11,
+                Margin = new Thickness(2, 0, 0, 4),
+                Opacity = 0.78,
+                ToolTip = "自定义快捷弹幕短语（每行一条）"
+            };
+            if (TryFindResource("GhostButton") is Style gs2) editBtn.Style = gs2;
+            editBtn.Click += EditQuickPhrases_Click;
+            QuickPhrasePanel.Children.Add(editBtn);
+        }
+
+        private void EditQuickPhrases_Click(object sender, RoutedEventArgs e)
+        {
+            var mw = MainWindow.Instance;
+            if (mw == null) return;
+            var cur = mw.Session.Config.QuickPhrases ?? new List<string>();
+
+            var win = new Window
+            {
+                Title = "编辑快捷弹幕短语",
+                Width = 420,
+                Height = 320,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = mw,
+                FontFamily = new FontFamily("Microsoft YaHei UI")
+            };
+            win.SetResourceReference(Window.BackgroundProperty, "WindowBgBrush");
+            win.SourceInitialized += (_, _) =>
+            {
+                Services.ThemeService.ApplyTitleBarTheme(win);
+                Services.ThemeService.ApplyBackdrop(win);
+            };
+
+            var g = new Grid { Margin = new Thickness(18) };
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            var tip = new TextBlock { Text = "每行一条快捷短语（最多 40 字/条）：", FontSize = 12, Margin = new Thickness(0, 0, 0, 8) };
+            tip.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
+            Grid.SetRow(tip, 0);
+            g.Children.Add(tip);
+
+            var tb = new TextBox
+            {
+                AcceptsReturn = true,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Text = string.Join(Environment.NewLine, cur),
+                Padding = new Thickness(10, 8, 10, 8),
+                FontSize = 12.5
+            };
+            Grid.SetRow(tb, 1);
+            g.Children.Add(tb);
+
+            var saveBtn = new Button
+            {
+                Content = "保存短语",
+                Height = 34,
+                Padding = new Thickness(18, 0, 18, 0),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 12, 0, 0)
+            };
+            if (TryFindResource("PrimaryButton") is Style ps) saveBtn.Style = ps;
+            saveBtn.Click += (_, _) =>
+            {
+                var list = tb.Text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(x => x.Trim())
+                    .Where(x => x.Length > 0)
+                    .Take(12)
+                    .ToList();
+                mw.Session.Config.QuickPhrases = list;
+                mw.ConfigService.Save();
+                RebuildQuickPhrases();
+                win.Close();
+            };
+            Grid.SetRow(saveBtn, 2);
+            g.Children.Add(saveBtn);
+
+            win.Content = g;
+            win.ShowDialog();
+        }
+
+        private async System.Threading.Tasks.Task SendDirectTextAsync(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return;
+            var mw = MainWindow.Instance;
+            var writer = mw?.Session?.Writer;
+            if (writer == null)
+            {
+                ShowBriefHint("当前未登录或未连接房间，无法发送");
+                return;
+            }
+            try
+            {
+                await writer.SendDanmakuAsync(text);
+                ShowBriefHint($"已发送：{text} ✓");
+            }
+            catch (Exception ex)
+            {
+                ShowBriefHint("发送失败：" + ex.Message);
+            }
         }
 
         private void DirectSendBox_TextChanged(object sender, TextChangedEventArgs e)

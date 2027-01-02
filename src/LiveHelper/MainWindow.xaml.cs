@@ -239,6 +239,11 @@ namespace LiveHelper
             {
                 ThemeService.ApplyTitleBarTheme(this);
                 ThemeService.ApplyBackdrop(this);
+                InitGlobalHotkeys();
+            };
+            Closed += (_, _) =>
+            {
+                try { _hotkeys?.Dispose(); } catch { }
             };
             Closing += OnClosing;
             IsVisibleChanged += (_, _) => UpdateBackgroundTimersForVisibility();
@@ -832,7 +837,20 @@ namespace LiveHelper
                 PillLiveText.Text = live ? "直播中" : "未开播";
                 PillLive.ToolTip = live ? "直播间正在开播" : "当前未开播";
                 if (_lastLiveState.HasValue && _lastLiveState.Value != live)
+                {
                     Services.UiMotion.Pop(PillLive, 0.88, 220);
+                    string targetScene = live
+                        ? Session?.Config?.LiveStartScene?.Trim()
+                        : Session?.Config?.LiveEndScene?.Trim();
+                    if (!string.IsNullOrEmpty(targetScene) && Session?.GoLive?.ObsConnected == true)
+                    {
+                        _ = System.Threading.Tasks.Task.Run(async () =>
+                        {
+                            bool ok = await Session.GoLive.SwitchObsSceneAsync(targetScene);
+                            Log.Info("OBS", $"{(live ? "开播" : "下播")}自动切换场景「{targetScene}」: {ok}");
+                        });
+                    }
+                }
                 _lastLiveState = live;
                 RefreshStatusPulseRings();
                 UpdateWindowTitle();
@@ -950,6 +968,90 @@ namespace LiveHelper
             catch (Exception ex) { Log.Ignore("UI", "刷新状态呼吸光环", ex); }
         }
 
+        private Services.GlobalHotkeyService _hotkeys;
+
+        public void RefreshGlobalHotkeys()
+        {
+            try { _hotkeys?.SetEnabled(Session?.Config?.EnableGlobalHotkeys != false); }
+            catch (Exception ex) { Log.Ignore("Hotkey", "刷新快捷键开关", ex); }
+        }
+
+        private void InitGlobalHotkeys()
+        {
+            try
+            {
+                _hotkeys = new Services.GlobalHotkeyService();
+                _hotkeys.Attach(this,
+                    onSafeScene: () => _ = TriggerSafeSceneHotkeyAsync(),
+                    onSkipTts: TriggerSkipTtsHotkey,
+                    onHighlight: TriggerHighlightHotkey);
+                _hotkeys.SetEnabled(Session?.Config?.EnableGlobalHotkeys != false);
+            }
+            catch (Exception ex) { Log.Warn("Hotkey", "初始化全局快捷键失败: " + ex.Message); }
+        }
+
+        private async System.Threading.Tasks.Task TriggerSafeSceneHotkeyAsync()
+        {
+            string scene = Session?.Config?.ViolationSafeScene?.Trim();
+            if (string.IsNullOrEmpty(scene))
+            {
+                Services.Notifier.Show("全局快捷键", "尚未在「设置 → OBS 联动护航」里配置安全场景名", System.Windows.Forms.ToolTipIcon.Info);
+                return;
+            }
+            if (Session?.GoLive?.ObsConnected != true)
+            {
+                Services.Notifier.Show("全局快捷键", "OBS 未连接，无法切换安全场景", System.Windows.Forms.ToolTipIcon.Warning);
+                return;
+            }
+            bool ok = await Session.GoLive.SwitchObsSceneAsync(scene);
+            Services.Notifier.Show("安全场景切换", ok ? $"已切换至「{scene}」" : $"切换至「{scene}」失败，请检查场景名称",
+                ok ? System.Windows.Forms.ToolTipIcon.Info : System.Windows.Forms.ToolTipIcon.Warning);
+        }
+
+        private void TriggerSkipTtsHotkey()
+        {
+            try
+            {
+                var host = Session?.Plugins;
+                if (host != null)
+                {
+                    foreach (var p in host.Plugins)
+                    {
+                        var mi = p.Instance?.GetType().GetMethod("SkipAndClearQueue");
+                        if (mi != null)
+                        {
+                            mi.Invoke(p.Instance, null);
+                            Services.Notifier.Show("弹幕朗读", "已跳过并清空朗读队列", System.Windows.Forms.ToolTipIcon.Info);
+                            return;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex) { Log.Warn("Hotkey", "清空朗读队列失败: " + ex.Message); }
+        }
+
+        private void TriggerHighlightHotkey()
+        {
+            try
+            {
+                var host = Session?.Plugins;
+                if (host != null)
+                {
+                    foreach (var p in host.Plugins)
+                    {
+                        var mi = p.Instance?.GetType().GetMethod("AddHighlight");
+                        if (mi != null)
+                        {
+                            string stamp = mi.Invoke(p.Instance, new object[] { "快捷键打点" }) as string ?? "";
+                            Services.Notifier.Show("高能切片打点", $"已记录高能时间点 {stamp}", System.Windows.Forms.ToolTipIcon.Info);
+                            return;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex) { Log.Warn("Hotkey", "高能打点失败: " + ex.Message); }
+        }
+
         private void DisconnectAll()
         {
             try
@@ -999,9 +1101,21 @@ namespace LiveHelper
         private string _activeBanDetail = "";
         private System.Windows.Threading.DispatcherTimer _banCountdownTimer;
 
+        private static void AppendViolationArchive(string kind, string title, string detail)
+        {
+            try
+            {
+                string file = System.IO.Path.Combine(AppPaths.Root, "violation-history.log");
+                string line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [{kind}] {title} | {(detail ?? "").Replace('\r', ' ').Replace('\n', ' ')}{Environment.NewLine}";
+                System.IO.File.AppendAllText(file, line, System.Text.Encoding.UTF8);
+            }
+            catch (Exception ex) { Log.Ignore("UI", "写入违规留档", ex); }
+        }
+
         private void ShowViolationBanner(string title, string detail)
         {
             if (ViolationBanner == null) return;
+            AppendViolationArchive("WARN", title, detail);
             StopBanCountdown();
             ViolationBannerTitle.Text = $"{title}  ({DateTime.Now:HH:mm:ss})";
             ViolationBannerDetail.Text = detail ?? "";
@@ -1013,6 +1127,8 @@ namespace LiveHelper
         public void ShowBanBanner(string title, string detail, DateTime? unlockTime)
         {
             if (ViolationBanner == null) return;
+            string lockText = unlockTime.HasValue ? LiveAlertParser.FormatLockTime(unlockTime.Value) : "";
+            AppendViolationArchive("BAN", string.IsNullOrEmpty(lockText) ? title : $"{title} ({lockText})", detail);
             _activeBanTitle = title ?? "直播间封禁中";
             _activeBanDetail = detail ?? "";
             _activeBanUnlockTime = unlockTime;

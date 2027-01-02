@@ -93,11 +93,12 @@
             </Grid>
         </Border>
 
-        <!-- ═══ 2. 推流健康微条（仅开播推流时展开） ═══ -->
-        <Border x:Name="StreamStatusCard" Grid.Row="1" Visibility="Collapsed"
-                Background="{DynamicResource CardSurfaceBrush}"
-                BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="1"
-                CornerRadius="8" Margin="32,10,32,0" Padding="14,8">
+        <!-- ═══ 2. 推流健康微条 + SC 醒目留言置顶条（垂直堆叠互不遮挡） ═══ -->
+        <StackPanel Grid.Row="1">
+            <Border x:Name="StreamStatusCard" Visibility="Collapsed"
+                    Background="{DynamicResource CardSurfaceBrush}"
+                    BorderBrush="{DynamicResource CardRimBrush}" BorderThickness="1"
+                    CornerRadius="8" Margin="32,10,32,0" Padding="14,8">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -136,6 +137,39 @@
                              BorderThickness="0"/>
             </Grid>
         </Border>
+
+        <!-- ═══ 2.5 SC 醒目留言置顶倒计时条（收到 SC 时展开，防被刷屏顶走） ═══ -->
+            <Border x:Name="PinnedScBar" Visibility="Collapsed"
+                    Background="{DynamicResource SuperChatTintBrush}"
+                    BorderBrush="{DynamicResource DangerBrush}" BorderThickness="3,1,1,1"
+                    CornerRadius="8" Margin="32,10,32,0" Padding="14,9">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Background="{DynamicResource DangerBrush}" CornerRadius="5"
+                            Padding="8,3" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="PinnedScPrice" Text="SC ¥30" FontSize="11.5" FontWeight="Bold"
+                                   FontFamily="Consolas" Foreground="White"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="PinnedScUser" Text="" FontSize="12.5" FontWeight="Bold"
+                                       Foreground="{DynamicResource TextBrush}" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="PinnedScCountdown" Text="" FontSize="11" FontFamily="Consolas"
+                                       Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock x:Name="PinnedScText" Text="" FontSize="12.5" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="已读 ✕" Style="{StaticResource GhostButton}"
+                            Height="26" Padding="10,0" FontSize="11" Margin="10,0,0,0"
+                            VerticalAlignment="Center" Click="DismissPinnedSc_Click"/>
+                </Grid>
+            </Border>
+        </StackPanel>
 
         <!-- ═══ 3. 轻盈过滤条 + 视图开关 + 搜索 ═══ -->
         <Grid Grid.Row="2" Margin="32,12,32,10">
@@ -362,7 +396,10 @@
         </Grid>
 
         <!-- ═══ 5. 无框现代发弹幕底栏 ═══ -->
-        <StackPanel Grid.Row="4" Margin="32,12,32,16">
+        <StackPanel Grid.Row="4" Margin="32,10,32,16">
+            <!-- 快捷短语胶囊栏（一点即发） -->
+            <WrapPanel x:Name="QuickPhrasePanel" Margin="0,0,0,8" Orientation="Horizontal"/>
+
             <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>

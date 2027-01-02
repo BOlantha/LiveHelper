@@ -94,6 +94,24 @@ namespace LiveHelper.Core
         /// <summary>收到违规/全屏遮罩告警时自动切换的 OBS 安全场景名（留空不自动切换）</summary>
         public string ViolationSafeScene { get; set; } = "";
 
+        /// <summary>开播时自动切换的 OBS 场景名（留空不切换）</summary>
+        public string LiveStartScene { get; set; } = "";
+
+        /// <summary>下播时自动切换的 OBS 场景名（留空不切换）</summary>
+        public string LiveEndScene { get; set; } = "";
+
+        /// <summary>启用全局快捷键（Ctrl+Alt+S 切安全场景 / Ctrl+Alt+M 清空朗读 / Ctrl+Alt+H 打高能点）</summary>
+        public bool EnableGlobalHotkeys { get; set; } = true;
+
+        /// <summary>主窗口弹幕快捷短语胶囊列表</summary>
+        public List<string> QuickPhrases { get; set; } = new()
+        {
+            "欢迎新来的小伙伴～",
+            "喜欢可以点个关注",
+            "马上开下一把",
+            "稍等切一下画面"
+        };
+
         /// <summary>开播信息快捷预设（分区 + 标题 + 封面路径）</summary>
         public List<StreamPreset> StreamPresets { get; set; } = new();
 
