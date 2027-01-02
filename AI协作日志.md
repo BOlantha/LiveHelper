@@ -38,6 +38,7 @@
 - 主程序版本：`0.3.1`（已打包 `dist/LiveHelper-0.3.1-setup.exe` 与 `dist/LiveHelper-0.3.1-portable.zip`）
 - 当前插件版本：Viewers `0.3.0`；LivePanel `0.3.0`；DanmakuTts `0.4.0`；AutoReply `0.2.0`；Stats `0.2.0`；QueueUp `0.2.0`；VotePoll `0.2.0`
 - 部署目录：`C:\Users\Administrator\Desktop\LiveHelper\LiveHelper.exe`；日志 `%LOCALAPPDATA%\LiveHelper\logs\YYYY-MM-DD.log`
+- Google Drive 自动备份：文件 ID `1cd37Ihf9EtMes-1lV0lZzJsP4abUt5tN`（`he3248605664@gmail.com`）；以后本机改完代码提交推送后，顺手运行 `tools/sync_gdrive.ps1` 原地覆盖更新云端备份（需 TUN 模式开启）。
 - 最近一次确认（2026-12-24 00:33）：LiveHelper 正在运行（PID 21856，本机部署含 c735167）
 - 构建必须用本地 SDK：`C:\Users\Administrator\Desktop\sdk\_setup\dotnet100\dotnet.exe`（8.0.100）；用 `C:\Users\Administrator\Desktop\sdk\build.bat`，**构建前必须停掉 LiveHelper**。系统自带 dotnet 10 不可用。
 - 本机 `git` 位于 WSL（`Ubuntu-24.04`，`git 2.43.0`），Windows 侧无 `git.exe`；命令格式：`wsl -d Ubuntu-24.04 -e git -C /mnt/c/Users/Administrator/Desktop/sdk/LiveHelper ...`。
